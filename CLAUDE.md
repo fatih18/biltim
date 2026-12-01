@@ -605,6 +605,15 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
   bizim kolonlarımızdan hiçbiri değil. Excel indirmesi canlıda ~5 sn'den kısa üretildi;
   Chrome http olduğu için "güvenli olmayan indirme engellendi" uyarısı verir (HTTPS konusu).
   Mail durumundaki "süresi geçen" yalnız mailin ilk çalıştığı andan sonraki planları sayar.
+- Canlı (bltm-5s) 2026-12-01: kurulum denendi, `bun install` npm'e ulaşamadı (registry.npmjs.org
+  443, `ConnectionClosed`; GitHub çıkışı açık). `update.sh` kodu `2fb805e`'ye geri aldı, servisler
+  yeniden başlatılmadı; yarım kalan `node_modules` eski kilit dosyasıyla bun önbelleğinden
+  (`bun install --frozen-lockfile --prefer-offline`, ağsız) geri kuruldu. Site `2fb805e` ile
+  çalışıyor (200/200). Veritabanı yedeği: `/root/biltim-deploy/yedek/biltim-20261201-17*.dump`.
+  `installed-for` kaydı "yarim": bir sonraki `bash update.sh` paketleri kesin kurar. Yapılacak:
+  müşteri bilgi işlemi sunucuya registry.npmjs.org:443 çıkışını açınca `cd /root/apps/biltim`,
+  `bash update.sh` (elle pull + `nopull` gerekmez). Ders: kodu elle çekip `nopull` kullanınca
+  eski betik paket değişikliğini görmüyordu; `815047b`/`06edacb` bunu düzeltti.
 - Ana sayfadaki Raporlar özeti grafik kartlarının 320 px taşması düzeltildi
   (`ReportsDashboard` kartına `min-w-0`; Chrome'da 320 px'te scrollWidth = clientWidth).
 - Dosyalar hâlâ 200 satırın üstünde (`denetim/page.tsx` ~5000, `businessRules.ts`
