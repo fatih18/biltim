@@ -52,6 +52,8 @@ export type World = {
   members?: string[]
   users?: Row[]
   findings?: number
+  /** Active holders of the Merkez Ekip role. */
+  central?: string[]
   /** The users the status route's caller lookup knows: id -> roles. */
   callers?: Record<string, { god?: boolean; roles: string[] }>
   backlog?: Row
@@ -132,6 +134,7 @@ export function fakeSql(world: World, events: string[]) {
       const wanted = new Set(Array.isArray(params[0]) ? params[0] : [])
       return (world.users ?? []).filter((u) => wanted.has(String(u.id)))
     }
+    if (text.includes('join main.user_roles ur')) return (world.central ?? []).map((id) => ({ id }))
     if (text.includes('from main.five_s_findings')) return [{ n: world.findings ?? 0 }]
     return []
   }

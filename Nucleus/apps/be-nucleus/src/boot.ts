@@ -2,6 +2,7 @@ import { applyFindingBootFixes } from './bootFindingFixes'
 import { query } from './db'
 import { FINDING_READ_GRANTS } from './findingReadGrants'
 import { godminGrantLog, grantGodminRole } from './godminRole'
+import { applyPlanStamps } from './planStamps'
 
 /**
  * Data corrections that have to reach every install, applied at start-up.
@@ -170,6 +171,7 @@ export async function applyBootFixes(): Promise<void> {
   }
 
   await applyFindingBootFixes() // R61 numbers, closing-date trigger and back-fill: bootFindingFixes.ts
+  await applyPlanStamps() // status and date change stamps the plan notices key on: planStamps.ts
 
   try {
     /*

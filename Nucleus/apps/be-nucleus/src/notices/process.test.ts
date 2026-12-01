@@ -59,10 +59,10 @@ describe('a created plan', () => {
 })
 
 describe('a completed plan', () => {
-  it('tells the field managers only, with the score and the findings of the audit', async () => {
+  it('tells the team and the field managers, with the score and the findings of the audit', async () => {
     const w = noticeWorld({ plans: [plan(PLAN_A, 'completed')], members: [MEMBER], users: TEAM_USERS, findings: 3 })
-    expect(await processNotice('completed', PLAN_A, w.deps)).toEqual({ outcome: 'written', added: 2 })
-    expect(w.notifications.map((n) => n.user_id)).toEqual([FM1, FM2])
+    expect(await processNotice('completed', PLAN_A, w.deps)).toEqual({ outcome: 'written', added: 4 })
+    expect(w.notifications.map((n) => n.user_id)).toEqual([LEADER, MEMBER, FM1, FM2])
     for (const n of w.notifications) {
       expect(n).toMatchObject({
         type: 'plan_completed',
@@ -74,8 +74,8 @@ describe('a completed plan', () => {
     expect(w.calls.some((c) => c.params.includes(AUDIT))).toBe(true)
   })
 
-  it('writes nothing when the location has no field manager', async () => {
-    const w = noticeWorld({ plans: [plan(PLAN_A, 'completed', { field_manager_user_ids: [] })], users: TEAM_USERS })
+  it('writes nothing when nobody is left to tell', async () => {
+    const w = noticeWorld({ plans: [plan(PLAN_A, 'completed', { field_manager_user_ids: [] })], users: [] })
     expect(await processNotice('completed', PLAN_A, w.deps)).toEqual({ outcome: 'nobody', added: 0 })
     expect(w.notifications).toEqual([])
   })

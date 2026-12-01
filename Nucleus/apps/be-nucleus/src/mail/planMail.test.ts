@@ -9,6 +9,8 @@ const USERS = [
   user(FM2, 'saha2@firma.example', 'Elif', 'Çelik'),
 ]
 
+const MANAGER = '99999999-aaaa-4bbb-8ccc-dddddddddddd'
+const CENTRAL = 'eeeeeeee-1111-4222-8333-555555555555'
 const APP = 'http://172.26.16.27:3000'
 
 describe('the invitation of a new plan', () => {
@@ -62,11 +64,11 @@ describe('the completion of an audit', () => {
     target_score: '75.00',
   }
 
-  it('goes to the field managers of the location only, never to the team', async () => {
-    const { deps, calls } = mailWorld({ plans: [plan(PLAN_A, finished)], members: [MEMBER], users: USERS, findings: 3 })
+  it('goes to the team, the field managers, Merkez Ekip and the location manager, once each', async () => {
+    const users = [...USERS, user(MANAGER, 'mudur@firma.example'), user(CENTRAL, 'merkez@firma.example')]
+    const { deps } = mailWorld({ plans: [plan(PLAN_A, { ...finished, manager_user_id: MANAGER })], members: [MEMBER], users, central: [CENTRAL, FM1], findings: 3 })
     const mail = await preparePlanMail(deps.sql, 'completion', PLAN_A, APP)
-    expect(mail?.recipients).toEqual(['saha1@firma.example', 'saha2@firma.example'])
-    expect(calls.some((c) => c.text.includes('five_s_audit_team_members'))).toBe(false)
+    expect(mail?.recipients).toEqual(['lider@firma.example', 'uye@firma.example', 'saha1@firma.example', 'saha2@firma.example', 'merkez@firma.example', 'mudur@firma.example'])
   })
 
   it('names the location, the audit’s own day, the score against the target and the findings it opened', async () => {

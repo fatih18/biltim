@@ -10,7 +10,7 @@ import { locationFormXlsx } from './locationForm'
 import { findingSpellings } from './locationMatch'
 import { FINDING_NUMBERS_SELECT, FINDINGS_SHEET_COLUMNS, PHOTO_SHEET_COLUMNS } from './findingsSheet'
 import { DASHBOARD_PHOTO_HINT, PHOTO_COLUMNS, PHOTO_HINT } from './photoReport'
-import { FINDING_PLACE, overdueActionsSql } from './reportQueries'
+import { byFindingTypeSql, FINDING_PLACE, LIVE_AUDIT, overdueActionsSql } from './reportQueries'
 import { type FieldScope, fieldManagerScope, inManagedLocations, scoped } from './reportScope'
 import { describedWithoutRoleAsTeam } from './teamLine'
 
@@ -124,7 +124,7 @@ async function loadDashboard(
     const a = dateRange('a.audit_date', from, to ? `${to} 23:59:59` : null, 1)
     // …and every audit query by the audited place, department_name.
     const aScope = scoped(scope?.spellings ?? null, a.params)
-    const aWhere = `a.is_active = true${a.sql}${aScope.on('a.department_name')}`
+    const aWhere = `a.is_active = true AND ${LIVE_AUDIT}${a.sql}${aScope.on('a.department_name')}`
     const ap = aScope.params
     // Findings joined under those audits are narrowed too (same $n).
     const fUnderA = aScope.on('f.location_name')
@@ -143,6 +143,7 @@ async function loadDashboard(
 
     const [
       byLocationType,
+      byFindingType,
       statusCounts,
       overdueActions,
       scoresByDepartment,
@@ -159,6 +160,7 @@ async function loadDashboard(
          GROUP BY f.location_name, f.finding_type ORDER BY count DESC`,
         fp
       ),
+      query(byFindingTypeSql(fWhere), fp),
       query(
         `SELECT f.location_name, l.department_name, f.status, count(*)::int AS count
          FROM five_s_findings f
@@ -296,6 +298,7 @@ async function loadDashboard(
 
     return {
       byLocationType,
+      byFindingType,
       statusCounts,
       overdueActions,
       scoresByDepartment,
@@ -354,6 +357,16 @@ const SECTIONS: Record<
       { header: 'Lokasyon', key: 'location_name', width: 28 },
       { header: 'Bulgu Tipi', key: 'finding_type', width: 24 },
       { header: 'Bulgu Sayısı', key: 'count', kind: 'number' },
+    ],
+  },
+  byFindingType: {
+    title: 'Bulgu Tipine Göre',
+    columns: [
+      { header: 'Bulgu Tipi', key: 'finding_type', width: 28 },
+      { header: 'Bulgu Sayısı', key: 'count', kind: 'number' },
+      { header: 'Açık', key: 'open_findings', kind: 'number' },
+      { header: 'Devam Eden', key: 'in_progress_findings', kind: 'number' },
+      { header: 'Kapalı', key: 'closed_findings', kind: 'number' },
     ],
   },
   statusCounts: {

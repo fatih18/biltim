@@ -17,6 +17,8 @@ export type World = {
   members?: string[]
   users?: Row[]
   findings?: number
+  /** Active holders of the Merkez Ekip role. */
+  central?: string[]
   /** A plan id whose read throws. */
   brokenPlan?: string
   /** When set, the candidate query throws this. */
@@ -76,6 +78,7 @@ export function noticeWorld(world: World) {
       const wanted = new Set(texts(params[0]))
       return (world.users ?? []).filter((u) => wanted.has(String(u.id)))
     }
+    if (statement.includes('join main.user_roles ur')) return (world.central ?? []).map((id) => ({ id }))
     if (statement.includes('from main.five_s_findings')) return [{ n: world.findings ?? 0 }]
     if (statement === LOCK_NOTICE_SQL) {
       events.push(`lock:${text(params[0])}`)

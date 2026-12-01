@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { DASHBOARD_PHOTO_HINT, PHOTO_COLUMNS, PHOTO_HINT } from './photoReport'
-import { FINDING_PLACE, overdueActionsSql } from './reportQueries'
+import { byFindingTypeSql, FINDING_PLACE, LIVE_AUDIT, overdueActionsSql } from './reportQueries'
 
 describe('FINDING_PLACE', () => {
   it('falls back to the audit’s department when the finding’s own place is empty or blank', () => {
@@ -45,5 +45,27 @@ describe('photo hints', () => {
     expect(DASHBOARD_PHOTO_HINT).toContain('tarih aralığı')
     expect(DASHBOARD_PHOTO_HINT).not.toContain('lokasyon')
     expect(DASHBOARD_PHOTO_HINT).not.toContain('durum')
+  })
+})
+
+describe('LIVE_AUDIT', () => {
+  it('keeps audits without a plan and audits whose plan is still there, active and not cancelled', () => {
+    expect(LIVE_AUDIT).toContain('a.plan_id IS NULL')
+    expect(LIVE_AUDIT).toContain('live_p.id = a.plan_id')
+    expect(LIVE_AUDIT).toContain("coalesce(live_p.is_active, true)")
+    expect(LIVE_AUDIT).toContain("<> 'cancelled'")
+  })
+
+  it('is run against a real database by the dashboard scores card through aWhere (no parameters of its own)', () => {
+    expect(LIVE_AUDIT).not.toMatch(/\$\d/)
+  })
+})
+
+describe('byFindingTypeSql', () => {
+  it('counts by type under the finding filter and names an empty type', () => {
+    const sql = byFindingTypeSql('f.is_active = true AND f.location_name = ANY($1::text[])')
+    expect(sql).toContain('WHERE f.is_active = true AND f.location_name = ANY($1::text[])')
+    expect(sql).toContain("'Belirtilmemiş'")
+    expect(sql).toContain('GROUP BY 1')
   })
 })

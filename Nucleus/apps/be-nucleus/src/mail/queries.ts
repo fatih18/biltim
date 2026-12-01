@@ -103,8 +103,8 @@ export async function releasePlan(sql: Sql, kind: MailKind, planId: string, coun
  */
 export async function readPlanMail(sql: Sql, planId: string): Promise<Row | undefined> {
   const rows = await sql(
-    `select p.id::text as id, p.title, p.planned_date, p.assigned_team_id::text as team_id, pp.quarter as period_name,
-            l.name as location_name, l.field_manager_user_ids,
+    `select p.id::text as id, p.title, p.planned_date, p.previous_planned_date, p.assigned_team_id::text as team_id, pp.quarter as period_name,
+            l.name as location_name, l.field_manager_user_ids, l.manager_user_id::text as manager_user_id,
             t.name as team_name, t.leader_user_id::text as leader_user_id,
             a.id::text as audit_row_id, a.audit_date, a.total_score, a.target_score
        from main.five_s_audit_plans p

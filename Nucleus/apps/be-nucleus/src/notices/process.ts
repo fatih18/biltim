@@ -1,3 +1,4 @@
+import { runEventNotices } from './eventNotices'
 import { prepareNotice } from './prepare'
 import { findNoticeCandidates, writeNotices } from './queries'
 import {
@@ -134,6 +135,7 @@ export async function runNoticePass(deps: NoticeDeps): Promise<NoticeReport> {
     }
   }
 
+  firstError ||= await runEventNotices(deps, report, at)
   if (report.added > 0) deps.log.info(`[bildirim] ${told} plan için ${report.added} bildirim yazıldı`)
   if (report.failed > 0) {
     deps.log.error(`[bildirim] ${report.failed} plan için bildirim yazılamadı, ${Math.round(NOTICE_RETRY_MS / 60_000)} dakika sonra yeniden denenecek. İlk hata: ${firstError}`)

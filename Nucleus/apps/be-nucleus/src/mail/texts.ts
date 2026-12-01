@@ -40,7 +40,7 @@ export function formatScore(value: number): string {
 
 type Fact = [label: string, value: string]
 
-type Layout = {
+export type Layout = {
   subject: string
   intro: string
   facts: Fact[]
@@ -50,7 +50,7 @@ type Layout = {
 
 const FOOTER = 'Bu e-posta 5S denetim uygulaması tarafından otomatik gönderilmiştir; lütfen yanıtlamayın.'
 
-function compose(layout: Layout): MailContent {
+export function compose(layout: Layout): MailContent {
   const facts = layout.facts.filter(([, value]) => value !== '')
   const link = layout.appUrl ? `${layout.appUrl}/` : null
   const where = link ? `Uygulamayı açmak için: ${link}` : 'Uygulamaya giriş yaparak ana sayfadan görebilirsiniz.'
@@ -91,7 +91,7 @@ function compose(layout: Layout): MailContent {
 }
 
 /** "Haddehane 2 - 12.11.2026", or whichever of the two is known. */
-function headline(location: string, day: string): string {
+export function headline(location: string, day: string): string {
   return [location, day ? dayTr(day) : ''].filter(Boolean).join(' - ')
 }
 
@@ -113,7 +113,7 @@ export function buildInvitation(info: InvitationInfo): MailContent {
   return compose({
     subject: title ? `Yeni 5S denetim planı: ${title}` : 'Yeni 5S denetim planı',
     intro:
-      'Yeni bir 5S denetimi planlandı. Bu e-posta denetim ekibine ve denetlenecek lokasyonun saha sorumlusuna bilgi için gönderildi.',
+      'Yeni bir 5S denetimi planlandı. Bu e-posta denetim ekibine, denetlenecek lokasyonun saha sorumlusuna ve Merkez Ekibe bilgi için gönderildi.',
     facts: [
       ['Plan', info.title],
       ['Dönem', info.period],
@@ -137,7 +137,7 @@ export type CompletionInfo = {
   appUrl: string | null
 }
 
-function scoreLine(score: number | null, target: number | null): string {
+export function scoreLine(score: number | null, target: number | null): string {
   if (score === null) return ''
   if (target === null) return formatScore(score)
   const verdict = score >= target ? 'hedefe ulaşıldı' : 'hedefin altında'

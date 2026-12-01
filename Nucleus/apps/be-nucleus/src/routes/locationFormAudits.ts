@@ -1,4 +1,5 @@
 import { type Row, query } from '../db'
+import { LIVE_AUDIT } from './reportQueries'
 import type { Read } from '../guards/caller'
 import type { PlaceInYear } from './locationMatch'
 
@@ -26,7 +27,7 @@ export function loadFormAudits(
     `select a.id, a.plan_id, a.audit_date, a.auditor_name, a.total_score, a.target_score,
             a.score_s1, a.score_s2, a.score_s3, a.score_s4, a.score_s5
        from five_s_audits a
-      where a.is_active = true and a.source is distinct from 'single_finding'
+      where a.is_active = true and ${LIVE_AUDIT} and a.source is distinct from 'single_finding'
         and ($5::text is null
              and (a.department_name = any($1::text[]) or a.location_id = any($2::uuid[]))
              and a.audit_date >= $3 and a.audit_date < ($4::date + 1)

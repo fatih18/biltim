@@ -608,6 +608,21 @@
           "type": "integer",
           "notNull": true,
           "default": 0
+        },
+        {
+          "name": "status_changed_at",
+          "type": "timestamp",
+          "comment": "Stamped by the main.five_s_stamp_plan_events trigger whenever status changes (UTC). The notice workers key submitted/edited events on it."
+        },
+        {
+          "name": "date_changed_at",
+          "type": "timestamp",
+          "comment": "Stamped by the trigger whenever planned_date changes from one date to another (UTC)."
+        },
+        {
+          "name": "previous_planned_date",
+          "type": "date",
+          "comment": "The planned_date before the last change, stamped with date_changed_at."
         }
       ],
       "indexes": [
@@ -1078,6 +1093,74 @@
           "name": "five_s_findings_finding_no_uq",
           "columns": [
             "finding_no"
+          ],
+          "unique": true
+        }
+      ]
+    },
+    {
+      "table_name": "five_s_event_mails",
+      "add_base_columns": false,
+      "group_name": "5s",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "defaultRaw": "gen_random_uuid()"
+        },
+        {
+          "name": "is_active",
+          "type": "boolean",
+          "notNull": true,
+          "default": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp",
+          "notNull": true,
+          "defaultRaw": "now()"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp",
+          "defaultRaw": "now()"
+        },
+        {
+          "name": "event_key",
+          "type": "varchar",
+          "length": 200,
+          "notNull": true,
+          "comment": "Same text as the bell notification source of the event: \"<prefix>:<plan or finding id>\"."
+        },
+        {
+          "name": "kind",
+          "type": "varchar",
+          "length": 40,
+          "notNull": true
+        },
+        {
+          "name": "subject_id",
+          "type": "uuid"
+        },
+        {
+          "name": "mailed_at",
+          "type": "timestamp",
+          "comment": "Set when a worker takes the event; cleared again when the send failed. Set means handled."
+        },
+        {
+          "name": "attempts",
+          "type": "integer",
+          "notNull": true,
+          "default": 0
+        }
+      ],
+      "indexes": [
+        {
+          "name": "five_s_event_mails_event_key_uq",
+          "columns": [
+            "event_key"
           ],
           "unique": true
         }

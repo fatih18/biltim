@@ -1881,6 +1881,9 @@ export const fiveSAuditPlansColumns = {
 	completionMailedAt: timestamp('completion_mailed_at'),
 	invitationMailAttempts: integer('invitation_mail_attempts').notNull().default(0),
 	completionMailAttempts: integer('completion_mail_attempts').notNull().default(0),
+	statusChangedAt: timestamp('status_changed_at'),
+	dateChangedAt: timestamp('date_changed_at'),
+	previousPlannedDate: date('previous_planned_date'),
 };
 
 export const fiveSAuditPlansIndexes = (t: { plannedDate: PgColumn; createdAt: PgColumn; locationId: PgColumn; assignedTeamId: PgColumn; status: PgColumn; auditId: PgColumn; parentPlanId: PgColumn; quarter: PgColumn }) => [
@@ -2068,6 +2071,32 @@ export function createFiveSFindingsForSchema(schema: ReturnType<typeof pgSchema>
 	]);
 }
 
+export const fiveSEventMailsColumns = {
+	id: uuid('id').primaryKey().notNull().default(sql`gen_random_uuid()`),
+	isActive: boolean('is_active').notNull().default(true),
+	createdAt: timestamp('created_at').notNull().default(sql`now()`),
+	updatedAt: timestamp('updated_at').default(sql`now()`),
+	eventKey: varchar('event_key', { length: 200 }).notNull(),
+	kind: varchar('kind', { length: 40 }).notNull(),
+	subjectId: uuid('subject_id'),
+	mailedAt: timestamp('mailed_at'),
+	attempts: integer('attempts').notNull().default(0),
+};
+
+export const fiveSEventMailsIndexes = (t: { eventKey: PgColumn }) => [
+	uniqueIndex('five_s_event_mails_event_key_uq').on(t.eventKey),
+];
+
+export const fiveSEventMails = pgTable('five_s_event_mails', fiveSEventMailsColumns, (t) => [
+	uniqueIndex('five_s_event_mails_event_key_uq').on(t.eventKey),
+]);
+
+export function createFiveSEventMailsForSchema(schema: ReturnType<typeof pgSchema>) {
+	return schema.table('five_s_event_mails', fiveSEventMailsColumns, (t) => [
+		uniqueIndex('five_s_event_mails_event_key_uq').on(t.eventKey),
+	]);
+}
+
 export const fiveSLocationsColumns = {
 	id: uuid('id').primaryKey().notNull().default(sql`gen_random_uuid()`),
 	isActive: boolean('is_active').notNull().default(true),
@@ -2225,6 +2254,7 @@ export function createAllTablesForSchema(
 	tables.fiveSAudits = createFiveSAuditsForSchema(schema);
 	tables.fiveSFindingTypes = createFiveSFindingTypesForSchema(schema);
 	tables.fiveSFindings = createFiveSFindingsForSchema(schema);
+	tables.fiveSEventMails = createFiveSEventMailsForSchema(schema);
 	tables.fiveSLocations = createFiveSLocationsForSchema(schema);
 	tables.fiveSQuestions = createFiveSQuestionsForSchema(schema);
 	tables.fiveSSteps = createFiveSStepsForSchema(schema);

@@ -9,6 +9,7 @@ import {
   findingOfFinishedAudit,
 } from './findingDelete'
 import { MAIL_COLUMNS_WRITE_MESSAGE, mailColumnsIn } from '../mail/mailColumns'
+import { findingCreatePhotoRefusal } from './findingPhotoRequired'
 import { auditPhotoRefusal, entersSentState } from './photoRequired'
 import { ANSWER_MOVE_MESSAGE, AUDIT_STRUCTURE_WRITE_MESSAGE, auditIdsNamedIn, auditStructureKeysIn } from './rejectedAuditWrites'
 import {
@@ -1347,6 +1348,9 @@ export async function enforceBusinessRules(ctx: RuleContext): Promise<Response |
     if (str(body.status).toLowerCase() === 'closed' && !hasAfterPhoto(body)) {
       return refuse('Bulgu kapatılamaz: önce "Sonrası Fotoğraf" yüklenmelidir.')
     }
+    // R72 at the finding itself: a question that demands a photo gets none without one (findingPhotoRequired.ts).
+    const photoRefusal = await findingCreatePhotoRefusal(read, body)
+    if (photoRefusal) return refuse(photoRefusal, 422)
   }
 
   // Nor can a number be rewritten later — it is how the plant cites a finding.

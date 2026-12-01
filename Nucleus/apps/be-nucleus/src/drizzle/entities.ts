@@ -1577,6 +1577,9 @@ export type FiveSAuditPlansRow = {
 	completionMailedAt: Date | null
 	invitationMailAttempts: number
 	completionMailAttempts: number
+	statusChangedAt: Date | null
+	dateChangedAt: Date | null
+	previousPlannedDate: string | null
 }
 
 export type FiveSAuditPlansInsert = {
@@ -1604,6 +1607,9 @@ export type FiveSAuditPlansInsert = {
 	completionMailedAt?: Date | null
 	invitationMailAttempts?: number
 	completionMailAttempts?: number
+	statusChangedAt?: Date | null
+	dateChangedAt?: Date | null
+	previousPlannedDate?: string | null
 }
 
 export type FiveSAuditTeamMembersRow = {
@@ -1770,6 +1776,30 @@ export type FiveSFindingsInsert = {
 	auditorUserId?: string | null
 	status?: string
 	formTitle?: string | null
+}
+
+export type FiveSEventMailsRow = {
+	id: string
+	isActive: boolean
+	createdAt: Date
+	updatedAt: Date | null
+	eventKey: string
+	kind: string
+	subjectId: string | null
+	mailedAt: Date | null
+	attempts: number
+}
+
+export type FiveSEventMailsInsert = {
+	id?: string
+	isActive?: boolean
+	createdAt?: Date
+	updatedAt?: Date | null
+	eventKey: string
+	kind: string
+	subjectId?: string | null
+	mailedAt?: Date | null
+	attempts?: number
 }
 
 export type FiveSLocationsRow = {
@@ -2089,6 +2119,7 @@ export type Entities = {
 	five_s_audits: { row: FiveSAuditsRow; insert: FiveSAuditsInsert }
 	five_s_finding_types: { row: FiveSFindingTypesRow; insert: FiveSFindingTypesInsert }
 	five_s_findings: { row: FiveSFindingsRow; insert: FiveSFindingsInsert }
+	five_s_event_mails: { row: FiveSEventMailsRow; insert: FiveSEventMailsInsert }
 	five_s_locations: { row: FiveSLocationsRow; insert: FiveSLocationsInsert }
 	five_s_questions: { row: FiveSQuestionsRow; insert: FiveSQuestionsInsert }
 	five_s_steps: { row: FiveSStepsRow; insert: FiveSStepsInsert }

@@ -631,7 +631,7 @@ const userRoles = defineRoute({
     const [users, roles, claims] = await Promise.all([
       query('select id::text as id, is_god from main.users where id::text = $1', [userId]),
       query(
-        `select r.id::text as id, r.name, r.description, r.is_system,
+        `select r.id::text as id, r.name, r.alias, r.description, r.is_system,
                 exists (select 1 from main.user_roles ur
                          where ur.role_id = r.id and ur.user_id::text = $1 and ur.is_active is not false) as assigned
            from main.roles r
@@ -663,6 +663,8 @@ const userRoles = defineRoute({
         roles: roles.map((r) => ({
           id: String(r.id),
           name: String(r.name ?? ''),
+          // The Turkish name the screens show (Notlar 30.11, Sayfa 13); the name stays the identifier.
+          alias: r.alias == null ? null : String(r.alias),
           description: r.description == null ? null : String(r.description),
           is_system: r.is_system === true,
           assigned: r.assigned === true,
