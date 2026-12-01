@@ -1,11 +1,28 @@
 import { relations } from 'drizzle-orm';
-import { users, profiles, roles, claims, userRoles, roleClaims, files, addresses, phones, notifications, verifications, verificationRequirements, verificationFlows, verificationSteps, verificationEdges, verificationNotificationRules, verificationNotificationRecipients, verificationVerifierConfigs, verificationInstances, verificationNotificationChannels, userCohorts, userSessions, trustedDevices, passwordResetTokens, magicLinkTokens, webauthnCredentials, webauthnChallenges, auditLogs, monitoringMetrics, oauthAccounts, apiKeys, nucleusSecrets, boardMeetingDecisions, companies, fiveSActions, fiveSAuditAnswers, fiveSAuditDrafts, fiveSAuditPlans, fiveSAuditTeamMembers, fiveSAuditTeams, fiveSAudits, fiveSFindingTypes, fiveSFindings, fiveSLocations, fiveSQuestions, fiveSSteps, userClaims } from './schema';
+import { users, profiles, roles, claims, userRoles, roleClaims, files, addresses, phones, notifications, verifications, verificationRequirements, verificationFlows, verificationSteps, verificationEdges, verificationNotificationRules, verificationNotificationRecipients, verificationVerifierConfigs, verificationInstances, verificationNotificationChannels, verificationStepVerifiers, verificationActions, verificationActionRecipients, verificationActionChannels, verificationPasses, verificationActionRuns, userCohorts, userSessions, trustedDevices, passwordResetTokens, magicLinkTokens, webauthnCredentials, webauthnChallenges, auditLogs, monitoringMetrics, monitoringAlerts, jobRuns, jobRunFailures, oauthAccounts, apiKeys, nucleusSecrets, boardMeetingDecisions, companies, fiveSActions, fiveSAuditAnswers, fiveSAuditDrafts, fiveSAuditPlans, fiveSAuditTeamMembers, fiveSAuditTeams, fiveSAudits, fiveSFindingTypes, fiveSFindings, fiveSLocations, fiveSQuestions, fiveSSteps, userClaims } from './schema';
 
 export const usersRelations = relations(users, ({ one, many }) => ({
 	userCohorts: one(userCohorts, {
 		fields: [users.cohortId],
 		references: [userCohorts.id],
+		relationName: 'users_cohort_id',
 	}),
+	profiles: many(profiles),
+	userRoles: many(userRoles),
+	files: many(files),
+	verifications: many(verifications),
+	verificationInstances: many(verificationInstances),
+	userCohortsByCreatedBy: many(userCohorts, {
+		relationName: 'user_cohorts_created_by',
+	}),
+	userSessions: many(userSessions),
+	trustedDevices: many(trustedDevices),
+	passwordResetTokens: many(passwordResetTokens),
+	magicLinkTokens: many(magicLinkTokens),
+	webauthnCredentials: many(webauthnCredentials),
+	webauthnChallenges: many(webauthnChallenges),
+	oauthAccounts: many(oauthAccounts),
+	apiKeys: many(apiKeys),
 }));
 
 export const profilesRelations = relations(profiles, ({ one, many }) => ({
@@ -13,6 +30,15 @@ export const profilesRelations = relations(profiles, ({ one, many }) => ({
 		fields: [profiles.userId],
 		references: [users.id],
 	}),
+}));
+
+export const rolesRelations = relations(roles, ({ one, many }) => ({
+	userRoles: many(userRoles),
+	roleClaims: many(roleClaims),
+}));
+
+export const claimsRelations = relations(claims, ({ one, many }) => ({
+	roleClaims: many(roleClaims),
 }));
 
 export const userRolesRelations = relations(userRoles, ({ one, many }) => ({
@@ -42,6 +68,7 @@ export const filesRelations = relations(files, ({ one, many }) => ({
 		fields: [files.uploadedBy],
 		references: [users.id],
 	}),
+	verifications: many(verifications),
 }));
 
 export const verificationsRelations = relations(verifications, ({ one, many }) => ({
@@ -68,6 +95,17 @@ export const verificationRequirementsRelations = relations(verificationRequireme
 		fields: [verificationRequirements.instanceId],
 		references: [verificationInstances.id],
 	}),
+	verifications: many(verifications),
+}));
+
+export const verificationFlowsRelations = relations(verificationFlows, ({ one, many }) => ({
+	verificationSteps: many(verificationSteps),
+	verificationEdges: many(verificationEdges),
+	verificationNotificationRules: many(verificationNotificationRules),
+	verificationVerifierConfigs: many(verificationVerifierConfigs),
+	verificationInstances: many(verificationInstances),
+	verificationStepVerifiers: many(verificationStepVerifiers),
+	verificationActions: many(verificationActions),
 }));
 
 export const verificationStepsRelations = relations(verificationSteps, ({ one, many }) => ({
@@ -89,6 +127,8 @@ export const verificationNotificationRulesRelations = relations(verificationNoti
 		fields: [verificationNotificationRules.flowId],
 		references: [verificationFlows.id],
 	}),
+	verificationNotificationRecipients: many(verificationNotificationRecipients),
+	verificationNotificationChannels: many(verificationNotificationChannels),
 }));
 
 export const verificationNotificationRecipientsRelations = relations(verificationNotificationRecipients, ({ one, many }) => ({
@@ -114,6 +154,10 @@ export const verificationInstancesRelations = relations(verificationInstances, (
 		fields: [verificationInstances.startedBy],
 		references: [users.id],
 	}),
+	verifications: many(verifications),
+	verificationRequirements: many(verificationRequirements),
+	verificationPasses: many(verificationPasses),
+	verificationActionRuns: many(verificationActionRuns),
 }));
 
 export const verificationNotificationChannelsRelations = relations(verificationNotificationChannels, ({ one, many }) => ({
@@ -123,10 +167,58 @@ export const verificationNotificationChannelsRelations = relations(verificationN
 	}),
 }));
 
+export const verificationStepVerifiersRelations = relations(verificationStepVerifiers, ({ one, many }) => ({
+	verificationFlows: one(verificationFlows, {
+		fields: [verificationStepVerifiers.flowId],
+		references: [verificationFlows.id],
+	}),
+}));
+
+export const verificationActionsRelations = relations(verificationActions, ({ one, many }) => ({
+	verificationFlows: one(verificationFlows, {
+		fields: [verificationActions.flowId],
+		references: [verificationFlows.id],
+	}),
+	verificationActionRecipients: many(verificationActionRecipients),
+	verificationActionChannels: many(verificationActionChannels),
+}));
+
+export const verificationActionRecipientsRelations = relations(verificationActionRecipients, ({ one, many }) => ({
+	verificationActions: one(verificationActions, {
+		fields: [verificationActionRecipients.actionId],
+		references: [verificationActions.id],
+	}),
+}));
+
+export const verificationActionChannelsRelations = relations(verificationActionChannels, ({ one, many }) => ({
+	verificationActions: one(verificationActions, {
+		fields: [verificationActionChannels.actionId],
+		references: [verificationActions.id],
+	}),
+}));
+
+export const verificationPassesRelations = relations(verificationPasses, ({ one, many }) => ({
+	verificationInstances: one(verificationInstances, {
+		fields: [verificationPasses.instanceId],
+		references: [verificationInstances.id],
+	}),
+}));
+
+export const verificationActionRunsRelations = relations(verificationActionRuns, ({ one, many }) => ({
+	verificationInstances: one(verificationInstances, {
+		fields: [verificationActionRuns.instanceId],
+		references: [verificationInstances.id],
+	}),
+}));
+
 export const userCohortsRelations = relations(userCohorts, ({ one, many }) => ({
 	users: one(users, {
 		fields: [userCohorts.createdBy],
 		references: [users.id],
+		relationName: 'user_cohorts_created_by',
+	}),
+	usersByCohort: many(users, {
+		relationName: 'users_cohort_id',
 	}),
 }));
 

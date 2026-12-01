@@ -172,7 +172,7 @@ describe('the field manager closing a finding of their own (also replayed from t
 describe('what nucleus does with the narrowed query', () => {
   it('reaches the generic route handler: the router passes the guard its own query object', async () => {
     const app = new NucleusTestApp()
-    app.get('/fiveSFindings', (ctx: { query: Record<string, string | undefined> }) => ({ seen: ctx.query }))
+    app.get('/fiveSFindings', (ctx) => ({ seen: ctx.query }))
     const { read: sql } = world({ managed: [MINE], stored: STORED })
     app.onRequest(({ request: req, body, query }) =>
       enforceRequestRules({ request: req, body, query, read: sql, caller: FIELD_MANAGER })

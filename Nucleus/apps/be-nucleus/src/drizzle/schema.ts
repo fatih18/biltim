@@ -1,5 +1,6 @@
-import { PgColumn, bigint, boolean, check, date, doublePrecision, index, integer, jsonb, numeric, pgSchema, pgTable, text, timestamp, unique, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
+import { PgColumn, bigint, boolean, check, date, doublePrecision, foreignKey, index, integer, jsonb, numeric, pgSchema, pgTable, text, timestamp, type AnyPgColumn, type AnyPgTable, type PgTableExtraConfigValue, unique, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
+import { relations } from 'drizzle-orm';
 
 export const usersColumns = {
 	id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
@@ -21,7 +22,7 @@ export const usersColumns = {
 	lockedUntil: timestamp('locked_until'),
 	failedLoginAttempts: integer('failed_login_attempts').default(0),
 	isGod: boolean('is_god').default(false),
-	cohortId: uuid('cohort_id').references(() => userCohorts.id, { onDelete: 'set null' }),
+	cohortId: uuid('cohort_id').references((): AnyPgColumn => userCohorts.id, { onDelete: 'set null' }),
 	emailVerified: boolean('email_verified').default(false),
 };
 
@@ -43,7 +44,7 @@ export function createUsersForSchema(schema: ReturnType<typeof pgSchema>) {
 	const userCohortsTable = schema.table('user_cohorts', userCohortsColumns);
 	return schema.table('users', {
 		...usersColumns,
-		cohortId: uuid('cohort_id').references(() => userCohortsTable.id, { onDelete: 'set null' }),
+		cohortId: uuid('cohort_id').references((): AnyPgColumn => userCohortsTable.id, { onDelete: 'set null' }),
 	}, (t) => [
 		uniqueIndex('users_email_idx').on(t.email),
 		index('users_email_is_active_idx').on(t.email, t.isActive),
@@ -59,9 +60,9 @@ export const profilesColumns = {
 	isActive: boolean('is_active').notNull().default(true),
 	createdBy: uuid('created_by'),
 	updatedBy: uuid('updated_by'),
-	userId: uuid('user_id').notNull().references(() => users.id),
+	userId: uuid('user_id').notNull().references((): AnyPgColumn => users.id),
 	firstName: varchar('first_name', { length: 100 }).notNull(),
-	lastName: varchar('last_name', { length: 100 }).notNull(),
+	lastName: varchar('last_name', { length: 100 }),
 };
 
 export const profilesIndexes = (t: { userId: PgColumn; firstName: PgColumn; lastName: PgColumn }) => [
@@ -78,7 +79,7 @@ export function createProfilesForSchema(schema: ReturnType<typeof pgSchema>) {
 	const usersTable = schema.table('users', usersColumns, (t) => usersIndexes(t));
 	return schema.table('profiles', {
 		...profilesColumns,
-		userId: uuid('user_id').notNull().references(() => usersTable.id),
+		userId: uuid('user_id').notNull().references((): AnyPgColumn => usersTable.id),
 	}, (t) => [
 		uniqueIndex('profiles_user_id_idx').on(t.userId),
 		index('profiles_first_name_last_name_idx').on(t.firstName, t.lastName),
@@ -151,8 +152,8 @@ export const userRolesColumns = {
 	isActive: boolean('is_active').notNull().default(true),
 	createdBy: uuid('created_by'),
 	updatedBy: uuid('updated_by'),
-	userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-	roleId: uuid('role_id').notNull().references(() => roles.id, { onDelete: 'cascade' }),
+	userId: uuid('user_id').notNull().references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
+	roleId: uuid('role_id').notNull().references((): AnyPgColumn => roles.id, { onDelete: 'cascade' }),
 };
 
 export const userRolesIndexes = (t: { userId: PgColumn; roleId: PgColumn }) => [
@@ -171,11 +172,12 @@ export function createUserRolesForSchema(schema: ReturnType<typeof pgSchema>) {
 	const rolesTable = schema.table('roles', rolesColumns, (t) => rolesIndexes(t));
 	return schema.table('user_roles', {
 		...userRolesColumns,
-		userId: uuid('user_id').notNull().references(() => usersTable.id, { onDelete: 'cascade' }),
-		roleId: uuid('role_id').notNull().references(() => rolesTable.id, { onDelete: 'cascade' }),
+		userId: uuid('user_id').notNull().references((): AnyPgColumn => usersTable.id, { onDelete: 'cascade' }),
+		roleId: uuid('role_id').notNull().references((): AnyPgColumn => rolesTable.id, { onDelete: 'cascade' }),
 	}, (t) => [
 		index('user_roles_user_id_idx').on(t.userId),
 		index('user_roles_role_id_idx').on(t.roleId),
+		unique('unique_user_role').on(t.userId, t.roleId),
 	]);
 }
 
@@ -186,8 +188,8 @@ export const roleClaimsColumns = {
 	isActive: boolean('is_active').notNull().default(true),
 	createdBy: uuid('created_by'),
 	updatedBy: uuid('updated_by'),
-	roleId: uuid('role_id').notNull().references(() => roles.id, { onDelete: 'cascade' }),
-	claimId: uuid('claim_id').notNull().references(() => claims.id, { onDelete: 'cascade' }),
+	roleId: uuid('role_id').notNull().references((): AnyPgColumn => roles.id, { onDelete: 'cascade' }),
+	claimId: uuid('claim_id').notNull().references((): AnyPgColumn => claims.id, { onDelete: 'cascade' }),
 	scope: text('scope'),
 };
 
@@ -208,8 +210,8 @@ export function createRoleClaimsForSchema(schema: ReturnType<typeof pgSchema>) {
 	const claimsTable = schema.table('claims', claimsColumns, (t) => claimsIndexes(t));
 	return schema.table('role_claims', {
 		...roleClaimsColumns,
-		roleId: uuid('role_id').notNull().references(() => rolesTable.id, { onDelete: 'cascade' }),
-		claimId: uuid('claim_id').notNull().references(() => claimsTable.id, { onDelete: 'cascade' }),
+		roleId: uuid('role_id').notNull().references((): AnyPgColumn => rolesTable.id, { onDelete: 'cascade' }),
+		claimId: uuid('claim_id').notNull().references((): AnyPgColumn => claimsTable.id, { onDelete: 'cascade' }),
 	}, (t) => [
 		index('role_claims_role_id_idx').on(t.roleId),
 		index('role_claims_claim_id_idx').on(t.claimId),
@@ -231,7 +233,7 @@ export const filesColumns = {
 	size: bigint('size', { mode: 'number' }).notNull(),
 	mimeType: varchar('mime_type', { length: 100 }).notNull(),
 	extension: varchar('extension', { length: 10 }).notNull(),
-	uploadedBy: uuid('uploaded_by').references(() => users.id),
+	uploadedBy: uuid('uploaded_by').references((): AnyPgColumn => users.id),
 };
 
 export const filesIndexes = (t: { type: PgColumn; uploadedBy: PgColumn; size: PgColumn }) => [
@@ -250,7 +252,7 @@ export function createFilesForSchema(schema: ReturnType<typeof pgSchema>) {
 	const usersTable = schema.table('users', usersColumns, (t) => usersIndexes(t));
 	return schema.table('files', {
 		...filesColumns,
-		uploadedBy: uuid('uploaded_by').references(() => usersTable.id),
+		uploadedBy: uuid('uploaded_by').references((): AnyPgColumn => usersTable.id),
 	}, (t) => [
 		index('files_type_idx').on(t.type),
 		index('files_uploaded_by_idx').on(t.uploadedBy),
@@ -355,6 +357,8 @@ export const notificationsColumns = {
 	entityId: uuid('entity_id'),
 	type: varchar('type', { length: 50 }).notNull().default('system'),
 	source: varchar('source', { length: 100 }),
+	templateKey: varchar('template_key', { length: 100 }),
+	params: jsonb('params'),
 	isSeen: boolean('is_seen').notNull().default(false),
 	seenAt: timestamp('seen_at', { withTimezone: true }),
 };
@@ -389,16 +393,19 @@ export const verificationsColumns = {
 	isActive: boolean('is_active').notNull().default(true),
 	createdBy: uuid('created_by'),
 	updatedBy: uuid('updated_by'),
-	instanceId: uuid('instance_id').notNull().references(() => verificationInstances.id, { onDelete: 'cascade' }),
-	requirementId: uuid('requirement_id').notNull().references(() => verificationRequirements.id),
-	verifierId: uuid('verifier_id').notNull().references(() => users.id),
-	signatureId: uuid('signature_id').references(() => files.id),
+	instanceId: uuid('instance_id').notNull().references((): AnyPgColumn => verificationInstances.id, { onDelete: 'cascade' }),
+	requirementId: uuid('requirement_id').notNull().references((): AnyPgColumn => verificationRequirements.id),
+	verifierId: uuid('verifier_id').notNull().references((): AnyPgColumn => users.id),
+	signatureId: uuid('signature_id').references((): AnyPgColumn => files.id),
 	entityName: varchar('entity_name', { length: 100 }).notNull(),
 	entityId: uuid('entity_id').notNull(),
 	stepOrder: integer('step_order').notNull().default(1),
 	decision: varchar('decision', { length: 50 }).notNull().default('pending'),
 	reason: text('reason'),
 	diff: jsonb('diff'),
+	passNo: integer('pass_no').notNull().default(1),
+	stepNodeId: varchar('step_node_id', { length: 100 }),
+	contentFingerprint: varchar('content_fingerprint', { length: 64 }),
 };
 
 export const verificationsIndexes = (t: { instanceId: PgColumn; requirementId: PgColumn; verifierId: PgColumn; entityName: PgColumn; entityId: PgColumn; stepOrder: PgColumn; decision: PgColumn }) => [
@@ -426,10 +433,10 @@ export function createVerificationsForSchema(schema: ReturnType<typeof pgSchema>
 	const filesTable = schema.table('files', filesColumns, (t) => filesIndexes(t));
 	return schema.table('verifications', {
 		...verificationsColumns,
-		instanceId: uuid('instance_id').notNull().references(() => verificationInstancesTable.id, { onDelete: 'cascade' }),
-		requirementId: uuid('requirement_id').notNull().references(() => verificationRequirementsTable.id),
-		verifierId: uuid('verifier_id').notNull().references(() => usersTable.id),
-		signatureId: uuid('signature_id').references(() => filesTable.id),
+		instanceId: uuid('instance_id').notNull().references((): AnyPgColumn => verificationInstancesTable.id, { onDelete: 'cascade' }),
+		requirementId: uuid('requirement_id').notNull().references((): AnyPgColumn => verificationRequirementsTable.id),
+		verifierId: uuid('verifier_id').notNull().references((): AnyPgColumn => usersTable.id),
+		signatureId: uuid('signature_id').references((): AnyPgColumn => filesTable.id),
 	}, (t) => [
 		index('verifications_instance_id_idx').on(t.instanceId),
 		index('verifications_requirement_id_idx').on(t.requirementId),
@@ -447,7 +454,7 @@ export const verificationRequirementsColumns = {
 	isActive: boolean('is_active').notNull().default(true),
 	createdBy: uuid('created_by'),
 	updatedBy: uuid('updated_by'),
-	instanceId: uuid('instance_id').notNull().references(() => verificationInstances.id, { onDelete: 'cascade' }),
+	instanceId: uuid('instance_id').notNull(),
 	stepNodeId: varchar('step_node_id', { length: 100 }).notNull(),
 	verifierNodeId: varchar('verifier_node_id', { length: 100 }).notNull(),
 	entityName: varchar('entity_name', { length: 100 }).notNull(),
@@ -459,6 +466,9 @@ export const verificationRequirementsColumns = {
 	allMustApprove: boolean('all_must_approve').notNull().default(false),
 	stepOrder: integer('step_order').notNull().default(1),
 	status: varchar('status', { length: 30 }).notNull().default('pending'),
+	passNo: integer('pass_no').notNull().default(1),
+	kind: varchar('kind', { length: 20 }).notNull().default('approval'),
+	slotIndex: integer('slot_index').notNull().default(1),
 };
 
 export const verificationRequirementsIndexes = (t: { instanceId: PgColumn; stepOrder: PgColumn; entityName: PgColumn; entityId: PgColumn; verifierUserId: PgColumn; status: PgColumn }) => [
@@ -469,25 +479,27 @@ export const verificationRequirementsIndexes = (t: { instanceId: PgColumn; stepO
 	index('verificationRequirements_status_idx').on(t.status),
 ];
 
-export const verificationRequirements = pgTable('verificationRequirements', verificationRequirementsColumns, (t) => [
+export const verificationRequirements = pgTable('verificationRequirements', verificationRequirementsColumns, (t): PgTableExtraConfigValue[] => [
 	index('verificationRequirements_instance_id_idx').on(t.instanceId),
 	index('verificationRequirements_instance_id_step_order_idx').on(t.instanceId, t.stepOrder),
 	index('verificationRequirements_entity_name_entity_id_idx').on(t.entityName, t.entityId),
 	index('verificationRequirements_verifier_user_id_idx').on(t.verifierUserId),
 	index('verificationRequirements_status_idx').on(t.status),
+	foreignKey({ name: 'verificationRequirements_instance_id_verificationInstances_id_f', columns: [t.instanceId], foreignColumns: [verificationInstances.id] }).onDelete('cascade'),
 ]);
 
 export function createVerificationRequirementsForSchema(schema: ReturnType<typeof pgSchema>) {
 	const verificationInstancesTable = schema.table('verificationInstances', verificationInstancesColumns, (t) => verificationInstancesIndexes(t));
 	return schema.table('verificationRequirements', {
 		...verificationRequirementsColumns,
-		instanceId: uuid('instance_id').notNull().references(() => verificationInstancesTable.id, { onDelete: 'cascade' }),
-	}, (t) => [
+		instanceId: uuid('instance_id').notNull(),
+	}, (t): PgTableExtraConfigValue[] => [
 		index('verificationRequirements_instance_id_idx').on(t.instanceId),
 		index('verificationRequirements_instance_id_step_order_idx').on(t.instanceId, t.stepOrder),
 		index('verificationRequirements_entity_name_entity_id_idx').on(t.entityName, t.entityId),
 		index('verificationRequirements_verifier_user_id_idx').on(t.verifierUserId),
 		index('verificationRequirements_status_idx').on(t.status),
+		foreignKey({ name: 'verificationRequirements_instance_id_verificationInstances_id_f', columns: [t.instanceId], foreignColumns: [verificationInstancesTable.id] }).onDelete('cascade'),
 	]);
 }
 
@@ -506,6 +518,8 @@ export const verificationFlowsColumns = {
 	isDraft: boolean('is_draft').notNull().default(true),
 	publishedAt: timestamp('published_at', { withTimezone: true }),
 	viewport: jsonb('viewport'),
+	modelVersion: integer('model_version').notNull().default(1),
+	maxPasses: integer('max_passes').notNull().default(3),
 };
 
 export const verificationFlowsIndexes = (t: { entityName: PgColumn; triggerOn: PgColumn; isDraft: PgColumn }) => [
@@ -535,7 +549,7 @@ export const verificationStepsColumns = {
 	isActive: boolean('is_active').notNull().default(true),
 	createdBy: uuid('created_by'),
 	updatedBy: uuid('updated_by'),
-	flowId: uuid('flow_id').notNull().references(() => verificationFlows.id, { onDelete: 'cascade' }),
+	flowId: uuid('flow_id').notNull().references((): AnyPgColumn => verificationFlows.id, { onDelete: 'cascade' }),
 	entityName: varchar('entity_name', { length: 100 }).notNull(),
 	nodeId: varchar('node_id', { length: 100 }).notNull(),
 	nodeType: varchar('node_type', { length: 50 }).notNull().default('step'),
@@ -548,6 +562,12 @@ export const verificationStepsColumns = {
 	height: numeric('height'),
 	style: jsonb('style'),
 	data: jsonb('data'),
+	kind: varchar('kind', { length: 20 }).notNull().default('approval'),
+	approvalMode: varchar('approval_mode', { length: 20 }).notNull().default('all_assignees'),
+	onApproved: varchar('on_approved', { length: 20 }).notNull().default('next'),
+	onApprovedStepNodeId: varchar('on_approved_step_node_id', { length: 100 }),
+	onRejected: varchar('on_rejected', { length: 20 }).notNull().default('end'),
+	onRejectedStepNodeId: varchar('on_rejected_step_node_id', { length: 100 }),
 };
 
 export const verificationStepsIndexes = (t: { flowId: PgColumn; entityName: PgColumn; nodeId: PgColumn; stepOrder: PgColumn }) => [
@@ -568,7 +588,7 @@ export function createVerificationStepsForSchema(schema: ReturnType<typeof pgSch
 	const verificationFlowsTable = schema.table('verificationFlows', verificationFlowsColumns, (t) => verificationFlowsIndexes(t));
 	return schema.table('verificationSteps', {
 		...verificationStepsColumns,
-		flowId: uuid('flow_id').notNull().references(() => verificationFlowsTable.id, { onDelete: 'cascade' }),
+		flowId: uuid('flow_id').notNull().references((): AnyPgColumn => verificationFlowsTable.id, { onDelete: 'cascade' }),
 	}, (t) => [
 		index('verificationSteps_flow_id_idx').on(t.flowId),
 		index('verificationSteps_entity_name_idx').on(t.entityName),
@@ -584,7 +604,7 @@ export const verificationEdgesColumns = {
 	isActive: boolean('is_active').notNull().default(true),
 	createdBy: uuid('created_by'),
 	updatedBy: uuid('updated_by'),
-	flowId: uuid('flow_id').notNull().references(() => verificationFlows.id, { onDelete: 'cascade' }),
+	flowId: uuid('flow_id').notNull().references((): AnyPgColumn => verificationFlows.id, { onDelete: 'cascade' }),
 	edgeId: varchar('edge_id', { length: 100 }).notNull(),
 	sourceNodeId: varchar('source_node_id', { length: 100 }).notNull(),
 	targetNodeId: varchar('target_node_id', { length: 100 }).notNull(),
@@ -615,7 +635,7 @@ export function createVerificationEdgesForSchema(schema: ReturnType<typeof pgSch
 	const verificationFlowsTable = schema.table('verificationFlows', verificationFlowsColumns, (t) => verificationFlowsIndexes(t));
 	return schema.table('verificationEdges', {
 		...verificationEdgesColumns,
-		flowId: uuid('flow_id').notNull().references(() => verificationFlowsTable.id, { onDelete: 'cascade' }),
+		flowId: uuid('flow_id').notNull().references((): AnyPgColumn => verificationFlowsTable.id, { onDelete: 'cascade' }),
 	}, (t) => [
 		index('verificationEdges_flow_id_idx').on(t.flowId),
 		uniqueIndex('verificationEdges_flow_id_edge_id_idx').on(t.flowId, t.edgeId),
@@ -631,7 +651,7 @@ export const verificationNotificationRulesColumns = {
 	isActive: boolean('is_active').notNull().default(true),
 	createdBy: uuid('created_by'),
 	updatedBy: uuid('updated_by'),
-	flowId: uuid('flow_id').notNull().references(() => verificationFlows.id, { onDelete: 'cascade' }),
+	flowId: uuid('flow_id').notNull().references((): AnyPgColumn => verificationFlows.id, { onDelete: 'cascade' }),
 	nodeId: varchar('node_id', { length: 100 }).notNull(),
 	trigger: varchar('trigger', { length: 50 }).notNull(),
 	titleTemplate: varchar('title_template', { length: 255 }),
@@ -656,7 +676,7 @@ export function createVerificationNotificationRulesForSchema(schema: ReturnType<
 	const verificationFlowsTable = schema.table('verificationFlows', verificationFlowsColumns, (t) => verificationFlowsIndexes(t));
 	return schema.table('verificationNotificationRules', {
 		...verificationNotificationRulesColumns,
-		flowId: uuid('flow_id').notNull().references(() => verificationFlowsTable.id, { onDelete: 'cascade' }),
+		flowId: uuid('flow_id').notNull().references((): AnyPgColumn => verificationFlowsTable.id, { onDelete: 'cascade' }),
 	}, (t) => [
 		index('verificationNotificationRules_flow_id_idx').on(t.flowId),
 		uniqueIndex('verificationNotificationRules_flow_id_node_id_idx').on(t.flowId, t.nodeId),
@@ -671,7 +691,7 @@ export const verificationNotificationRecipientsColumns = {
 	isActive: boolean('is_active').notNull().default(true),
 	createdBy: uuid('created_by'),
 	updatedBy: uuid('updated_by'),
-	ruleId: uuid('rule_id').notNull().references(() => verificationNotificationRules.id, { onDelete: 'cascade' }),
+	ruleId: uuid('rule_id').notNull(),
 	recipientType: varchar('recipient_type', { length: 30 }).notNull(),
 	recipientUserId: uuid('recipient_user_id'),
 	recipientRole: varchar('recipient_role', { length: 100 }),
@@ -682,19 +702,21 @@ export const verificationNotificationRecipientsIndexes = (t: { ruleId: PgColumn;
 	index('verificationNotificationRecipients_recipient_type_idx').on(t.recipientType),
 ];
 
-export const verificationNotificationRecipients = pgTable('verificationNotificationRecipients', verificationNotificationRecipientsColumns, (t) => [
+export const verificationNotificationRecipients = pgTable('verificationNotificationRecipients', verificationNotificationRecipientsColumns, (t): PgTableExtraConfigValue[] => [
 	index('verificationNotificationRecipients_rule_id_idx').on(t.ruleId),
 	index('verificationNotificationRecipients_recipient_type_idx').on(t.recipientType),
+	foreignKey({ name: 'verificationNotificationRecipients_rule_id_verificationNotifica', columns: [t.ruleId], foreignColumns: [verificationNotificationRules.id] }).onDelete('cascade'),
 ]);
 
 export function createVerificationNotificationRecipientsForSchema(schema: ReturnType<typeof pgSchema>) {
 	const verificationNotificationRulesTable = schema.table('verificationNotificationRules', verificationNotificationRulesColumns, (t) => verificationNotificationRulesIndexes(t));
 	return schema.table('verificationNotificationRecipients', {
 		...verificationNotificationRecipientsColumns,
-		ruleId: uuid('rule_id').notNull().references(() => verificationNotificationRulesTable.id, { onDelete: 'cascade' }),
-	}, (t) => [
+		ruleId: uuid('rule_id').notNull(),
+	}, (t): PgTableExtraConfigValue[] => [
 		index('verificationNotificationRecipients_rule_id_idx').on(t.ruleId),
 		index('verificationNotificationRecipients_recipient_type_idx').on(t.recipientType),
+		foreignKey({ name: 'verificationNotificationRecipients_rule_id_verificationNotifica', columns: [t.ruleId], foreignColumns: [verificationNotificationRulesTable.id] }).onDelete('cascade'),
 	]);
 }
 
@@ -705,7 +727,7 @@ export const verificationVerifierConfigsColumns = {
 	isActive: boolean('is_active').notNull().default(true),
 	createdBy: uuid('created_by'),
 	updatedBy: uuid('updated_by'),
-	flowId: uuid('flow_id').notNull().references(() => verificationFlows.id, { onDelete: 'cascade' }),
+	flowId: uuid('flow_id').notNull().references((): AnyPgColumn => verificationFlows.id, { onDelete: 'cascade' }),
 	nodeId: varchar('node_id', { length: 100 }).notNull(),
 	verifierType: varchar('verifier_type', { length: 30 }).notNull(),
 	verifierUserId: uuid('verifier_user_id'),
@@ -730,7 +752,7 @@ export function createVerificationVerifierConfigsForSchema(schema: ReturnType<ty
 	const verificationFlowsTable = schema.table('verificationFlows', verificationFlowsColumns, (t) => verificationFlowsIndexes(t));
 	return schema.table('verificationVerifierConfigs', {
 		...verificationVerifierConfigsColumns,
-		flowId: uuid('flow_id').notNull().references(() => verificationFlowsTable.id, { onDelete: 'cascade' }),
+		flowId: uuid('flow_id').notNull().references((): AnyPgColumn => verificationFlowsTable.id, { onDelete: 'cascade' }),
 	}, (t) => [
 		index('verificationVerifierConfigs_flow_id_idx').on(t.flowId),
 		uniqueIndex('verificationVerifierConfigs_flow_id_node_id_idx').on(t.flowId, t.nodeId),
@@ -745,14 +767,16 @@ export const verificationInstancesColumns = {
 	isActive: boolean('is_active').notNull().default(true),
 	createdBy: uuid('created_by'),
 	updatedBy: uuid('updated_by'),
-	flowId: uuid('flow_id').notNull().references(() => verificationFlows.id),
+	flowId: uuid('flow_id').notNull().references((): AnyPgColumn => verificationFlows.id),
 	entityName: varchar('entity_name', { length: 100 }).notNull(),
 	entityId: uuid('entity_id').notNull(),
-	startedBy: uuid('started_by').references(() => users.id),
+	startedBy: uuid('started_by').references((): AnyPgColumn => users.id),
 	status: varchar('status', { length: 30 }).notNull().default('active'),
 	currentStepOrder: integer('current_step_order').notNull().default(1),
 	startedAt: timestamp('started_at', { withTimezone: true }).notNull().default(sql`now()`),
 	completedAt: timestamp('completed_at', { withTimezone: true }),
+	passNo: integer('pass_no').notNull().default(1),
+	endReason: varchar('end_reason', { length: 50 }),
 };
 
 export const verificationInstancesIndexes = (t: { flowId: PgColumn; entityName: PgColumn; entityId: PgColumn; status: PgColumn; startedBy: PgColumn }) => [
@@ -776,8 +800,8 @@ export function createVerificationInstancesForSchema(schema: ReturnType<typeof p
 	const usersTable = schema.table('users', usersColumns, (t) => usersIndexes(t));
 	return schema.table('verificationInstances', {
 		...verificationInstancesColumns,
-		flowId: uuid('flow_id').notNull().references(() => verificationFlowsTable.id),
-		startedBy: uuid('started_by').references(() => usersTable.id),
+		flowId: uuid('flow_id').notNull().references((): AnyPgColumn => verificationFlowsTable.id),
+		startedBy: uuid('started_by').references((): AnyPgColumn => usersTable.id),
 	}, (t) => [
 		index('verificationInstances_flow_id_idx').on(t.flowId),
 		index('verificationInstances_entity_name_entity_id_idx').on(t.entityName, t.entityId),
@@ -794,7 +818,7 @@ export const verificationNotificationChannelsColumns = {
 	isActive: boolean('is_active').notNull().default(true),
 	createdBy: uuid('created_by'),
 	updatedBy: uuid('updated_by'),
-	ruleId: uuid('rule_id').notNull().references(() => verificationNotificationRules.id, { onDelete: 'cascade' }),
+	ruleId: uuid('rule_id').notNull(),
 	channel: varchar('channel', { length: 30 }).notNull(),
 };
 
@@ -804,21 +828,264 @@ export const verificationNotificationChannelsIndexes = (t: { ruleId: PgColumn; c
 	index('verificationNotificationChannels_channel_idx').on(t.channel),
 ];
 
-export const verificationNotificationChannels = pgTable('verificationNotificationChannels', verificationNotificationChannelsColumns, (t) => [
+export const verificationNotificationChannels = pgTable('verificationNotificationChannels', verificationNotificationChannelsColumns, (t): PgTableExtraConfigValue[] => [
 	index('verificationNotificationChannels_rule_id_idx').on(t.ruleId),
 	uniqueIndex('verificationNotificationChannels_rule_id_channel_idx').on(t.ruleId, t.channel),
 	index('verificationNotificationChannels_channel_idx').on(t.channel),
+	foreignKey({ name: 'verificationNotificationChannels_rule_id_verificationNotificati', columns: [t.ruleId], foreignColumns: [verificationNotificationRules.id] }).onDelete('cascade'),
 ]);
 
 export function createVerificationNotificationChannelsForSchema(schema: ReturnType<typeof pgSchema>) {
 	const verificationNotificationRulesTable = schema.table('verificationNotificationRules', verificationNotificationRulesColumns, (t) => verificationNotificationRulesIndexes(t));
 	return schema.table('verificationNotificationChannels', {
 		...verificationNotificationChannelsColumns,
-		ruleId: uuid('rule_id').notNull().references(() => verificationNotificationRulesTable.id, { onDelete: 'cascade' }),
-	}, (t) => [
+		ruleId: uuid('rule_id').notNull(),
+	}, (t): PgTableExtraConfigValue[] => [
 		index('verificationNotificationChannels_rule_id_idx').on(t.ruleId),
 		uniqueIndex('verificationNotificationChannels_rule_id_channel_idx').on(t.ruleId, t.channel),
 		index('verificationNotificationChannels_channel_idx').on(t.channel),
+		foreignKey({ name: 'verificationNotificationChannels_rule_id_verificationNotificati', columns: [t.ruleId], foreignColumns: [verificationNotificationRulesTable.id] }).onDelete('cascade'),
+	]);
+}
+
+export const verificationStepVerifiersColumns = {
+	id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+	createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
+	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
+	isActive: boolean('is_active').notNull().default(true),
+	createdBy: uuid('created_by'),
+	updatedBy: uuid('updated_by'),
+	flowId: uuid('flow_id').notNull().references((): AnyPgColumn => verificationFlows.id, { onDelete: 'cascade' }),
+	stepNodeId: varchar('step_node_id', { length: 100 }).notNull(),
+	slotIndex: integer('slot_index').notNull().default(1),
+	verifierType: varchar('verifier_type', { length: 30 }).notNull(),
+	verifierUserId: uuid('verifier_user_id'),
+	verifierRole: varchar('verifier_role', { length: 100 }),
+	requireSignature: boolean('require_signature').notNull().default(false),
+	roleQuorum: varchar('role_quorum', { length: 10 }).notNull().default('one'),
+	legacyNodeId: varchar('legacy_node_id', { length: 100 }),
+};
+
+export const verificationStepVerifiersIndexes = (t: { flowId: PgColumn; stepNodeId: PgColumn; slotIndex: PgColumn; verifierRole: PgColumn; verifierUserId: PgColumn }) => [
+	index('verificationStepVerifiers_flow_id_idx').on(t.flowId),
+	index('verificationStepVerifiers_flow_id_step_node_id_idx').on(t.flowId, t.stepNodeId),
+	uniqueIndex('verificationStepVerifiers_flow_id_step_node_id_slot_index_idx').on(t.flowId, t.stepNodeId, t.slotIndex),
+	index('verificationStepVerifiers_verifier_role_idx').on(t.verifierRole),
+	index('verificationStepVerifiers_verifier_user_id_idx').on(t.verifierUserId),
+];
+
+export const verificationStepVerifiers = pgTable('verificationStepVerifiers', verificationStepVerifiersColumns, (t) => [
+	index('verificationStepVerifiers_flow_id_idx').on(t.flowId),
+	index('verificationStepVerifiers_flow_id_step_node_id_idx').on(t.flowId, t.stepNodeId),
+	uniqueIndex('verificationStepVerifiers_flow_id_step_node_id_slot_index_idx').on(t.flowId, t.stepNodeId, t.slotIndex),
+	index('verificationStepVerifiers_verifier_role_idx').on(t.verifierRole),
+	index('verificationStepVerifiers_verifier_user_id_idx').on(t.verifierUserId),
+]);
+
+export function createVerificationStepVerifiersForSchema(schema: ReturnType<typeof pgSchema>) {
+	const verificationFlowsTable = schema.table('verificationFlows', verificationFlowsColumns, (t) => verificationFlowsIndexes(t));
+	return schema.table('verificationStepVerifiers', {
+		...verificationStepVerifiersColumns,
+		flowId: uuid('flow_id').notNull().references((): AnyPgColumn => verificationFlowsTable.id, { onDelete: 'cascade' }),
+	}, (t) => [
+		index('verificationStepVerifiers_flow_id_idx').on(t.flowId),
+		index('verificationStepVerifiers_flow_id_step_node_id_idx').on(t.flowId, t.stepNodeId),
+		uniqueIndex('verificationStepVerifiers_flow_id_step_node_id_slot_index_idx').on(t.flowId, t.stepNodeId, t.slotIndex),
+		index('verificationStepVerifiers_verifier_role_idx').on(t.verifierRole),
+		index('verificationStepVerifiers_verifier_user_id_idx').on(t.verifierUserId),
+	]);
+}
+
+export const verificationActionsColumns = {
+	id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+	createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
+	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
+	isActive: boolean('is_active').notNull().default(true),
+	createdBy: uuid('created_by'),
+	updatedBy: uuid('updated_by'),
+	flowId: uuid('flow_id').notNull().references((): AnyPgColumn => verificationFlows.id, { onDelete: 'cascade' }),
+	stepNodeId: varchar('step_node_id', { length: 100 }),
+	trigger: varchar('trigger', { length: 50 }).notNull(),
+	actionType: varchar('action_type', { length: 50 }).notNull().default('notify'),
+	actionOrder: integer('action_order').notNull().default(1),
+	isEnabled: boolean('is_enabled').notNull().default(true),
+	firesOnPass: varchar('fires_on_pass', { length: 10 }).notNull().default('every'),
+	titleTemplate: varchar('title_template', { length: 255 }),
+	bodyTemplate: text('body_template'),
+	startsAt: timestamp('starts_at', { withTimezone: true }),
+	expiresAt: timestamp('expires_at', { withTimezone: true }),
+	config: jsonb('config'),
+};
+
+export const verificationActionsIndexes = (t: { flowId: PgColumn; trigger: PgColumn; stepNodeId: PgColumn; actionType: PgColumn }) => [
+	index('verificationActions_flow_id_trigger_idx').on(t.flowId, t.trigger),
+	index('verificationActions_flow_id_step_node_id_idx').on(t.flowId, t.stepNodeId),
+	index('verificationActions_action_type_idx').on(t.actionType),
+];
+
+export const verificationActions = pgTable('verificationActions', verificationActionsColumns, (t) => [
+	index('verificationActions_flow_id_trigger_idx').on(t.flowId, t.trigger),
+	index('verificationActions_flow_id_step_node_id_idx').on(t.flowId, t.stepNodeId),
+	index('verificationActions_action_type_idx').on(t.actionType),
+]);
+
+export function createVerificationActionsForSchema(schema: ReturnType<typeof pgSchema>) {
+	const verificationFlowsTable = schema.table('verificationFlows', verificationFlowsColumns, (t) => verificationFlowsIndexes(t));
+	return schema.table('verificationActions', {
+		...verificationActionsColumns,
+		flowId: uuid('flow_id').notNull().references((): AnyPgColumn => verificationFlowsTable.id, { onDelete: 'cascade' }),
+	}, (t) => [
+		index('verificationActions_flow_id_trigger_idx').on(t.flowId, t.trigger),
+		index('verificationActions_flow_id_step_node_id_idx').on(t.flowId, t.stepNodeId),
+		index('verificationActions_action_type_idx').on(t.actionType),
+	]);
+}
+
+export const verificationActionRecipientsColumns = {
+	id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+	createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
+	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
+	isActive: boolean('is_active').notNull().default(true),
+	createdBy: uuid('created_by'),
+	updatedBy: uuid('updated_by'),
+	actionId: uuid('action_id').notNull(),
+	recipientType: varchar('recipient_type', { length: 30 }).notNull(),
+	recipientUserId: uuid('recipient_user_id'),
+	recipientRole: varchar('recipient_role', { length: 100 }),
+};
+
+export const verificationActionRecipientsIndexes = (t: { actionId: PgColumn; recipientType: PgColumn }) => [
+	index('verificationActionRecipients_action_id_idx').on(t.actionId),
+	index('verificationActionRecipients_recipient_type_idx').on(t.recipientType),
+];
+
+export const verificationActionRecipients = pgTable('verificationActionRecipients', verificationActionRecipientsColumns, (t): PgTableExtraConfigValue[] => [
+	index('verificationActionRecipients_action_id_idx').on(t.actionId),
+	index('verificationActionRecipients_recipient_type_idx').on(t.recipientType),
+	foreignKey({ name: 'verificationActionRecipients_action_id_verificationActions_id_f', columns: [t.actionId], foreignColumns: [verificationActions.id] }).onDelete('cascade'),
+]);
+
+export function createVerificationActionRecipientsForSchema(schema: ReturnType<typeof pgSchema>) {
+	const verificationActionsTable = schema.table('verificationActions', verificationActionsColumns, (t) => verificationActionsIndexes(t));
+	return schema.table('verificationActionRecipients', {
+		...verificationActionRecipientsColumns,
+		actionId: uuid('action_id').notNull(),
+	}, (t): PgTableExtraConfigValue[] => [
+		index('verificationActionRecipients_action_id_idx').on(t.actionId),
+		index('verificationActionRecipients_recipient_type_idx').on(t.recipientType),
+		foreignKey({ name: 'verificationActionRecipients_action_id_verificationActions_id_f', columns: [t.actionId], foreignColumns: [verificationActionsTable.id] }).onDelete('cascade'),
+	]);
+}
+
+export const verificationActionChannelsColumns = {
+	id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+	createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
+	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
+	isActive: boolean('is_active').notNull().default(true),
+	createdBy: uuid('created_by'),
+	updatedBy: uuid('updated_by'),
+	actionId: uuid('action_id').notNull().references((): AnyPgColumn => verificationActions.id, { onDelete: 'cascade' }),
+	channel: varchar('channel', { length: 30 }).notNull(),
+};
+
+export const verificationActionChannelsIndexes = (t: { actionId: PgColumn; channel: PgColumn }) => [
+	index('verificationActionChannels_action_id_idx').on(t.actionId),
+	uniqueIndex('verificationActionChannels_action_id_channel_idx').on(t.actionId, t.channel),
+];
+
+export const verificationActionChannels = pgTable('verificationActionChannels', verificationActionChannelsColumns, (t) => [
+	index('verificationActionChannels_action_id_idx').on(t.actionId),
+	uniqueIndex('verificationActionChannels_action_id_channel_idx').on(t.actionId, t.channel),
+]);
+
+export function createVerificationActionChannelsForSchema(schema: ReturnType<typeof pgSchema>) {
+	const verificationActionsTable = schema.table('verificationActions', verificationActionsColumns, (t) => verificationActionsIndexes(t));
+	return schema.table('verificationActionChannels', {
+		...verificationActionChannelsColumns,
+		actionId: uuid('action_id').notNull().references((): AnyPgColumn => verificationActionsTable.id, { onDelete: 'cascade' }),
+	}, (t) => [
+		index('verificationActionChannels_action_id_idx').on(t.actionId),
+		uniqueIndex('verificationActionChannels_action_id_channel_idx').on(t.actionId, t.channel),
+	]);
+}
+
+export const verificationPassesColumns = {
+	id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+	createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
+	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
+	isActive: boolean('is_active').notNull().default(true),
+	createdBy: uuid('created_by'),
+	updatedBy: uuid('updated_by'),
+	instanceId: uuid('instance_id').notNull().references((): AnyPgColumn => verificationInstances.id, { onDelete: 'cascade' }),
+	passNo: integer('pass_no').notNull(),
+	openedAt: timestamp('opened_at', { withTimezone: true }).notNull().default('now()'),
+	openedFromStepNodeId: varchar('opened_from_step_node_id', { length: 100 }),
+	openedBy: uuid('opened_by'),
+	openedFingerprint: varchar('opened_fingerprint', { length: 64 }),
+	baselineFingerprint: varchar('baseline_fingerprint', { length: 64 }),
+	closedAt: timestamp('closed_at', { withTimezone: true }),
+	outcome: varchar('outcome', { length: 20 }),
+};
+
+export const verificationPassesIndexes = (t: { instanceId: PgColumn; passNo: PgColumn }) => [
+	index('verificationPasses_instance_id_idx').on(t.instanceId),
+	uniqueIndex('verificationPasses_instance_id_pass_no_idx').on(t.instanceId, t.passNo),
+];
+
+export const verificationPasses = pgTable('verificationPasses', verificationPassesColumns, (t) => [
+	index('verificationPasses_instance_id_idx').on(t.instanceId),
+	uniqueIndex('verificationPasses_instance_id_pass_no_idx').on(t.instanceId, t.passNo),
+]);
+
+export function createVerificationPassesForSchema(schema: ReturnType<typeof pgSchema>) {
+	const verificationInstancesTable = schema.table('verificationInstances', verificationInstancesColumns, (t) => verificationInstancesIndexes(t));
+	return schema.table('verificationPasses', {
+		...verificationPassesColumns,
+		instanceId: uuid('instance_id').notNull().references((): AnyPgColumn => verificationInstancesTable.id, { onDelete: 'cascade' }),
+	}, (t) => [
+		index('verificationPasses_instance_id_idx').on(t.instanceId),
+		uniqueIndex('verificationPasses_instance_id_pass_no_idx').on(t.instanceId, t.passNo),
+	]);
+}
+
+export const verificationActionRunsColumns = {
+	id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+	createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
+	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
+	isActive: boolean('is_active').notNull().default(true),
+	createdBy: uuid('created_by'),
+	updatedBy: uuid('updated_by'),
+	instanceId: uuid('instance_id').notNull().references((): AnyPgColumn => verificationInstances.id, { onDelete: 'cascade' }),
+	actionId: uuid('action_id'),
+	passNo: integer('pass_no').notNull().default(1),
+	stepOrder: integer('step_order'),
+	trigger: varchar('trigger', { length: 50 }).notNull(),
+	actionType: varchar('action_type', { length: 50 }).notNull(),
+	outcome: varchar('outcome', { length: 20 }).notNull(),
+	detail: jsonb('detail'),
+};
+
+export const verificationActionRunsIndexes = (t: { instanceId: PgColumn; actionId: PgColumn; outcome: PgColumn }) => [
+	index('verificationActionRuns_instance_id_idx').on(t.instanceId),
+	index('verificationActionRuns_action_id_idx').on(t.actionId),
+	index('verificationActionRuns_outcome_idx').on(t.outcome),
+];
+
+export const verificationActionRuns = pgTable('verificationActionRuns', verificationActionRunsColumns, (t) => [
+	index('verificationActionRuns_instance_id_idx').on(t.instanceId),
+	index('verificationActionRuns_action_id_idx').on(t.actionId),
+	index('verificationActionRuns_outcome_idx').on(t.outcome),
+]);
+
+export function createVerificationActionRunsForSchema(schema: ReturnType<typeof pgSchema>) {
+	const verificationInstancesTable = schema.table('verificationInstances', verificationInstancesColumns, (t) => verificationInstancesIndexes(t));
+	return schema.table('verificationActionRuns', {
+		...verificationActionRunsColumns,
+		instanceId: uuid('instance_id').notNull().references((): AnyPgColumn => verificationInstancesTable.id, { onDelete: 'cascade' }),
+	}, (t) => [
+		index('verificationActionRuns_instance_id_idx').on(t.instanceId),
+		index('verificationActionRuns_action_id_idx').on(t.actionId),
+		index('verificationActionRuns_outcome_idx').on(t.outcome),
 	]);
 }
 
@@ -833,7 +1100,7 @@ export const userCohortsColumns = {
 	description: text('description'),
 	expiresAt: timestamp('expires_at', { withTimezone: true }),
 	userCount: integer('user_count').notNull().default(0),
-	metadata: jsonb('metadata').default(sql`'{}'`),
+	metadata: jsonb('metadata').default(sql`'{}'::jsonb`),
 };
 
 export const userCohorts = pgTable('user_cohorts', userCohortsColumns);
@@ -849,7 +1116,7 @@ export const userSessionsColumns = {
 	isActive: boolean('is_active').notNull().default(true),
 	createdBy: uuid('created_by'),
 	updatedBy: uuid('updated_by'),
-	userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+	userId: uuid('user_id').notNull().references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
 	tokenHash: varchar('token_hash', { length: 255 }).notNull(),
 	refreshTokenHash: varchar('refresh_token_hash', { length: 255 }),
 	deviceFingerprint: varchar('device_fingerprint', { length: 255 }),
@@ -907,7 +1174,7 @@ export function createUserSessionsForSchema(schema: ReturnType<typeof pgSchema>)
 	const usersTable = schema.table('users', usersColumns, (t) => usersIndexes(t));
 	return schema.table('user_sessions', {
 		...userSessionsColumns,
-		userId: uuid('user_id').notNull().references(() => usersTable.id, { onDelete: 'cascade' }),
+		userId: uuid('user_id').notNull().references((): AnyPgColumn => usersTable.id, { onDelete: 'cascade' }),
 	}, (t) => [
 		index('user_sessions_user_id_idx').on(t.userId),
 		uniqueIndex('user_sessions_token_hash_idx').on(t.tokenHash),
@@ -929,7 +1196,7 @@ export const trustedDevicesColumns = {
 	isActive: boolean('is_active').notNull().default(true),
 	createdBy: uuid('created_by'),
 	updatedBy: uuid('updated_by'),
-	userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+	userId: uuid('user_id').notNull().references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
 	tokenHash: varchar('token_hash', { length: 64 }).notNull(),
 	status: varchar('status', { length: 20 }).notNull().default('pending'),
 	originSessionId: uuid('origin_session_id'),
@@ -963,7 +1230,7 @@ export function createTrustedDevicesForSchema(schema: ReturnType<typeof pgSchema
 	const usersTable = schema.table('users', usersColumns, (t) => usersIndexes(t));
 	return schema.table('trusted_devices', {
 		...trustedDevicesColumns,
-		userId: uuid('user_id').notNull().references(() => usersTable.id, { onDelete: 'cascade' }),
+		userId: uuid('user_id').notNull().references((): AnyPgColumn => usersTable.id, { onDelete: 'cascade' }),
 	}, (t) => [
 		uniqueIndex('trusted_devices_token_hash_idx').on(t.tokenHash),
 		index('trusted_devices_user_id_idx').on(t.userId),
@@ -980,7 +1247,7 @@ export const passwordResetTokensColumns = {
 	isActive: boolean('is_active').notNull().default(true),
 	createdBy: uuid('created_by'),
 	updatedBy: uuid('updated_by'),
-	userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+	userId: uuid('user_id').notNull().references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
 	tokenHash: varchar('token_hash', { length: 255 }).notNull(),
 	expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
 	usedAt: timestamp('used_at', { withTimezone: true }),
@@ -1002,7 +1269,7 @@ export function createPasswordResetTokensForSchema(schema: ReturnType<typeof pgS
 	const usersTable = schema.table('users', usersColumns, (t) => usersIndexes(t));
 	return schema.table('password_reset_tokens', {
 		...passwordResetTokensColumns,
-		userId: uuid('user_id').notNull().references(() => usersTable.id, { onDelete: 'cascade' }),
+		userId: uuid('user_id').notNull().references((): AnyPgColumn => usersTable.id, { onDelete: 'cascade' }),
 	}, (t) => [
 		uniqueIndex('password_reset_tokens_token_hash_idx').on(t.tokenHash),
 		index('password_reset_tokens_user_id_idx').on(t.userId),
@@ -1017,7 +1284,7 @@ export const magicLinkTokensColumns = {
 	isActive: boolean('is_active').notNull().default(true),
 	createdBy: uuid('created_by'),
 	updatedBy: uuid('updated_by'),
-	userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+	userId: uuid('user_id').notNull().references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
 	email: varchar('email', { length: 255 }).notNull(),
 	tokenHash: varchar('token_hash', { length: 255 }).notNull(),
 	expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
@@ -1042,7 +1309,7 @@ export function createMagicLinkTokensForSchema(schema: ReturnType<typeof pgSchem
 	const usersTable = schema.table('users', usersColumns, (t) => usersIndexes(t));
 	return schema.table('magic_link_tokens', {
 		...magicLinkTokensColumns,
-		userId: uuid('user_id').notNull().references(() => usersTable.id, { onDelete: 'cascade' }),
+		userId: uuid('user_id').notNull().references((): AnyPgColumn => usersTable.id, { onDelete: 'cascade' }),
 	}, (t) => [
 		uniqueIndex('magic_link_tokens_token_hash_idx').on(t.tokenHash),
 		index('magic_link_tokens_user_id_idx').on(t.userId),
@@ -1058,7 +1325,7 @@ export const webauthnCredentialsColumns = {
 	isActive: boolean('is_active').notNull().default(true),
 	createdBy: uuid('created_by'),
 	updatedBy: uuid('updated_by'),
-	userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+	userId: uuid('user_id').notNull().references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
 	credentialId: text('credential_id').notNull(),
 	publicKey: text('public_key').notNull(),
 	counter: bigint('counter', { mode: 'number' }).notNull(),
@@ -1086,7 +1353,7 @@ export function createWebauthnCredentialsForSchema(schema: ReturnType<typeof pgS
 	const usersTable = schema.table('users', usersColumns, (t) => usersIndexes(t));
 	return schema.table('webauthn_credentials', {
 		...webauthnCredentialsColumns,
-		userId: uuid('user_id').notNull().references(() => usersTable.id, { onDelete: 'cascade' }),
+		userId: uuid('user_id').notNull().references((): AnyPgColumn => usersTable.id, { onDelete: 'cascade' }),
 	}, (t) => [
 		uniqueIndex('webauthn_credentials_credential_id_idx').on(t.credentialId),
 		index('webauthn_credentials_user_id_idx').on(t.userId),
@@ -1100,7 +1367,7 @@ export const webauthnChallengesColumns = {
 	isActive: boolean('is_active').notNull().default(true),
 	createdBy: uuid('created_by'),
 	updatedBy: uuid('updated_by'),
-	userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
+	userId: uuid('user_id').references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
 	challenge: text('challenge').notNull(),
 	challengeType: varchar('challenge_type', { length: 32 }).notNull(),
 	expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
@@ -1123,7 +1390,7 @@ export function createWebauthnChallengesForSchema(schema: ReturnType<typeof pgSc
 	const usersTable = schema.table('users', usersColumns, (t) => usersIndexes(t));
 	return schema.table('webauthn_challenges', {
 		...webauthnChallengesColumns,
-		userId: uuid('user_id').references(() => usersTable.id, { onDelete: 'cascade' }),
+		userId: uuid('user_id').references((): AnyPgColumn => usersTable.id, { onDelete: 'cascade' }),
 	}, (t) => [
 		uniqueIndex('webauthn_challenges_challenge_idx').on(t.challenge),
 		index('webauthn_challenges_user_id_idx').on(t.userId),
@@ -1210,6 +1477,107 @@ export function createMonitoringMetricsForSchema(schema: ReturnType<typeof pgSch
 	]);
 }
 
+export const monitoringAlertsColumns = {
+	id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+	alertType: varchar('alert_type', { length: 64 }).notNull(),
+	subject: varchar('subject', { length: 200 }),
+	severity: varchar('severity', { length: 16 }).notNull(),
+	state: varchar('state', { length: 16 }).notNull().default('open'),
+	message: text('message').notNull(),
+	value: doublePrecision('value').notNull(),
+	threshold: doublePrecision('threshold').notNull(),
+	raisedAt: timestamp('raised_at', { withTimezone: true }).notNull(),
+	resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+	acknowledgedAt: timestamp('acknowledged_at', { withTimezone: true }),
+	acknowledgedBy: uuid('acknowledged_by'),
+};
+
+export const monitoringAlertsIndexes = (t: { state: PgColumn; raisedAt: PgColumn; alertType: PgColumn; subject: PgColumn }) => [
+	index('monitoring_alerts_state_raised_at_idx').on(t.state, t.raisedAt),
+	index('monitoring_alerts_alert_type_subject_state_idx').on(t.alertType, t.subject, t.state),
+	index('monitoring_alerts_raised_at_idx').on(t.raisedAt),
+];
+
+export const monitoringAlerts = pgTable('monitoring_alerts', monitoringAlertsColumns, (t) => [
+	index('monitoring_alerts_state_raised_at_idx').on(t.state, t.raisedAt),
+	index('monitoring_alerts_alert_type_subject_state_idx').on(t.alertType, t.subject, t.state),
+	index('monitoring_alerts_raised_at_idx').on(t.raisedAt),
+]);
+
+export function createMonitoringAlertsForSchema(schema: ReturnType<typeof pgSchema>) {
+	return schema.table('monitoring_alerts', monitoringAlertsColumns, (t) => [
+		index('monitoring_alerts_state_raised_at_idx').on(t.state, t.raisedAt),
+		index('monitoring_alerts_alert_type_subject_state_idx').on(t.alertType, t.subject, t.state),
+		index('monitoring_alerts_raised_at_idx').on(t.raisedAt),
+	]);
+}
+
+export const jobRunsColumns = {
+	id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+	job: varchar('job', { length: 128 }).notNull(),
+	startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+	durationMs: integer('duration_ms').notNull(),
+	succeeded: boolean('succeeded').notNull(),
+	tenants: integer('tenants').notNull().default(0),
+	handled: integer('handled').notNull().default(0),
+	failed: integer('failed').notNull().default(0),
+	skipped: integer('skipped').notNull().default(0),
+	error: text('error'),
+};
+
+export const jobRunsIndexes = (t: { job: PgColumn; startedAt: PgColumn; succeeded: PgColumn }) => [
+	index('job_runs_job_started_at_idx').on(t.job, t.startedAt),
+	index('job_runs_job_succeeded_started_at_idx').on(t.job, t.succeeded, t.startedAt),
+	index('job_runs_started_at_idx').on(t.startedAt),
+];
+
+export const jobRuns = pgTable('job_runs', jobRunsColumns, (t) => [
+	index('job_runs_job_started_at_idx').on(t.job, t.startedAt),
+	index('job_runs_job_succeeded_started_at_idx').on(t.job, t.succeeded, t.startedAt),
+	index('job_runs_started_at_idx').on(t.startedAt),
+]);
+
+export function createJobRunsForSchema(schema: ReturnType<typeof pgSchema>) {
+	return schema.table('job_runs', jobRunsColumns, (t) => [
+		index('job_runs_job_started_at_idx').on(t.job, t.startedAt),
+		index('job_runs_job_succeeded_started_at_idx').on(t.job, t.succeeded, t.startedAt),
+		index('job_runs_started_at_idx').on(t.startedAt),
+	]);
+}
+
+export const jobRunFailuresColumns = {
+	id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+	jobRunId: uuid('job_run_id').notNull(),
+	job: varchar('job', { length: 128 }).notNull(),
+	schemaName: varchar('schema_name', { length: 128 }).notNull(),
+	tenantId: varchar('tenant_id', { length: 64 }),
+	message: text('message').notNull(),
+	createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+};
+
+export const jobRunFailuresIndexes = (t: { schemaName: PgColumn; createdAt: PgColumn; job: PgColumn; jobRunId: PgColumn }) => [
+	index('job_run_failures_schema_name_created_at_idx').on(t.schemaName, t.createdAt),
+	index('job_run_failures_job_created_at_idx').on(t.job, t.createdAt),
+	index('job_run_failures_job_run_id_idx').on(t.jobRunId),
+	index('job_run_failures_created_at_idx').on(t.createdAt),
+];
+
+export const jobRunFailures = pgTable('job_run_failures', jobRunFailuresColumns, (t) => [
+	index('job_run_failures_schema_name_created_at_idx').on(t.schemaName, t.createdAt),
+	index('job_run_failures_job_created_at_idx').on(t.job, t.createdAt),
+	index('job_run_failures_job_run_id_idx').on(t.jobRunId),
+	index('job_run_failures_created_at_idx').on(t.createdAt),
+]);
+
+export function createJobRunFailuresForSchema(schema: ReturnType<typeof pgSchema>) {
+	return schema.table('job_run_failures', jobRunFailuresColumns, (t) => [
+		index('job_run_failures_schema_name_created_at_idx').on(t.schemaName, t.createdAt),
+		index('job_run_failures_job_created_at_idx').on(t.job, t.createdAt),
+		index('job_run_failures_job_run_id_idx').on(t.jobRunId),
+		index('job_run_failures_created_at_idx').on(t.createdAt),
+	]);
+}
+
 export const oauthAccountsColumns = {
 	id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
@@ -1217,7 +1585,7 @@ export const oauthAccountsColumns = {
 	isActive: boolean('is_active').notNull().default(true),
 	createdBy: uuid('created_by'),
 	updatedBy: uuid('updated_by'),
-	userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+	userId: uuid('user_id').notNull().references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
 	provider: varchar('provider', { length: 50 }).notNull(),
 	providerAccountId: varchar('provider_account_id', { length: 255 }).notNull(),
 	providerEmail: varchar('provider_email', { length: 255 }),
@@ -1251,12 +1619,13 @@ export function createOauthAccountsForSchema(schema: ReturnType<typeof pgSchema>
 	const usersTable = schema.table('users', usersColumns, (t) => usersIndexes(t));
 	return schema.table('oauth_accounts', {
 		...oauthAccountsColumns,
-		userId: uuid('user_id').notNull().references(() => usersTable.id, { onDelete: 'cascade' }),
+		userId: uuid('user_id').notNull().references((): AnyPgColumn => usersTable.id, { onDelete: 'cascade' }),
 	}, (t) => [
 		index('oauth_accounts_user_id_idx').on(t.userId),
 		uniqueIndex('oauth_accounts_provider_provider_account_id_idx').on(t.provider, t.providerAccountId),
 		index('oauth_accounts_provider_email_idx').on(t.providerEmail),
 		index('oauth_accounts_user_id_provider_idx').on(t.userId, t.provider),
+		unique('unique_provider_account').on(t.provider, t.providerAccountId),
 	]);
 }
 
@@ -1267,16 +1636,16 @@ export const apiKeysColumns = {
 	isActive: boolean('is_active').notNull().default(true),
 	createdBy: uuid('created_by'),
 	updatedBy: uuid('updated_by'),
-	userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+	userId: uuid('user_id').notNull().references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
 	name: varchar('name', { length: 255 }).notNull(),
 	description: text('description'),
 	keyHash: varchar('key_hash', { length: 255 }).notNull(),
 	keyPreview: varchar('key_preview', { length: 20 }).notNull(),
 	ownerType: varchar('owner_type', { length: 30 }).notNull().default('personal'),
 	applicationName: varchar('application_name', { length: 255 }),
-	allowedRoles: jsonb('allowed_roles').notNull().default(sql`'[]'`),
-	allowedClaims: jsonb('allowed_claims').notNull().default(sql`'[]'`),
-	allowedScopes: jsonb('allowed_scopes').notNull().default(sql`'[]'`),
+	allowedRoles: jsonb('allowed_roles').notNull().default(sql`'[]'::jsonb`),
+	allowedClaims: jsonb('allowed_claims').notNull().default(sql`'[]'::jsonb`),
+	allowedScopes: jsonb('allowed_scopes').notNull().default(sql`'[]'::jsonb`),
 	expiresAt: timestamp('expires_at', { withTimezone: true }),
 	lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
 	lastUsedIp: varchar('last_used_ip', { length: 45 }),
@@ -1307,7 +1676,7 @@ export function createApiKeysForSchema(schema: ReturnType<typeof pgSchema>) {
 	const usersTable = schema.table('users', usersColumns, (t) => usersIndexes(t));
 	return schema.table('api_keys', {
 		...apiKeysColumns,
-		userId: uuid('user_id').notNull().references(() => usersTable.id, { onDelete: 'cascade' }),
+		userId: uuid('user_id').notNull().references((): AnyPgColumn => usersTable.id, { onDelete: 'cascade' }),
 	}, (t) => [
 		uniqueIndex('api_keys_key_hash_idx').on(t.keyHash),
 		index('api_keys_user_id_idx').on(t.userId),
@@ -1467,8 +1836,8 @@ export const fiveSAuditDraftsColumns = {
 	createdAt: timestamp('created_at').notNull().default(sql`now()`),
 	updatedAt: timestamp('updated_at').default(sql`now()`),
 	planId: uuid('plan_id'),
-	header: jsonb('header').notNull().default(sql`'{}'`),
-	answers: jsonb('answers').notNull().default(sql`'{}'`),
+	header: jsonb('header').notNull().default(sql`'{}'::jsonb`),
+	answers: jsonb('answers').notNull().default(sql`'{}'::jsonb`),
 	updatedByUserId: uuid('updated_by_user_id'),
 	updatedByName: text('updated_by_name'),
 };
@@ -1544,6 +1913,7 @@ export function createFiveSAuditPlansForSchema(schema: ReturnType<typeof pgSchem
 		index('five_s_audit_plans_audit_id_idx').on(t.auditId),
 		index('five_s_audit_plans_parent_plan_id_idx').on(t.parentPlanId),
 		index('five_s_audit_plans_quarter_idx').on(t.quarter),
+		check('five_s_audit_plans_date_change_count_check', sql`date_change_count >= 0 and date_change_count <= 2`),
 	]);
 }
 
@@ -1669,10 +2039,10 @@ export const fiveSFindingsColumns = {
 	description: text('description'),
 	photoBeforeFileId: uuid('photo_before_file_id'),
 	photoBeforeUrl: text('photo_before_url'),
-	photoBeforeFiles: jsonb('photo_before_files').notNull().default(sql`'[]'`),
+	photoBeforeFiles: jsonb('photo_before_files').notNull().default(sql`'[]'::jsonb`),
 	photoAfterFileId: uuid('photo_after_file_id'),
 	photoAfterUrl: text('photo_after_url'),
-	photoAfterFiles: jsonb('photo_after_files').notNull().default(sql`'[]'`),
+	photoAfterFiles: jsonb('photo_after_files').notNull().default(sql`'[]'::jsonb`),
 	actionToTake: text('action_to_take'),
 	dueDate: date('due_date'),
 	completedAt: date('completed_at'),
@@ -1705,7 +2075,7 @@ export const fiveSLocationsColumns = {
 	updatedAt: timestamp('updated_at').default(sql`now()`),
 	name: varchar('name', { length: 255 }).notNull(),
 	managerUserId: uuid('manager_user_id'),
-	fieldManagerUserIds: jsonb('field_manager_user_ids').notNull().default(sql`'[]'`),
+	fieldManagerUserIds: jsonb('field_manager_user_ids').notNull().default(sql`'[]'::jsonb`),
 	departmentName: varchar('department_name', { length: 255 }),
 	mapX: integer('map_x'),
 	mapY: integer('map_y'),
@@ -1796,8 +2166,12 @@ export function createUserClaimsForSchema(schema: ReturnType<typeof pgSchema>) {
 	]);
 }
 
-export function createAllTablesForSchema(schema: ReturnType<typeof pgSchema>) {
-	const tables: Record<string, unknown> = {};
+/** `{ tenant: true }` leaves out the main-only tables; the main schema is built without it. */
+export function createAllTablesForSchema(
+	schema: ReturnType<typeof pgSchema>,
+	options?: { tenant?: boolean }
+) {
+	const tables: Record<string, AnyPgTable> = {};
 
 	tables.userCohorts = createUserCohortsForSchema(schema);
 	tables.users = createUsersForSchema(schema);
@@ -1820,6 +2194,12 @@ export function createAllTablesForSchema(schema: ReturnType<typeof pgSchema>) {
 	tables.verificationNotificationRecipients = createVerificationNotificationRecipientsForSchema(schema);
 	tables.verificationVerifierConfigs = createVerificationVerifierConfigsForSchema(schema);
 	tables.verificationNotificationChannels = createVerificationNotificationChannelsForSchema(schema);
+	tables.verificationStepVerifiers = createVerificationStepVerifiersForSchema(schema);
+	tables.verificationActions = createVerificationActionsForSchema(schema);
+	tables.verificationActionRecipients = createVerificationActionRecipientsForSchema(schema);
+	tables.verificationActionChannels = createVerificationActionChannelsForSchema(schema);
+	tables.verificationPasses = createVerificationPassesForSchema(schema);
+	tables.verificationActionRuns = createVerificationActionRunsForSchema(schema);
 	tables.userSessions = createUserSessionsForSchema(schema);
 	tables.trustedDevices = createTrustedDevicesForSchema(schema);
 	tables.passwordResetTokens = createPasswordResetTokensForSchema(schema);
@@ -1827,7 +2207,10 @@ export function createAllTablesForSchema(schema: ReturnType<typeof pgSchema>) {
 	tables.webauthnCredentials = createWebauthnCredentialsForSchema(schema);
 	tables.webauthnChallenges = createWebauthnChallengesForSchema(schema);
 	tables.auditLogs = createAuditLogsForSchema(schema);
-	tables.monitoringMetrics = createMonitoringMetricsForSchema(schema);
+	if (!options?.tenant) tables.monitoringMetrics = createMonitoringMetricsForSchema(schema);
+	if (!options?.tenant) tables.monitoringAlerts = createMonitoringAlertsForSchema(schema);
+	if (!options?.tenant) tables.jobRuns = createJobRunsForSchema(schema);
+	if (!options?.tenant) tables.jobRunFailures = createJobRunFailuresForSchema(schema);
 	tables.oauthAccounts = createOauthAccountsForSchema(schema);
 	tables.apiKeys = createApiKeysForSchema(schema);
 	tables.nucleusSecrets = createNucleusSecretsForSchema(schema);
@@ -1848,4 +2231,292 @@ export function createAllTablesForSchema(schema: ReturnType<typeof pgSchema>) {
 	tables.userClaims = createUserClaimsForSchema(schema);
 
 	return tables;
+}
+
+export function createAllRelationsForSchema(schema: ReturnType<typeof pgSchema>) {
+	const users = createUsersForSchema(schema);
+	const userCohorts = createUserCohortsForSchema(schema);
+	const profiles = createProfilesForSchema(schema);
+	const userRoles = createUserRolesForSchema(schema);
+	const files = createFilesForSchema(schema);
+	const verifications = createVerificationsForSchema(schema);
+	const verificationInstances = createVerificationInstancesForSchema(schema);
+	const userSessions = createUserSessionsForSchema(schema);
+	const trustedDevices = createTrustedDevicesForSchema(schema);
+	const passwordResetTokens = createPasswordResetTokensForSchema(schema);
+	const magicLinkTokens = createMagicLinkTokensForSchema(schema);
+	const webauthnCredentials = createWebauthnCredentialsForSchema(schema);
+	const webauthnChallenges = createWebauthnChallengesForSchema(schema);
+	const oauthAccounts = createOauthAccountsForSchema(schema);
+	const apiKeys = createApiKeysForSchema(schema);
+	const roles = createRolesForSchema(schema);
+	const roleClaims = createRoleClaimsForSchema(schema);
+	const claims = createClaimsForSchema(schema);
+	const verificationRequirements = createVerificationRequirementsForSchema(schema);
+	const verificationFlows = createVerificationFlowsForSchema(schema);
+	const verificationSteps = createVerificationStepsForSchema(schema);
+	const verificationEdges = createVerificationEdgesForSchema(schema);
+	const verificationNotificationRules = createVerificationNotificationRulesForSchema(schema);
+	const verificationVerifierConfigs = createVerificationVerifierConfigsForSchema(schema);
+	const verificationStepVerifiers = createVerificationStepVerifiersForSchema(schema);
+	const verificationActions = createVerificationActionsForSchema(schema);
+	const verificationNotificationRecipients = createVerificationNotificationRecipientsForSchema(schema);
+	const verificationNotificationChannels = createVerificationNotificationChannelsForSchema(schema);
+	const verificationPasses = createVerificationPassesForSchema(schema);
+	const verificationActionRuns = createVerificationActionRunsForSchema(schema);
+	const verificationActionRecipients = createVerificationActionRecipientsForSchema(schema);
+	const verificationActionChannels = createVerificationActionChannelsForSchema(schema);
+
+	return {
+		usersRelations: relations(users, ({ one, many }) => ({
+			userCohorts: one(userCohorts, {
+				fields: [users.cohortId],
+				references: [userCohorts.id],
+				relationName: 'users_cohort_id',
+			}),
+			profiles: many(profiles),
+			userRoles: many(userRoles),
+			files: many(files),
+			verifications: many(verifications),
+			verificationInstances: many(verificationInstances),
+			userCohortsByCreatedBy: many(userCohorts, {
+				relationName: 'user_cohorts_created_by',
+			}),
+			userSessions: many(userSessions),
+			trustedDevices: many(trustedDevices),
+			passwordResetTokens: many(passwordResetTokens),
+			magicLinkTokens: many(magicLinkTokens),
+			webauthnCredentials: many(webauthnCredentials),
+			webauthnChallenges: many(webauthnChallenges),
+			oauthAccounts: many(oauthAccounts),
+			apiKeys: many(apiKeys),
+		})),
+		profilesRelations: relations(profiles, ({ one, many }) => ({
+			users: one(users, {
+				fields: [profiles.userId],
+				references: [users.id],
+			}),
+		})),
+		rolesRelations: relations(roles, ({ one, many }) => ({
+			userRoles: many(userRoles),
+			roleClaims: many(roleClaims),
+		})),
+		claimsRelations: relations(claims, ({ one, many }) => ({
+			roleClaims: many(roleClaims),
+		})),
+		userRolesRelations: relations(userRoles, ({ one, many }) => ({
+			users: one(users, {
+				fields: [userRoles.userId],
+				references: [users.id],
+			}),
+			roles: one(roles, {
+				fields: [userRoles.roleId],
+				references: [roles.id],
+			}),
+		})),
+		roleClaimsRelations: relations(roleClaims, ({ one, many }) => ({
+			roles: one(roles, {
+				fields: [roleClaims.roleId],
+				references: [roles.id],
+			}),
+			claims: one(claims, {
+				fields: [roleClaims.claimId],
+				references: [claims.id],
+			}),
+		})),
+		filesRelations: relations(files, ({ one, many }) => ({
+			users: one(users, {
+				fields: [files.uploadedBy],
+				references: [users.id],
+			}),
+			verifications: many(verifications),
+		})),
+		verificationsRelations: relations(verifications, ({ one, many }) => ({
+			verificationInstances: one(verificationInstances, {
+				fields: [verifications.instanceId],
+				references: [verificationInstances.id],
+			}),
+			verificationRequirements: one(verificationRequirements, {
+				fields: [verifications.requirementId],
+				references: [verificationRequirements.id],
+			}),
+			users: one(users, {
+				fields: [verifications.verifierId],
+				references: [users.id],
+			}),
+			files: one(files, {
+				fields: [verifications.signatureId],
+				references: [files.id],
+			}),
+		})),
+		verificationRequirementsRelations: relations(verificationRequirements, ({ one, many }) => ({
+			verificationInstances: one(verificationInstances, {
+				fields: [verificationRequirements.instanceId],
+				references: [verificationInstances.id],
+			}),
+			verifications: many(verifications),
+		})),
+		verificationFlowsRelations: relations(verificationFlows, ({ one, many }) => ({
+			verificationSteps: many(verificationSteps),
+			verificationEdges: many(verificationEdges),
+			verificationNotificationRules: many(verificationNotificationRules),
+			verificationVerifierConfigs: many(verificationVerifierConfigs),
+			verificationInstances: many(verificationInstances),
+			verificationStepVerifiers: many(verificationStepVerifiers),
+			verificationActions: many(verificationActions),
+		})),
+		verificationStepsRelations: relations(verificationSteps, ({ one, many }) => ({
+			verificationFlows: one(verificationFlows, {
+				fields: [verificationSteps.flowId],
+				references: [verificationFlows.id],
+			}),
+		})),
+		verificationEdgesRelations: relations(verificationEdges, ({ one, many }) => ({
+			verificationFlows: one(verificationFlows, {
+				fields: [verificationEdges.flowId],
+				references: [verificationFlows.id],
+			}),
+		})),
+		verificationNotificationRulesRelations: relations(verificationNotificationRules, ({ one, many }) => ({
+			verificationFlows: one(verificationFlows, {
+				fields: [verificationNotificationRules.flowId],
+				references: [verificationFlows.id],
+			}),
+			verificationNotificationRecipients: many(verificationNotificationRecipients),
+			verificationNotificationChannels: many(verificationNotificationChannels),
+		})),
+		verificationNotificationRecipientsRelations: relations(verificationNotificationRecipients, ({ one, many }) => ({
+			verificationNotificationRules: one(verificationNotificationRules, {
+				fields: [verificationNotificationRecipients.ruleId],
+				references: [verificationNotificationRules.id],
+			}),
+		})),
+		verificationVerifierConfigsRelations: relations(verificationVerifierConfigs, ({ one, many }) => ({
+			verificationFlows: one(verificationFlows, {
+				fields: [verificationVerifierConfigs.flowId],
+				references: [verificationFlows.id],
+			}),
+		})),
+		verificationInstancesRelations: relations(verificationInstances, ({ one, many }) => ({
+			verificationFlows: one(verificationFlows, {
+				fields: [verificationInstances.flowId],
+				references: [verificationFlows.id],
+			}),
+			users: one(users, {
+				fields: [verificationInstances.startedBy],
+				references: [users.id],
+			}),
+			verifications: many(verifications),
+			verificationRequirements: many(verificationRequirements),
+			verificationPasses: many(verificationPasses),
+			verificationActionRuns: many(verificationActionRuns),
+		})),
+		verificationNotificationChannelsRelations: relations(verificationNotificationChannels, ({ one, many }) => ({
+			verificationNotificationRules: one(verificationNotificationRules, {
+				fields: [verificationNotificationChannels.ruleId],
+				references: [verificationNotificationRules.id],
+			}),
+		})),
+		verificationStepVerifiersRelations: relations(verificationStepVerifiers, ({ one, many }) => ({
+			verificationFlows: one(verificationFlows, {
+				fields: [verificationStepVerifiers.flowId],
+				references: [verificationFlows.id],
+			}),
+		})),
+		verificationActionsRelations: relations(verificationActions, ({ one, many }) => ({
+			verificationFlows: one(verificationFlows, {
+				fields: [verificationActions.flowId],
+				references: [verificationFlows.id],
+			}),
+			verificationActionRecipients: many(verificationActionRecipients),
+			verificationActionChannels: many(verificationActionChannels),
+		})),
+		verificationActionRecipientsRelations: relations(verificationActionRecipients, ({ one, many }) => ({
+			verificationActions: one(verificationActions, {
+				fields: [verificationActionRecipients.actionId],
+				references: [verificationActions.id],
+			}),
+		})),
+		verificationActionChannelsRelations: relations(verificationActionChannels, ({ one, many }) => ({
+			verificationActions: one(verificationActions, {
+				fields: [verificationActionChannels.actionId],
+				references: [verificationActions.id],
+			}),
+		})),
+		verificationPassesRelations: relations(verificationPasses, ({ one, many }) => ({
+			verificationInstances: one(verificationInstances, {
+				fields: [verificationPasses.instanceId],
+				references: [verificationInstances.id],
+			}),
+		})),
+		verificationActionRunsRelations: relations(verificationActionRuns, ({ one, many }) => ({
+			verificationInstances: one(verificationInstances, {
+				fields: [verificationActionRuns.instanceId],
+				references: [verificationInstances.id],
+			}),
+		})),
+		userCohortsRelations: relations(userCohorts, ({ one, many }) => ({
+			users: one(users, {
+				fields: [userCohorts.createdBy],
+				references: [users.id],
+				relationName: 'user_cohorts_created_by',
+			}),
+			usersByCohort: many(users, {
+				relationName: 'users_cohort_id',
+			}),
+		})),
+		userSessionsRelations: relations(userSessions, ({ one, many }) => ({
+			users: one(users, {
+				fields: [userSessions.userId],
+				references: [users.id],
+			}),
+		})),
+		trustedDevicesRelations: relations(trustedDevices, ({ one, many }) => ({
+			users: one(users, {
+				fields: [trustedDevices.userId],
+				references: [users.id],
+			}),
+		})),
+		passwordResetTokensRelations: relations(passwordResetTokens, ({ one, many }) => ({
+			users: one(users, {
+				fields: [passwordResetTokens.userId],
+				references: [users.id],
+			}),
+		})),
+		magicLinkTokensRelations: relations(magicLinkTokens, ({ one, many }) => ({
+			users: one(users, {
+				fields: [magicLinkTokens.userId],
+				references: [users.id],
+			}),
+		})),
+		webauthnCredentialsRelations: relations(webauthnCredentials, ({ one, many }) => ({
+			users: one(users, {
+				fields: [webauthnCredentials.userId],
+				references: [users.id],
+			}),
+		})),
+		webauthnChallengesRelations: relations(webauthnChallenges, ({ one, many }) => ({
+			users: one(users, {
+				fields: [webauthnChallenges.userId],
+				references: [users.id],
+			}),
+		})),
+		oauthAccountsRelations: relations(oauthAccounts, ({ one, many }) => ({
+			users: one(users, {
+				fields: [oauthAccounts.userId],
+				references: [users.id],
+			}),
+		})),
+		apiKeysRelations: relations(apiKeys, ({ one, many }) => ({
+			users: one(users, {
+				fields: [apiKeys.userId],
+				references: [users.id],
+			}),
+		})),
+	};
+}
+
+export function createAllSequencesForSchema(schema: ReturnType<typeof pgSchema>) {
+	return {
+	};
 }

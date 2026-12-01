@@ -43,6 +43,6 @@
 	],
 	"peerDependencies": {
 		"@monorepo/generics": "workspace:*",
-		"drizzle-orm": "workspace:*"
+		"drizzle-orm": "0.45.4"
 	}
 }

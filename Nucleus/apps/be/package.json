@@ -24,12 +24,12 @@
     "argon2": "latest",
     "dotenv": "latest",
     "exceljs": "^4.4.0",
-    "drizzle-orm": "0.44.7",
+    "drizzle-orm": "0.45.4",
     "elysia": "latest",
     "nanoid": "latest",
     "pg": "latest",
     "jsonwebtoken": "latest",
-    "postgres": "latest",
+    "postgres": "^3.4.7",
     "bcryptjs": "latest"
   },
   "devDependencies": {
@@ -40,7 +40,7 @@
     "@types/pg": "latest",
     "bun-types": "latest",
     "cross-env": "latest",
-    "drizzle-kit": "^0.31.5"
+    "drizzle-kit": "0.31.11"
   },
   "module": "src/index.js"
 }

@@ -6,8 +6,8 @@
 		"@hidayetcanozcan/custom-fetch": "latest",
 		"babel-plugin-react-compiler": "latest",
 		"dexie": "^4.3.0",
-		"drizzle-kit": "0.31.5",
-		"drizzle-orm": "0.44.7",
+		"drizzle-kit": "0.31.11",
+		"drizzle-orm": "0.45.4",
 		"elysia": "latest",
 		"postgres": "^3.4.7"
 	},
@@ -20,11 +20,6 @@
 	},
 	"peerDependencies": {
 		"typescript": "latest"
-	},
-	"resolutions": {
-		"drizzle-orm": "0.44.7",
-		"drizzle-kit": "0.31.5",
-		"postgres": "3.4.7"
 	},
 	"description": "Nucleus is a monorepo for building applications as fast as possible with backend and frontend",
 	"license": "MIT",
