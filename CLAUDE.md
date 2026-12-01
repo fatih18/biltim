@@ -1,8 +1,8 @@
 # Biltim 5S — proje notu (önce bunu oku)
 
 Bu dosya, bu repoyu açan her yeni oturumun projeyi baştan öğrenmek zorunda
-kalmaması için. Son güncelleme: 01.12.2026 (30.11 notları), canlıdaki sürüm `68d9693`
-(10.11.2026). Kodla çelişen bir şey görürsen kod doğrudur; bu dosyayı düzelt.
+kalmaması için. Son güncelleme: 01.12.2026 (30.11 notları), canlıdaki sürüm `bfa8345`
+(01.12.2026). Kodla çelişen bir şey görürsen kod doğrudur; bu dosyayı düzelt.
 
 ## Ne bu proje
 
@@ -605,22 +605,23 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
   bizim kolonlarımızdan hiçbiri değil. Excel indirmesi canlıda ~5 sn'den kısa üretildi;
   Chrome http olduğu için "güvenli olmayan indirme engellendi" uyarısı verir (HTTPS konusu).
   Mail durumundaki "süresi geçen" yalnız mailin ilk çalıştığı andan sonraki planları sayar.
-- Canlı (bltm-5s) 2026-12-01: kurulum denendi, `bun install` npm'e ulaşamadı (registry.npmjs.org
-  443, `ConnectionClosed`; GitHub çıkışı açık). `update.sh` kodu `2fb805e`'ye geri aldı, servisler
-  yeniden başlatılmadı; yarım kalan `node_modules` eski kilit dosyasıyla bun önbelleğinden
-  (`bun install --frozen-lockfile --prefer-offline`, ağsız) geri kuruldu. Site `2fb805e` ile
-  çalışıyor (200/200). Veritabanı yedeği: `/root/biltim-deploy/yedek/biltim-20261201-17*.dump`.
-  `installed-for` kaydı "yarim": bir sonraki `bash update.sh` paketleri kesin kurar. Yapılacak:
-  müşteri bilgi işlemi sunucuya registry.npmjs.org:443 çıkışını açınca `cd /root/apps/biltim`,
-  `bash update.sh` (elle pull + `nopull` gerekmez). Ağ açılmadan kurmak için paketler git ile
-  verildi: `Nucleus/deploy/paketler/` (bun.lock'un bütün Linux x64 paketleri, bun
-  önbellek klasörleri, 45 MB'lık 9 parça, sha256'lı; sunucunun bun önbelleği boştu, yalnız fark yetmedi; kurulum `--ignore-scripts` ile). Sunucuda: `git pull --ff-only`, sonra
-  `bash paket-yukle.sh` (birleştirir, doğrular, bun önbelleğine açar, npm'e çıkmadan kurar,
-  `installed-for`'u yazar ve `update.sh nopull` çalıştırır). Paket sürümü yeniden değişirse bu
-  klasör yeniden hazırlanır: geçici bir klasörde `bun install --frozen-lockfile --os linux
-  --cpu x64 --ignore-scripts --cache-dir <klasör>`, eski kilitte olmayan önbellek klasörleri
-  tar.gz + `split -b 45m`. Ders: kodu elle çekip `nopull` kullanınca
-  eski betik paket değişikliğini görmüyordu; `815047b`/`06edacb` bunu düzeltti.
+- Canlı (bltm-5s) 2026-12-01, sürüm `bfa8345`: sunucunun npm çıkışı kapalı (registry.npmjs.org
+  443, `ConnectionClosed`; GitHub çıkışı açık, ~9 MiB/s). Paketler git ile verildi:
+  `Nucleus/deploy/paketler/` (bun.lock'un bütün Linux x64 paketleri, bun önbellek klasörleri,
+  45 MB'lık 9 parça, sha256'lı). Sırayla: `git pull --ff-only`, `bash paket-yukle.sh` (birleştirir,
+  doğrular, `/root/.bun/install/cache`'e açar, `--frozen-lockfile --prefer-offline --ignore-scripts`
+  ile ağsız kurar, `installed-for`'u yazar, `update.sh nopull` çalıştırır). Sonuç: yedek alındı,
+  Next 16.4.6 ile derleme geçti, arka uç /health 6 sn, ön yüz /login 3 sn, `TAMAM`. Boot'ta bilinen
+  zararsız 3 şema hatası (audit_logs NOT NULL, iki eski DROP INDEX). Ana sayfada R43 tek satır ve
+  Reddet'in Düzelt düğmesi canlıda görüldü. Dersler: (1) sunucunun bun önbelleği BOŞTU, eski
+  paketler yalnız node_modules'taydı: yalnız fark göndermek yetmez, bütün seti gönder; (2) argon2'nin
+  kurulum betiği node-gyp'yi internetten ister, `--ignore-scripts` şart (argon2 hazır derlenmiş gelir,
+  yalnız kullanılmayan apps/be ister); (3) kodu elle çekip `nopull` kullanınca eski `update.sh` paket
+  değişikliğini görmüyor ve geri dönüş hedefi yanlış oluyordu (`815047b`, `06edacb` düzeltti).
+  Paket sürümü yeniden değişirse: geçici klasörde `bun install --frozen-lockfile --os linux --cpu x64
+  --ignore-scripts --cache-dir <klasör>`, ağ kapalıyken (ölü proxy ile) önbellekten kurulduğunu doğrula,
+  `tar -czf` + `split -b 45m`, sha256, `Nucleus/deploy/paketler/`'i değiştir. Kalıcı çözüm müşterinin
+  npm çıkışını açması.
 - Ana sayfadaki Raporlar özeti grafik kartlarının 320 px taşması düzeltildi
   (`ReportsDashboard` kartına `min-w-0`; Chrome'da 320 px'te scrollWidth = clientWidth).
 - Dosyalar hâlâ 200 satırın üstünde (`denetim/page.tsx` ~5000, `businessRules.ts`
