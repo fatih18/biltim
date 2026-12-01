@@ -612,7 +612,14 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
   çalışıyor (200/200). Veritabanı yedeği: `/root/biltim-deploy/yedek/biltim-20261201-17*.dump`.
   `installed-for` kaydı "yarim": bir sonraki `bash update.sh` paketleri kesin kurar. Yapılacak:
   müşteri bilgi işlemi sunucuya registry.npmjs.org:443 çıkışını açınca `cd /root/apps/biltim`,
-  `bash update.sh` (elle pull + `nopull` gerekmez). Ders: kodu elle çekip `nopull` kullanınca
+  `bash update.sh` (elle pull + `nopull` gerekmez). Ağ açılmadan kurmak için paketler git ile
+  verildi: `Nucleus/deploy/paketler/` (2fb805e kilit dosyasında olmayan 52 Linux x64 paketi, bun
+  önbellek klasörleri, 45 MB'lık 5 parça, sha256'lı). Sunucuda: `git pull --ff-only`, sonra
+  `bash paket-yukle.sh` (birleştirir, doğrular, bun önbelleğine açar, npm'e çıkmadan kurar,
+  `installed-for`'u yazar ve `update.sh nopull` çalıştırır). Paket sürümü yeniden değişirse bu
+  klasör yeniden hazırlanır: geçici bir klasörde `bun install --frozen-lockfile --os linux
+  --cpu x64 --ignore-scripts --cache-dir <klasör>`, eski kilitte olmayan önbellek klasörleri
+  tar.gz + `split -b 45m`. Ders: kodu elle çekip `nopull` kullanınca
   eski betik paket değişikliğini görmüyordu; `815047b`/`06edacb` bunu düzeltti.
 - Ana sayfadaki Raporlar özeti grafik kartlarının 320 px taşması düzeltildi
   (`ReportsDashboard` kartına `min-w-0`; Chrome'da 320 px'te scrollWidth = clientWidth).
