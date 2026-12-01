@@ -34,7 +34,7 @@ export function SsoFieldRow({ slot, suggestion }: { slot: SsoSlotView; suggestio
     const value = draft.trim();
     if (!value || saving) return;
     actions.SECRET_SET?.start({
-      payload: { scope: SSO_SCOPE, key: slot.key, value, kind: slot.secret ? "password" : "text" },
+      payload: { scope: SSO_SCOPE, key: slot.key, value, kind: slot.key === "clientSecret" ? "password" : "text" },
       onAfterHandle: () => {
         setDraft("");
         toast.success(`${text.label} kaydedildi.`);
@@ -95,12 +95,12 @@ export function SsoFieldRow({ slot, suggestion }: { slot: SsoSlotView; suggestio
           spellCheck={false}
           className="h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 font-mono text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:ring-sky-400/30 sm:flex-1"
         />
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2 sm:flex-nowrap">
           {slot.key === "redirectUri" && suggestion && draft !== suggestion ? (
             <button
               type="button"
               onClick={() => setDraft(suggestion)}
-              className="h-11 flex-1 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 sm:flex-none"
+              className="h-11 min-w-11 basis-full whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 xs:basis-auto xs:flex-1 sm:flex-none"
             >
               Bu sitenin adresi
             </button>
@@ -108,7 +108,7 @@ export function SsoFieldRow({ slot, suggestion }: { slot: SsoSlotView; suggestio
           <button
             type="submit"
             disabled={!draft.trim() || saving}
-            className="h-11 flex-1 rounded-lg bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400 sm:flex-none"
+            className="h-11 min-w-11 flex-1 rounded-lg bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400 sm:flex-none"
           >
             {saving ? "Kaydediliyor..." : "Kaydet"}
           </button>
@@ -117,7 +117,7 @@ export function SsoFieldRow({ slot, suggestion }: { slot: SsoSlotView; suggestio
               type="button"
               onClick={remove}
               disabled={deleting}
-              className="h-11 flex-1 rounded-lg border border-rose-300 bg-white px-3 text-sm font-semibold text-rose-700 hover:bg-rose-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-500 disabled:opacity-50 dark:border-rose-900/70 dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-rose-950/40 sm:flex-none"
+              className="h-11 min-w-11 flex-1 rounded-lg border border-rose-300 bg-white px-3 text-sm font-semibold text-rose-700 hover:bg-rose-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-500 disabled:opacity-50 dark:border-rose-900/70 dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-rose-950/40 sm:flex-none"
             >
               Sil
             </button>

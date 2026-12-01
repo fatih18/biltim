@@ -39,6 +39,7 @@ import type { BaseErrorResponse, EndpointDefinition } from 'nucleus-core-ts/clie
 // biome-ignore lint/suspicious/noExplicitAny: see above — the translated body is per-screen
 type TranslatedEndpoint = EndpointDefinition<any, any, BaseErrorResponse>
 import nucleusConfig from '../../../be-nucleus/config.json'
+import { DEMO_SIGN_IN_ENDPOINTS } from './demoSignInEndpoints'
 import { SSO_ENDPOINTS } from './ssoEndpoints'
 
 // biome-ignore lint/suspicious/noExplicitAny: config.json is a plain JSON import
@@ -183,6 +184,7 @@ const custom = {
    */
   BILTIM_MAIL_STATUS: { method: 'GET', path: '/biltim/mail/status' },
   ...SSO_ENDPOINTS,
+  ...DEMO_SIGN_IN_ENDPOINTS,
 } as unknown as Record<string, TranslatedEndpoint>
 
 export const NucleusEndpoints = { ...systemTables, ...generated, ...custom }

@@ -23,14 +23,17 @@ biltim/
   azure-pipelines.yml       ESKİ, kullanılmıyor (olmayan yollara bakıyor)
   docs/e2e-test-matrisi.md  ekran ekran elle test senaryoları
   Nucleus/                  bun + turbo monoreposu
-    apps/be-nucleus/        CANLI arka uç (nucleus-core-ts 0.10.115, Bun)
-    apps/fe/                CANLI ön yüz (Next.js 16, React 19)
+    apps/be-nucleus/        CANLI arka uç (nucleus-core-ts 0.10.322, Bun, drizzle 0.45.4)
+    apps/fe/                CANLI ön yüz (Next.js 16.4, React 19.3)
     apps/be/                ESKİ arka uç, kullanılmıyor (dev script'i kapalı)
     deploy/                 update.sh, biltim-be/fe.service, README.md (teslimat kılavuzu)
 ```
 
-- `nucleus-core-ts` 0.10.115 = nucleus-core reposunda `f38303c`. Kaynağı
-  okumak için: `git -C <nucleus-core> show f38303c:<yol>`.
+- `nucleus-core-ts` 0.10.322 (01.12.2026'da 0.10.115'ten yükseltildi; canlıda 0.10.115
+  kalmış olabilir, `update.sh status` söyler). 0.10.322 = nucleus-core reposunda
+  `fd2d54b8`; kaynağı okumak için: `git -C <nucleus-core> show fd2d54b8:<yol>`.
+  Kökteki `package.json`'da `resolutions` YOK: drizzle sürümü her çalışma alanında
+  aynı (0.45.4) yazılır, yoksa iki drizzle kopyası kurulur ve şema nesneleri uyuşmaz.
 - Arka uç dosyaları: `src/index.ts` (sunucu), `src/guards/businessRules.ts`
   (5S iş kuralları), `src/guards/findingScope.ts` + `requestGuard.ts` (saha sorumlusu
   lokasyon sınırı, businessRules'tan önce), `src/guards/photoRequired.ts` (R72),
@@ -53,14 +56,14 @@ cd Nucleus && bun install && bun run dev        # be-nucleus (1001) + fe (3000)
 
 # arka uç
 cd Nucleus/apps/be-nucleus
-bun test src                 # ~780 test, DB gerekmez
+bun test src                 # ~870 test, DB gerekmez
 bunx tsc --noEmit -p .
 bun run gen                  # config.json değişince: src/drizzle/* yeniden üretilir, COMMIT'le
 
 # ön yüz
 cd Nucleus/apps/fe
 bunx tsc --noEmit -p . --incremental false      # TypeScript 7 (tsgo), saniyeler sürer
-bun test app lib                                 # ~1130 test
+bun test app lib                                 # ~1150 test
 NEXT_DIST_DIR=.next-verify bun run build         # canlı .next'e dokunmadan derleme denemesi
 # sonra: rm -rf .next-verify && git checkout -- tsconfig.json
 ```
@@ -340,7 +343,7 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
 
 ## Microsoft ile giriş (Entra ID SSO)
 
-- Akışı nucleus 0.10.115 yürütür: `config.json` `authentication.oauth.providers.microsoft`,
+- Akışı nucleus yürütür: `config.json` `authentication.oauth.providers.microsoft`,
   rotalar `/auth/oauth/microsoft` ve `/callback`. Ön yüz bunları `next.config.ts`
   rewrite'ıyla aynı host'tan geçirir (çerezler ve 302'ler olduğu gibi gelir).
 - Dört değer (Tenant ID, Client ID, Client Secret, Redirect URI) godmin'in
@@ -363,6 +366,18 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
   adreslerine 443 çıkışı açık olmalı.
 - SSO girişinde `deviceHint` gitmez: aynı kişi iki bilgisayarda aynı tarayıcıyla girerse
   ilki kapanır (kişi başına hesap olduğu için ortak hesap sorunu yok).
+
+## Ekran testi için demo girişi (yalnız geliştirme)
+
+- nucleus `authentication.demoSignIn`: `/demo-sign-in?token=…` imzalı, tek kullanımlık,
+  kısa ömürlü bağlantıyla yalnız `@demo.test` hesaplarını açar. Arka ucun ortamında
+  `DEMO_SIGN_IN_SECRET` varsa açılır (`src/auth/demoSignIn.ts`), `config.json` `enabled:false`
+  der. Canlı sunucunun `.env`'ine bu değişken ASLA yazılmaz; yoksa uç 404.
+- Kadraj bağlama: `nucleus_bind { origin: "http://localhost:3000", envFile: be-nucleus/.env }`,
+  sonra `accounts: ["godmin@demo.test", "merkez@demo.test"]`. Bu iki hesap geliştirme
+  DB'sinde açıldı (01.12.2026).
+- Tuzak: demo girişinin adres bütçesi 15 dakika ve bütün istekler Next sunucusundan (::1)
+  geldiği için ortak; aynı anda çok hesap/deneme 429 verir, sayfa bunu yazar.
 
 ## Çevrimdışı (iPad)
 
@@ -548,7 +563,7 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
 
 - `azure-pipelines.yml`, `docker-compose*.yml`, Dockerfile'lar,
   `scripts/bundle-for-deployment.ts`: canlı yol değil, eskimiş.
-- `apps/be-nucleus/README.md` sürümü 0.9.951 diyor; doğrusu 0.10.115.
+- `apps/be-nucleus/README.md` sürümü 0.9.951 diyor; doğrusu `package.json`'daki.
   `entities.json` hiçbir yerde kullanılmıyor, şemanın kaynağı `config.json`.
 - `apps/be-nucleus/*.sh` ve `*.sql` (diag-*, fix-*, verify-* ...): Ağustos–
   Eylül'den kalma tek seferlik teşhis ve onarım betikleri. Kalıp olarak

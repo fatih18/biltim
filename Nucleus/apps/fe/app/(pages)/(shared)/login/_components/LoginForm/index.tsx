@@ -109,7 +109,7 @@ export function LoginForm() {
       </button>
 
       <div className="flex items-center justify-between text-xs">
-        <label className="flex items-center gap-2 font-medium text-slate-700 dark:text-slate-300">
+        <label className="flex min-h-6 cursor-pointer items-center gap-2 py-1 font-medium text-slate-700 dark:text-slate-300">
           <input
             type="checkbox"
             name="remember"

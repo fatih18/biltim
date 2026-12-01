@@ -87,6 +87,8 @@ describe("readSsoTest", () => {
       detail: "AADSTS7000215: Invalid client secret",
     });
     expect(readSsoTest({ isSuccess: true, message: "ok", data: { result: { ok: true, message: "Accepted" } } })?.ok).toBe(true);
+    // As the screen receives it: UseNucleusApi has already unwrapped { success, data }.
+    expect(readSsoTest({ result: { ok: false, status: 400, message: "AADSTS90002: Tenant not found" } })).toEqual({ ok: false, detail: "AADSTS90002: Tenant not found" });
     expect(readSsoTest(null)).toBeNull();
   });
 });

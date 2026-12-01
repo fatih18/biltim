@@ -19,8 +19,9 @@ const unauthPaths = ['/login', '/register']
  * Paths served without a session. `/lyrics` and `/pocs/*` were carried over from
  * another project and match no route here — but the check is startsWith, so
  * anything added under those prefixes later would silently be public.
+ * /demo-sign-in signs a @demo.test account in from a link (development only).
  */
-const publicPaths: string[] = []
+const publicPaths: string[] = ['/demo-sign-in']
 
 const isPublicPath = (path: string) => publicPaths.some((p) => path.startsWith(p))
 
@@ -63,7 +64,7 @@ export function LoginChecker({ children }: { children: React.ReactNode }) {
         rememberSignedInUser(data)
       },
 
-      onErrorHandle: (error: unknown, code?: number | null) => {
+      onErrorHandle: (error, code) => {
         /*
          * Offline is not signed out. The iPad in the field has no connection;
          * sending it to /login (which cannot load either) left the auditor no

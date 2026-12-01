@@ -11,7 +11,7 @@ import { SsoErrorNotice } from './_components/SsoErrorNotice'
 export default function Login() {
   return (
     <main className="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-50">
-      <section className="relative grid min-h-screen grid-cols-1 lg:grid-cols-[1.05fr_1.95fr]">
+      <section className="relative grid min-h-screen grid-cols-1 lg:grid-cols-[minmax(460px,1fr)_1.5fr]">
         {/* Phone to tablet: the animated background sits behind the form. */}
         <div className="absolute inset-0 lg:hidden">
           <AbstractAnimatedBackground />
@@ -19,7 +19,7 @@ export default function Login() {
           <div className="absolute inset-0 bg-gradient-to-b from-white/40 via-transparent to-white/60 dark:from-slate-950/70 dark:via-slate-950/40 dark:to-slate-950/80" />
         </div>
 
-        <div className="relative z-10 flex flex-col justify-center px-5 py-12 sm:px-12 lg:px-[72px]">
+        <div className="relative z-10 flex flex-col justify-center px-5 py-12 sm:px-12 lg:px-12 xl:px-16">
           <div className="mx-auto w-full max-w-md sm:max-w-[420px]">
             <div className="mb-10 lg:hidden">
               <div className="mx-auto flex w-fit items-center gap-3">

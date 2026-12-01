@@ -1,4 +1,5 @@
 import { type CreateNucleusServerOptions, createNucleusServer } from 'nucleus-core-ts/server'
+import { withDemoSignIn } from './auth/demoSignIn'
 import { applyBootFixes } from './boot'
 import { closePool } from './db'
 import { enforceRequestRules } from './guards/requestGuard'
@@ -32,7 +33,8 @@ import { withSecretsKey } from './sso/secretsKey'
 const config: CreateNucleusServerOptions['config'] = {
   // config.json, with the Azure mail on/off switch set from the environment (see serverOptions.ts).
   // ...and the master key of the encrypted credential store (Microsoft sign-in values), see sso/secretsKey.ts.
-  options: withSecretsKey(loadServerOptions('./config.json'), process.env),
+  // ...and the demo sign-in for screen tests, on only where DEMO_SIGN_IN_SECRET is set (never live), see auth/demoSignIn.ts.
+  options: withDemoSignIn(withSecretsKey(loadServerOptions('./config.json'), process.env), process.env),
   schema: './src/drizzle/schema.ts',
   relations: './src/drizzle/relations.ts',
   swagger: { path: '/docs' },

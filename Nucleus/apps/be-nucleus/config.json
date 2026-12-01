@@ -99,6 +99,11 @@
       "requireNumber": true,
       "requireSpecialChar": false
     },
+    "demoSignIn": {
+      "enabled": false,
+      "secret": "DEMO_SIGN_IN_SECRET",
+      "emailDomain": "demo.test"
+    },
     "oauth": {
       "enabled": true,
       "successRedirectUrl": "/",
