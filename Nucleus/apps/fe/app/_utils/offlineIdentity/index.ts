@@ -8,6 +8,8 @@
  * and the offline queue is sent with it once the connection is back.
  * Cleared on logout, and when the server says the session is gone.
  */
+import type { SignedInUser } from '@store/globalStore/types'
+
 const KEY = 'biltim.offline.me'
 
 /*
@@ -20,7 +22,7 @@ const KEY = 'biltim.offline.me'
 const OFFLINE_DB = 'fiveS_offline_db_v1'
 const SNAPSHOTS = 'snapshots'
 
-export function rememberSignedInUser(user: unknown): void {
+export function rememberSignedInUser(user: SignedInUser): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(user))
   } catch {
@@ -28,13 +30,29 @@ export function rememberSignedInUser(user: unknown): void {
   }
 }
 
-export function rememberedSignedInUser(): unknown | null {
+/**
+ * The copy kept by `rememberSignedInUser`, or null. Anything without an id and a
+ * role list (an older format, a hand-edited value) is not taken for a user.
+ */
+export function rememberedSignedInUser(): SignedInUser | null {
   try {
     const raw = localStorage.getItem(KEY)
-    return raw ? JSON.parse(raw) : null
+    if (!raw) return null
+    const parsed: SignedInUser | null = JSON.parse(raw)
+    return isSignedInUser(parsed) ? parsed : null
   } catch {
     return null
   }
+}
+
+function isSignedInUser(value: SignedInUser | null): value is SignedInUser {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof value.id === 'string' &&
+    value.id.length > 0 &&
+    Array.isArray(value.roles)
+  )
 }
 
 /**
@@ -107,9 +125,21 @@ function clearOfflineSnapshots(): Promise<void> {
   })
 }
 
-/** No network, as opposed to a refusal from the server. */
-export function looksOffline(error?: unknown): boolean {
+const OFFLINE_MESSAGE = /failed to fetch|load failed|networkerror|network request failed/i
+
+/**
+ * No network, as opposed to a refusal from the server. Takes whatever a failure
+ * hands over: a thrown Error, the action layer's `{ message }`, or a string.
+ */
+export function looksOffline<E>(error?: E): boolean {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return true
-  const message = String((error as { message?: unknown })?.message ?? error ?? '')
-  return /failed to fetch|load failed|networkerror|network request failed/i.test(message)
+  return OFFLINE_MESSAGE.test(messageOf(error))
+}
+
+function messageOf<E>(error: E): string {
+  if (error instanceof Error) return error.message
+  if (typeof error === 'object' && error !== null && 'message' in error) {
+    return String(error.message ?? '')
+  }
+  return String(error ?? '')
 }

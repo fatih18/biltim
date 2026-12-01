@@ -18,13 +18,6 @@ type HeaderNavCategory = {
 }
 
 type HeaderProps = {
-  logo?: React.ReactNode
-  companyName?: string
-  userName?: string
-  userRole?: string
-  userAvatar?: string
-  notifications?: number
-  onLogout?: () => undefined
   navItems: HeaderNavItem[]
   navCategories?: HeaderNavCategory[]
 }
@@ -32,9 +25,11 @@ type HeaderProps = {
 type HeaderViewState = {
   isExpanded: boolean
   isProfileOpen: boolean
-  isSearchOpen: boolean
-  isDarkMode: boolean
   activeNav: string
+  /** Desktop: the category whose dropdown is open. */
+  openCategory: string | null
+  /** Mobile menu: the category whose items are unfolded. */
+  mobileExpandedCategory: string | null
 }
 
 type HeaderViewStateUpdates = Partial<HeaderViewState>

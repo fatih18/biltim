@@ -1,6 +1,7 @@
 'use client'
 
-import React, { useEffect, useRef } from 'react'
+import type React from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useStore } from '@store/globalStore'
 import { useGenericApiActions } from '@/app/_hooks/UseNucleusApi'
@@ -41,7 +42,11 @@ export function LoginChecker({ children }: { children: React.ReactNode }) {
   const isUnauthPage = unauthPaths.includes(path)
   const requiresAuth = !isUnauthPage && !isPublic
 
-  useEffect(() => {
+  /*
+   * An effect event, not an effect body: the generated action object is new on
+   * every render, and listing it as a dependency re-ran this check on each one.
+   */
+  const checkLogin = useEffectEvent(() => {
     if (!requiresAuth) return
 
     if (store.user) {
@@ -73,7 +78,7 @@ export function LoginChecker({ children }: { children: React.ReactNode }) {
         const offline = looksOffline(error)
         const remembered = offline ? rememberedSignedInUser() : null
         if (remembered) {
-          store.user = remembered as never
+          store.user = remembered
           store.isLoginChecked = true
           isCheckingRef.current = false
           return
@@ -101,7 +106,11 @@ export function LoginChecker({ children }: { children: React.ReactNode }) {
         }
       },
     })
-  }, [requiresAuth, path, router, actions, store, isUnauthPage])
+  })
+
+  useEffect(() => {
+    checkLogin()
+  }, [requiresAuth, path, store.user, store.isLoginChecked])
 
   /*
    * Signed in is not the same as allowed here (§6.10).
@@ -119,7 +128,7 @@ export function LoginChecker({ children }: { children: React.ReactNode }) {
   const isRestricted = requiresAuth && Boolean(requirementFor(path))
   const isAllowed = !isRestricted || (Boolean(store.user) && canAccessRoute(path, roleNames, isGod))
 
-  useEffect(() => {
+  const enforceAccess = useEffectEvent(() => {
     if (!isRestricted || isAllowed) {
       deniedRef.current = false
       return
@@ -128,7 +137,11 @@ export function LoginChecker({ children }: { children: React.ReactNode }) {
     if (deniedRef.current) return
     deniedRef.current = true
     router.replace('/')
-  }, [isRestricted, isAllowed, store.isLoginChecked, store.user, router])
+  })
+
+  useEffect(() => {
+    enforceAccess()
+  }, [isRestricted, isAllowed, store.isLoginChecked, store.user])
 
   // Navigation is asynchronous, so rendering the page "just until the redirect"
   // shows a frame of the screen the visitor was not supposed to get.
@@ -136,7 +149,7 @@ export function LoginChecker({ children }: { children: React.ReactNode }) {
 
   if (requiresAuth && (!store.isLoginChecked || !store.user)) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 dark:from-slate-900 via-white dark:via-slate-950 to-gray-100">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-slate-900 dark:via-slate-950 dark:to-slate-900">
         <Loader message="Loading..." />
       </div>
     )

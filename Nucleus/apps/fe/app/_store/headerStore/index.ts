@@ -9,9 +9,9 @@ const initialStore: HeaderStoreProps = {
   ui: {
     isExpanded: false,
     isProfileOpen: false,
-    isSearchOpen: false,
-    isDarkMode: false,
     activeNav: 'dashboard',
+    openCategory: null,
+    mobileExpandedCategory: null,
   },
 }
 
