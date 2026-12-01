@@ -142,6 +142,13 @@ inner() {
       die "git pull basarisiz ya da 2 dakikada bitmedi; hicbir seye dokunulmadi. GitHub'a cikis kapali olabilir: nc -zv -w 6 github.com 443"
   fi
   NEW=$(git rev-parse HEAD)
+  # Geri donus hedefi: pull oncesi surum. Kod elle cekilmisse (nopull, OLD = NEW)
+  # calisan servislerin surumu son basarili kayittir; geri alma oraya doner.
+  local BACK=$OLD
+  if [ "$OLD" = "$NEW" ]; then
+    BACK=$(cat "$LAST_GOOD_FILE" 2>/dev/null || true)
+    git cat-file -e "$BACK^{commit}" 2>/dev/null || BACK=$OLD
+  fi
   echo "      $(git log --oneline -1 "$OLD")  ->  $(git log --oneline -1 "$NEW")"
 
   # 2) Bagimliliklar. Karsilastirma node_modules'un EN SON hangi surum icin
@@ -175,7 +182,7 @@ inner() {
     # --frozen-lockfile: sunucuda bun.lock yeniden yazilmasin; uyusmazlik
     # sessizce "cozulmesin", hata olarak dursun.
     if ! (cd "$NUCLEUS" && timeout 900 "$BUN" install --frozen-lockfile); then
-      code_back "$OLD" "$NEW"
+      code_back "$BACK" "$NEW"
       die "bun install basarisiz. Servisler yeniden baslatilmadi. node_modules yarim kalmis olabilir; calisan servisler etkilenmeyebilir ama yeniden baslarlarsa kalkmayabilirler. Ag acilinca: bash update.sh. $(site_state)"
     fi
     installed_now=1
@@ -187,7 +194,7 @@ inner() {
   rm -rf "$FE_DIR/.next-build"
   if ! (cd "$FE_DIR" && NEXT_DIST_DIR=.next-build timeout 1800 "$BUN" run build) || [ ! -f "$FE_DIR/.next-build/BUILD_ID" ]; then
     rm -rf "$FE_DIR/.next-build"
-    code_back "$OLD" "$NEW"
+    code_back "$BACK" "$NEW"
     if [ "$installed_now" = 1 ]; then
       die "derleme basarisiz. On yuz derlemesine ve servislere dokunulmadi, AMA node_modules bu calismada yeni surum icin kuruldu; servisler yeniden baslarsa eski kodu yeni paketlerle calistirir. $(site_state)"
     fi
@@ -206,17 +213,17 @@ inner() {
   rc=$?
   if [ "$rc" = 2 ]; then
     rm -rf "$FE_DIR/.next-build"
-    code_back "$OLD" "$NEW"
+    code_back "$BACK" "$NEW"
     die "eski arka uc sureci durdurulamadi; hicbir sey yeniden baslatilmadi. $(site_state)"
   fi
   if [ "$rc" != 0 ] || ! wait_ok "arka uc /health" be_code 120; then
     show_logs be "$BE_MODE"
     rm -rf "$FE_DIR/.next-build"
     [ "$installed_now" = 1 ] && echo "      not: node_modules bu calismada yeni surum icin kuruldu."
-    if [ "$OLD" = "$NEW" ]; then
+    if [ "$BACK" = "$NEW" ]; then
       die "arka uc ayaga kalkmadi ve donulecek onceki kod yok (kod degismedi). $(site_state) Bak: journalctl -u biltim-be -n 80 --no-pager"
     fi
-    code_back "$OLD" "$NEW" ||
+    code_back "$BACK" "$NEW" ||
       die "arka uc ayaga kalkmadi ve kod onceki surume alinamadi. $(site_state) Bak: journalctl -u biltim-be -n 80 --no-pager"
     if restart_svc be "$BE_MODE" "$BE_DIR" "$BUN run src/index.ts" && wait_ok "arka uc (onceki surum)" be_code 120; then
       die "yeni arka uc ayaga kalkmadi; onceki surume donuldu. On yuze dokunulmadi. $(site_state)"
