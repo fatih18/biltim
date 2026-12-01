@@ -147,13 +147,18 @@ inner() {
   # 2) Bagimliliklar. Karsilastirma node_modules'un EN SON hangi surum icin
   #    kuruldugu ile yapilir ($INSTALLED_FILE), bu calismanin pull oncesiyle
   #    degil: elle yapilmis bir pull ya da geri donus degisikligi gizlemesin.
-  #    Kayit HIC yoksa node_modules'un su anki kod icin kurulu oldugu
-  #    varsayilir; kayit var ama commit degilse (yarim kalmis kurulum) kurulum
+  #    Kayit HIC yoksa son basarili surum (last-good) esas alinir, o da yoksa
+  #    kurulum yapilir: kod elle cekilip `nopull` ile calistirildiginda OLD ve
+  #    NEW ayni commit olur ve paket degisikligi gorulmezdi (01.12.2026'da
+  #    oldu). Kayit var ama commit degilse (yarim kalmis kurulum) kurulum
   #    zorunludur.
   local installed installed_now=0 need_install=0
   installed=$(cat "$INSTALLED_FILE" 2>/dev/null || true)
   if [ -z "$installed" ]; then
-    installed=$OLD
+    installed=$(cat "$LAST_GOOD_FILE" 2>/dev/null || true)
+    if [ -z "$installed" ] || ! git cat-file -e "$installed^{commit}" 2>/dev/null; then
+      need_install=1
+    fi
   elif ! git cat-file -e "$installed^{commit}" 2>/dev/null; then
     need_install=1
   fi
