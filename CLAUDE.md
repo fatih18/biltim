@@ -460,8 +460,10 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
   `AZURE_EMAIL_CONNECTION_STRING` + `AZURE_EMAIL_SENDER_ADDRESS` (ikisi doluysa Azure'un
   varsayılan anahtarı açık; ekrandan kapatılabilir). Gönderen adı varsayılanı "Biltim 5S".
   Paketler: Azure `@azure/communication-email` (nucleus-core-ts'in isteğe bağlı bağımlılığı,
-  `bun.lock`'ta hazır); SMTP `nodemailer` ister ve be-nucleus `package.json`'ında olmalı
-  (yoksa durum satırı "SMTP seçili ama 'nodemailer' paketi kurulu değil" der); Gmail
+  `bun.lock`'ta hazır); SMTP `nodemailer` ister, be-nucleus `package.json`'ında (10.6.1,
+  01.12.2026; nucleus-core-ts'te yalnız isteğe bağlı eş, bu yüzden uygulama kendisi listeler;
+  silinirse durum satırı "SMTP seçili ama 'nodemailer' paketi kurulu değil" der). SMTP bilgi
+  girilip açılınca "açık" görünür ama hesap ancak ilk gönderimde denenir: test e-postası şart. Gmail
   `googleapis` ister ve ekranda bilerek sunulmuyor. Paket değişikliği `update.sh`'te npm erişimi ister.
   Azure kaynağı müşterinin tenant'ında bir "Communication Services + Email" kaynağı olmalı;
   gönderen adres onun doğrulanmış MailFrom adresi. Microsoft 365 SMTP'de Exchange Online

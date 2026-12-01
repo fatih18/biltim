@@ -11,13 +11,14 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "nucleus-core-ts": "0.10.322",
     "@sinclair/typebox": "0.34.47",
-    "drizzle-orm": "0.45.4",
     "drizzle-kit": "0.31.11",
+    "drizzle-orm": "0.45.4",
+    "exceljs": "^4.4.0",
     "ioredis": "latest",
-    "pg": "latest",
-    "exceljs": "^4.4.0"
+    "nodemailer": "10.6.1",
+    "nucleus-core-ts": "0.10.322",
+    "pg": "latest"
   },
   "devDependencies": {
     "@types/pg": "^8.23.1"

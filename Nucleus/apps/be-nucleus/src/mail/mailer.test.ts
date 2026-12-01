@@ -31,6 +31,10 @@ describe('isPackageInstalled', () => {
     expect(isPackageInstalled(MAIL_PACKAGES.azure)).toBe(true)
   })
 
+  it('finds nodemailer, which SMTP needs, from where nucleus loads it (be-nucleus lists it, nucleus-core-ts only as an optional peer)', () => {
+    expect(isPackageInstalled(MAIL_PACKAGES.smtp)).toBe(true)
+  })
+
   it('says no for a package nobody installed, with the real resolver', () => {
     expect(isPackageInstalled('biltim-no-such-mail-package')).toBe(false)
   })
