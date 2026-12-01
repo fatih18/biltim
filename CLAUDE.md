@@ -1,8 +1,8 @@
 # Biltim 5S — proje notu (önce bunu oku)
 
 Bu dosya, bu repoyu açan her yeni oturumun projeyi baştan öğrenmek zorunda
-kalmaması için. Son güncelleme: 01.12.2026 (30.11 notları), canlıdaki sürüm `bfa8345`
-(01.12.2026). Kodla çelişen bir şey görürsen kod doğrudur; bu dosyayı düzelt.
+kalmaması için. Son güncelleme: 01.12.2026 (30.11 notları), canlıdaki sürüm `6090eca`
+(01.12.2026, Merkez Ekip anahtar kullanıcı dahil; ilk eşitlemede 3 Merkez Ekip hesabına godmin rolü türetildi). Kodla çelişen bir şey görürsen kod doğrudur; bu dosyayı düzelt.
 
 ## Ne bu proje
 
