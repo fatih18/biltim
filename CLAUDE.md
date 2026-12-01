@@ -1,8 +1,8 @@
 # Biltim 5S — proje notu (önce bunu oku)
 
 Bu dosya, bu repoyu açan her yeni oturumun projeyi baştan öğrenmek zorunda
-kalmaması için. Son güncelleme: 10.11.2026, canlıdaki sürüm `7d54875`
-(13.10.2026). Kodla çelişen bir şey görürsen kod doğrudur; bu dosyayı düzelt.
+kalmaması için. Son güncelleme: 01.12.2026 (30.11 notları), canlıdaki sürüm `68d9693`
+(10.11.2026). Kodla çelişen bir şey görürsen kod doğrudur; bu dosyayı düzelt.
 
 ## Ne bu proje
 
@@ -244,7 +244,9 @@ yönetici değiştirir. Jenerik CRUD ile `status: 'rejected'` yazılamaz;
 Her ekip üyesine `audit_rejected` türünde bildirim gider. Bir yönetici
 reddedilmiş planı ekip yeniden göndermeden doğrudan da onaylayabilir (bilinçli).
 Kodda: `guards/rejectedPlan.ts`, `routes/planReview.ts`, ön yüzde
-`app/_utils/planReview`.
+`app/_utils/planReview`. Ana sayfada reddedilmiş plan TEK satırdır: Durum hücresinde
+"Düzeltme Bekliyor" rozeti, yetkili kişiye "Düzelt" düğmesi ve açılır "Düzeltme sebebi"
+(`(home)/_components/RejectedStatusCell.tsx`; 30.11 notları Sayfa 11).
 
 - Reddet'in düzeltme akışı denetim ve cevap satırlarını yazar, bu yüzden
   `Auditor` rolüne `put/patch.five_s_audits` ve `…five_s_audit_answers` TABLO
@@ -274,6 +276,20 @@ Kodda: `guards/rejectedPlan.ts`, `routes/planReview.ts`, ön yüzde
   (`next.config.ts`). Gerçek fotoğraflarla boyut ve süre ÖLÇÜLMEDİ.
 - Müdür onay bekleyen ya da tamamlanmış denetimin bulgusunu silemez, pasife alamaz
   ve başka denetime taşıyamaz (`guards/findingDelete.ts`); yönetici yapabilir.
+  Düzeltme ekranında yönetici her bulgunun tipini, açıklamasını, faaliyetini ve terminini
+  "Düzenle" ile değiştirir (`denetim/_components/FindingEditModal`, `_utils/findingEdit.ts`;
+  yer ve fotoğraflar oradan değişmez). Tip değişince açıklamadaki "Bulgu Tipi:" satırı da değişir.
+- Açık bulgusu olan soruda (önceki denetimden de olsa) Orta/Kötü seçilince ne bulgu detayı
+  ne açıklama istenir; "İyi" ise hiç seçilemez, kayıt da reddedilir (`singleFinding.ts`
+  `questionHasFinding`, `goodWithOpenFinding`; 30.11 notları Sayfa 4 ve 8).
+- Rol adları ekranda Türkçe görünür: `app/_utils/roleLabel` (önce `roles.alias`, sonra sabit
+  tablo). DB adları tanımlayıcıdır, değiştirme. `/biltim/users/roles` `alias` döner.
+- Raporlar yalnız "canlı" denetimleri sayar: planı yoksa ya da planı duruyor, aktif ve
+  `cancelled` değilse (`routes/reportQueries.ts` `LIVE_AUDIT`). Ana sayfadan plan silmek
+  denetim satırını ve bulgularını SİLMEZ (yetim denetim kalır); yeni bir denetim sayan
+  sorgu da `LIVE_AUDIT` kullanmalı. Yetim denetimin bulguları bilerek sayılmaya devam eder.
+  Excel fotoğrafları hücreye iki köşeden bağlıdır (`editAs: 'twoCell'`, `photoPlacement.ts`,
+  `photoAnchors.ts`); raporlarda "Bulgu Tipine Göre" grafiği ve Excel'i var.
 
 ## İstek nasıl akıyor (en çok buradan hata çıkar)
 
@@ -346,6 +362,12 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
 - Akışı nucleus yürütür: `config.json` `authentication.oauth.providers.microsoft`,
   rotalar `/auth/oauth/microsoft` ve `/callback`. Ön yüz bunları `next.config.ts`
   rewrite'ıyla aynı host'tan geçirir (çerezler ve 302'ler olduğu gibi gelir).
+- Entegrasyonlar ekranının başındaki "Uygulama kaydı" kutusu (`entegrasyonlar/_components/SsoHandoff`)
+  kullanıcıların açtığı adresten Redirect URI'yi kendisi kurar, tek tuşla kaydeder ve müşterinin
+  kimlik ekibine gidecek hazır mesajı (Entra ayarları + geri istenen üç değer) kopyalatır ya da
+  e-posta taslağı olarak açar. Adres düz http bir IP ise (bugünkü jump server kurulumu) mesaj
+  önce iç alan adı + sertifika ister ve Redirect URI `https://<alan-adi>/…` yer tutucusuyla
+  gider, kaydedilmez. Kopyalama düz http'de de çalışır (`app/_utils/copyText`).
 - Dört değer (Tenant ID, Client ID, Client Secret, Redirect URI) godmin'in
   **Entegrasyonlar** ekranından (`/entegrasyonlar`, eski adı Giriş Ayarları) girilir; nucleus'un `secrets`
   deposunda (`main.nucleus_secrets`) AES-256-GCM şifreli durur, yeniden başlatma
@@ -443,11 +465,27 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
   çıkar, zararsızdır; boot sonra numaraları onarıp indeksi kurar. Kapanma tarihi
   tetikleyicisi (`five_s_findings_closed_at`) de her açılışta kurulur
   (`findingClosedAt.ts`).
-- Mail (R63/R70): `src/mail/*` arka plan çalışanı, framework'ün `nucleus.sendEmail`'i
-  üstünde. Gönderim açılana kadar hiçbir şey gönderilmez ve hiçbir şey bozulmaz;
-  açılınca plan açılınca ekip + saha sorumluları, plan tamamlanınca (onayda)
-  saha sorumlusu mail alır. Yalnız son 48 saatteki planlar (eski planlara toplu mail
-  gitmesin). Çalışan, `nucleus` servisini `/biltim/me/scope` isteğinden tutar
+- Mail ve zil olayları (R63/R70/R76, 30.11 satır 76): altı olay için hem mail (`src/mail`) hem
+  zil (`src/notices`) yazılır; ortak mantık `src/planEvents`. (1) plan açıldı → ekip + saha
+  sorumlusu + Merkez Ekip; (2) plan tarihi değişti → aynısı; (3) onaylandı → ekip + saha
+  sorumlusu + Merkez Ekip + lokasyonun müdürü (`five_s_locations.manager_user_id`); (4) onaya
+  gönderildi → Merkez Ekip; (5) onaydaki denetim düzenlendi → ekip; (6) planlı denetim dışında
+  tekil bulgu (taşıyıcı `source='single_finding'`, `plan_id` boş) → Merkez Ekip + saha sorumlusu.
+  "Ekip" = lider + etkin üyeler; "Merkez Ekip" = `Content Manager Core Team` rolündeki etkin
+  kullanıcılar. Olayı yapan kişi dışarıda bırakılmaz. Tarih ve durum izi `src/planStamps.ts`
+  tetikleyicisidir (`status_changed_at`, `date_changed_at`, `previous_planned_date`; her açılışta
+  kurulur; damgasız eski plan 2/4/5 üretmez). Zil `type`: `plan_created`, `plan_date_changed`,
+  `audit_submitted`, `plan_completed`, `audit_edited`, `single_finding_created` (+ `audit_rejected`);
+  `source` = `<önek>:<plan ya da bulgu id>` hem tekrar anahtarıdır hem zilin tıklayınca
+  gideceği yeri söyler (`app/_utils/notificationTarget`); `entity_id` yazılmaz. Mail 1 ve 3 plandaki
+  `*_mailed_at` işaretleriyle, 2/4/5/6 `main.five_s_event_mails` kaydıyla (`event_key` = zil
+  `source`'u; alıcısı yoksa geri verilir, 10 dk dinlenir). Düzenleme olayı son yazımdan 90 sn
+  sonra, onay gönderiminden 30 sn tolerans ile tek olay olur. Aynı dakikada iki tarih değişikliği
+  tek olay (sonuncusu) olarak duyurulur. Hepsi son 48 saat penceresiyle sınırlı; deploy'da son
+  48 saatin plansız tekil bulguları bir kez duyurulur.
+- Mail çalışanı (R63/R70): `src/mail/*` arka plan çalışanı, framework'ün `nucleus.sendEmail`'i
+  üstünde. Gönderim açılana kadar hiçbir şey gönderilmez ve hiçbir şey bozulmaz. Yalnız son
+  48 saatteki planlar (eski planlara toplu mail gitmesin). Çalışan, `nucleus` servisini `/biltim/me/scope` isteğinden tutar
   (0.10.322'de de servis yalnız handler bağlamında verilir): yeniden başlatmadan sonra ilk
   sayfa yüklenene kadar mail beklemede kalır. Durum: `GET /biltim/mail/status`
   (`activeProvider`, `packageName` dahil); Ana Veri Yönetimi'nin üstündeki durum satırı
@@ -472,11 +510,10 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
   kapalıyken de kullanır: ekrandaki "Gönderimi kapat" çalışmaz ve değer yokken her soruda
   istemci kurulup uyarı basılır. `serverOptions.ts` (`withMailDefaults`) bu yüzden onu siler.
 - Zil bildirimleri (R70/R63): `src/notices/*` mailden BAĞIMSIZ çalışır, e-posta sağlayıcısı
-  olmasa da her dakika bakar. Plan açılınca (son 48 saat) ekip + saha sorumlularına,
-  plan tamamlanınca (son 48 saat, denetim tarihi son 14 gün) saha sorumlularına
-  `main.notifications`'a `plan_created` / `plan_completed` yazar; tekrarı SQL'deki
-  `not exists (user_id, source)` ve `pg_advisory_xact_lock` önler, şema değişikliği yok.
-  Gövde mailin sözlerinden türetilir (zil iki satır gösterir). Kimseye yazılamayan plan 10
+  olmasa da her dakika bakar; kitleler yukarıdaki olay maddesindedir. Plan tamamlanma zili
+  denetim tarihi son 14 gün içindeyse yazılır. Tekrarı SQL'deki `not exists (user_id, source)`
+  ve `pg_advisory_xact_lock` önler. Gövde mailin sözlerinden türetilir; zilde bildirime
+  tıklayınca tam metin açılır, okundu sayılır ve ilgili ekrana giden düğme çıkar. Kimseye yazılamayan plan 10
   dakika dinlenir. Kısıt: plan sonradan ekibe/saha sorumlusuna biri eklenirse, plan bir kez
   bildirildiyse yeni kişiye yazılmaz; denetim tarihinden 14 günden geç onaylanan denetim
   için zil yazılmaz (mail yazar).
@@ -519,9 +556,10 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
   diyor). Bu bir toplantı konusu; kod bugünkü rol modelini (yukarıdaki tablo) uygular.
   Alınan kararlar (müşteri sormadı, savunulabilir ve eklemeli olanı seçildi):
   satır 61 bulgu numaraları genel bir boot onarımıyla çözüldü (sabit #12/#13 değil: o
-  numaralar canlıda doluydu); satır 43 ve 48 vaadimiz olduğu gibi yapıldı (planlanandan
-  farklı günde yapılan denetim yapıldığı günde de görünür; bulgu Excel'inde Açık ve devam
-  eden / Kapalı / Tümü seçimi, ekrandaki süzgeçlerle kesişir); satır 63/70 mail çalışanı
+  numaralar canlıda doluydu); satır 43: 30.11 notlarıyla müşteri "bir kere görünsün" dedi,
+  planlanandan farklı günde yapılan denetim artık TEK satırdır (tarih yapıldığı gün, altında
+  "Plan: <gün>"; `(home)/_utils/listByDay.ts`), tekrar satırı yoktur; satır 48 bulgu
+  Excel'inde Açık ve devam eden / Kapalı / Tümü seçimi, ekrandaki süzgeçlerle kesişir; satır 63/70 mail çalışanı
   (godmin Entegrasyonlar ekranından açar); satır 72 soru başına `require_photo` (varsayılan KAPALI: yönetici
   Ana Veri Yönetimi > Sorular'dan açar); Sayfa1 "özge ekipte görünmemeli": "Denetimi
   Yapan" isimleri taslağa metin olarak kopyalanıp olduğu gibi geri yükleniyordu, artık
@@ -542,7 +580,7 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
   eski numaraları Bulgular ekranında "eski no" olarak görünür), tetikleyici kuruldu,
   benzersiz indeks kuruldu. Ekranlardan doğrulandı: Ana Veri Yönetimi mail durum satırı
   ("kapalı: Azure bilgisi girilmedi"), Sorular ("Fotoğraf opsiyonel"), Bulgular
-  (19 kayıt, Excel seçimi), ana sayfa Tamamlanan sekmesinde R43 tekrar satırları
+  (19 kayıt, Excel seçimi), ana sayfa Tamamlanan sekmesinde R43 tekrar satırları (01.12 sonrası tek satır)
   (Su Tesisi 23→22.10, Metalografi 08→07.10), Denetim seçim listesi. Her açılışta şema
   itmesi 6 ifadeyi uygulayamıyor ve ERROR basıyor: bunlar ESKİ ve zararsız
   (`audit_logs.created_at SET NOT NULL`, üç doğrulama tablosunun kısıtı,
@@ -560,8 +598,10 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
     adlandırılırsa eski adla duran bulgu o saha sorumlusuna kapanır (ekran zaten
     gizliyordu; Merkez Ekip görür). Foto dosyaları (`/cdn/<id>`, `/files/<id>`) dosya
     kimliğiyle sunulur ve bulguya bağlı olmadığı için lokasyonla sınırlanamaz.
-  - Tek bulgunun fotoğraf zorunluluğu (R72) yalnız formda denetlenir, sunucuda değil;
-    bayrak denetim sürerken açılırsa kuyruktaki denetim tekrarda 422 ile kenara alınır.
+  - Fotoğraf zorunluluğu (R72) sunucuda iki kapıdadır: denetim gönderilirken
+    (`guards/photoRequired.ts`) ve her yeni bulgu POST'unda (`guards/findingPhotoRequired.ts`,
+    422; 30.11 satır 72 "fotoğrafsız kayıt yapıldı"). Soru bağlanmamış bağımsız tekil bulgu
+    denetlenmez. Bayrak denetim sürerken açılırsa kuyruktaki kayıt tekrarda 422 ile kenara alınır.
   - Mail: pencere (48 saat) retry'lar arasında kapanan plan hiç gönderilmez.
   - Bir denetimi aynı ekipten başka biri devam ettirirse, ilk kişinin
     çektiği fotoğraflar onun cihazında kalır.
