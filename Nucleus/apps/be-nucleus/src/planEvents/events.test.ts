@@ -141,6 +141,34 @@ describe('what the lookup asks the database', () => {
     expect(text).toContain("x.source is distinct from 'single_finding'")
   })
 
+  it('an edit also sees finding writes: the audit findings and single findings raised inside it', () => {
+    const text = sqlOf('edited', 'bell')
+    expect(text).toContain('from main.five_s_findings f join main.five_s_audits x on x.id = f.audit_id')
+    expect(text).toContain("c.source = 'single_finding' and c.plan_id = p.id")
+  })
+
+  it('a new finding fires: its created_at always counts, whatever its status became', () => {
+    expect(sqlOf('edited', 'bell')).toContain('else f.created_at end')
+  })
+
+  it('an edit of an open finding fires: updated_at counts while the status is open', () => {
+    expect(sqlOf('edited', 'bell')).toContain(
+      "when coalesce(f.status, 'open') = 'open' then greatest(f.updated_at, f.created_at)",
+    )
+  })
+
+  it('closing a finding alone fires nothing: a non-open finding contributes only its creation time, in both finding branches', () => {
+    const text = sqlOf('edited', 'bell')
+    expect(text.match(/coalesce\(f\.status, 'open'\) = 'open'/g)?.length).toBe(2)
+    expect(text).not.toContain('greatest(f.updated_at, f.created_at) as t')
+  })
+
+  it('a date change counts only while the plan is planned or rejected', () => {
+    const text = sqlOf('date_changed', 'mail')
+    expect(text).toContain("p.status in ('planned', 'rejected')")
+    expect(text).not.toContain('pending_approval')
+  })
+
   it('the key of a date change carries the new date and the stamp; a submission carries its own stamp', () => {
     expect(sqlOf('date_changed', 'bell')).toContain("to_char(p.planned_date, 'YYYYMMDD')")
     expect(sqlOf('date_changed', 'bell')).toContain('p.date_changed_at')

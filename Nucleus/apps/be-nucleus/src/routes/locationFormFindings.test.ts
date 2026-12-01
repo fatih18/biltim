@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import type { Caller, QueryParam } from '../guards/caller'
 import type { AuditReportTarget } from './auditReport'
+import { LIVE_FINDING } from './reportQueries'
 import { FORM_FINDINGS_SQL, loadFormFindings } from './locationFormFindings'
 import { decideLocationForm } from './locationFormAccess'
 
@@ -50,9 +51,13 @@ describe('the findings of a location form', () => {
     expect(carrier).toContain('c.plan_id is not null')
   })
 
+  it('leaves out findings of an audit whose plan was deleted or cancelled, in both shapes', () => {
+    expect(flat(FORM_FINDINGS_SQL)).toContain(`where f.is_active = true and ${flat(LIVE_FINDING)} and ($5::text is null`)
+  })
+
   it('leaves the yearly form as it was: place and day, the year’s audits, the audit asked for', () => {
     expect(flat(FORM_FINDINGS_SQL)).toContain(
-      'where f.is_active = true and ($5::text is null and (f.location_name = any($1::text[]) or f.audit_id = any($4::uuid[])) and f.detected_date between $2 and $3 or f.audit_id::text = $5 or f.audit_id in ('
+      'and ($5::text is null and (f.location_name = any($1::text[]) or f.audit_id = any($4::uuid[])) and f.detected_date between $2 and $3 or f.audit_id::text = $5 or f.audit_id in ('
     )
     expect(flat(FORM_FINDINGS_SQL)).toContain('order by f.detected_date asc, f.finding_no asc nulls last')
   })

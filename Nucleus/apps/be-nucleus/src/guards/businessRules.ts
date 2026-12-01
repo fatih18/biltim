@@ -10,6 +10,7 @@ import {
 } from './findingDelete'
 import { MAIL_COLUMNS_WRITE_MESSAGE, mailColumnsIn } from '../mail/mailColumns'
 import { findingCreatePhotoRefusal } from './findingPhotoRequired'
+import { goodWithOpenFindingRefusal } from './goodWithOpenFinding'
 import { auditPhotoRefusal, entersSentState } from './photoRequired'
 import { ANSWER_MOVE_MESSAGE, AUDIT_STRUCTURE_WRITE_MESSAGE, auditIdsNamedIn, auditStructureKeysIn } from './rejectedAuditWrites'
 import {
@@ -1293,6 +1294,15 @@ export async function enforceBusinessRules(ctx: RuleContext): Promise<Response |
         }
       }
     }
+  }
+
+  // Sayfa 4: "İyi" is not stored over an open finding of the question (goodWithOpenFinding.ts).
+  if (answerItem || answerCreate) {
+    const goodRefusal = await goodWithOpenFindingRefusal(read, {
+      answerId: answerItem ? pathId(answerItem[1]) : '',
+      body,
+    })
+    if (goodRefusal) return refuse(goodRefusal, 422)
   }
 
   /*

@@ -23,6 +23,7 @@ import { hasBeforePhoto, PHOTO_REFUSAL_MARKER } from './photoRequired'
 export const QUESTION_DEMANDS_PHOTO_SQL = `select 1 as demands
   from main.five_s_questions
  where external_id = $1 and require_photo is true
+   and coalesce(is_active, true)
  limit 1`
 
 /** The question a new finding names, trimmed; "" when it names none. */

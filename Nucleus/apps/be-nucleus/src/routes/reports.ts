@@ -10,7 +10,7 @@ import { locationFormXlsx } from './locationForm'
 import { findingSpellings } from './locationMatch'
 import { FINDING_NUMBERS_SELECT, FINDINGS_SHEET_COLUMNS, PHOTO_SHEET_COLUMNS } from './findingsSheet'
 import { DASHBOARD_PHOTO_HINT, PHOTO_COLUMNS, PHOTO_HINT } from './photoReport'
-import { byFindingTypeSql, FINDING_PLACE, LIVE_AUDIT, overdueActionsSql } from './reportQueries'
+import { byFindingTypeSql, FINDING_PLACE, LIVE_AUDIT, LIVE_FINDING, overdueActionsSql } from './reportQueries'
 import { type FieldScope, fieldManagerScope, inManagedLocations, scoped } from './reportScope'
 import { describedWithoutRoleAsTeam } from './teamLine'
 
@@ -117,7 +117,7 @@ async function loadDashboard(
     // #7/#24: a field manager's dashboard counts their locations, as their
     // register and export do; every finding query is narrowed by location_name.
     const fScope = scoped(scope?.spellings ?? null, f.params)
-    const fWhere = `f.is_active = true${f.sql}${fScope.on('f.location_name')}`
+    const fWhere = `f.is_active = true AND ${LIVE_FINDING}${f.sql}${fScope.on('f.location_name')}`
     const fp = fScope.params
 
     // audit_date is a timestamp, so the upper bound has to cover the whole day.
@@ -127,6 +127,7 @@ async function loadDashboard(
     const aWhere = `a.is_active = true AND ${LIVE_AUDIT}${a.sql}${aScope.on('a.department_name')}`
     const ap = aScope.params
     // Findings joined under those audits are narrowed too (same $n).
+    // (those audits are live already through aWhere, so no LIVE_FINDING here).
     const fUnderA = aScope.on('f.location_name')
     // The map has no date window; its $1 is the spellings. Plans name their place by id: their $1 is the user.
     const nScope = scoped(scope?.spellings ?? null, [])
@@ -289,6 +290,7 @@ async function loadDashboard(
          FROM five_s_locations l
          LEFT JOIN five_s_findings f
            ON lower(trim(f.location_name)) = lower(trim(l.name)) AND f.is_active = true
+          AND ${LIVE_FINDING}
          WHERE l.is_active = true${nScope.on('l.name')}
          GROUP BY l.id, l.name, l.map_x, l.map_y, l.department_name
          ORDER BY open_findings DESC`,

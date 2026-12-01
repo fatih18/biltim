@@ -35,13 +35,26 @@ export function overdueActionsSql(where: string, todayParam: number, withPhotos:
  * produced stays, its `plan_id` pointing at nothing, so "Bölge Bazında
  * Puanlar" kept drawing bars for a place whose audits the customer had
  * deleted. An audit counts when it has no plan at all (filed outside the
- * planner) or its plan is still there: active and not cancelled. Findings are
- * not narrowed by this: deleting a plan leaves its findings on purpose.
+ * planner) or its plan is still there: active and not cancelled. The Bulgular
+ * page and its export are not narrowed by this (findings stay actionable
+ * there); the reports' finding aggregates are, through LIVE_FINDING.
  */
 export const LIVE_AUDIT = `(a.plan_id IS NULL OR EXISTS (
     SELECT 1 FROM five_s_audit_plans live_p
      WHERE live_p.id = a.plan_id AND coalesce(live_p.is_active, true)
        AND coalesce(live_p.status, '') <> 'cancelled'))`
+
+/**
+ * A finding that counts on the reports dashboard (alias `f`, five_s_findings):
+ * its audit is live by LIVE_AUDIT, so the finding cards agree with the audit
+ * cards after a plan is deleted or cancelled. A finding with no audit at all
+ * stays; one whose audit row is gone or inactive does not. The audit is
+ * matched in a subquery of its own, so the clause carries no parameter and
+ * fits any query that names the finding `f`.
+ */
+export const LIVE_FINDING = `(f.audit_id IS NULL OR EXISTS (
+    SELECT 1 FROM five_s_audits a
+     WHERE a.id = f.audit_id AND a.is_active = true AND ${LIVE_AUDIT}))`
 
 /** Finding counts by finding type (alias `f`, `where` the finding filter); an empty type reads "Belirtilmemiş". */
 export const byFindingTypeSql = (where: string) =>

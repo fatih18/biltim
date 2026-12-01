@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { QueryParam } from './caller'
 import {
   PHOTO_QUESTION_FINDINGS_SQL,
+  PHOTO_QUESTION_OPEN_ANSWERS_SQL,
   PHOTO_REFUSAL_MARKER,
   auditPhotoRefusal,
   entersSentState,
@@ -122,20 +123,31 @@ describe('auditPhotoRefusal', () => {
       return []
     }, AUDIT)
     expect(refusal).toBeUndefined()
-    expect(asked).toHaveLength(1)
+    expect(asked).toHaveLength(2)
+    expect(asked[1]?.text).toBe(PHOTO_QUESTION_OPEN_ANSWERS_SQL)
+    expect(asked[1]?.params).toEqual([AUDIT])
     expect(asked[0]?.text).toBe(PHOTO_QUESTION_FINDINGS_SQL)
     expect(asked[0]?.params).toEqual([AUDIT])
     expect(PHOTO_QUESTION_FINDINGS_SQL).toContain('q.require_photo is true')
     expect(PHOTO_QUESTION_FINDINGS_SQL).toContain('f.audit_id::text = $1')
+    expect(PHOTO_QUESTION_FINDINGS_SQL).toContain('coalesce(q.is_active, true)')
   })
 
   it('refuses with the question ids when a finding has no photo', async () => {
-    const refusal = await auditPhotoRefusal(async () => [{ question_id: 'S4-Q2', photo_before_files: [] }], AUDIT)
+    const refusal = await auditPhotoRefusal(
+      async (text) => (text === PHOTO_QUESTION_FINDINGS_SQL ? [{ question_id: 'S4-Q2', photo_before_files: [] }] : []),
+      AUDIT
+    )
     expect(refusal).toBe(missingPhotoMessage(['S4-Q2']))
   })
 
   it('lets an audit through when every such finding has a photo, or the audit has no id', async () => {
-    expect(await auditPhotoRefusal(async () => [{ question_id: 'S4-Q2', photo_before_file_id: FILE }], AUDIT)).toBeUndefined()
+    expect(
+      await auditPhotoRefusal(
+        async (text) => (text === PHOTO_QUESTION_FINDINGS_SQL ? [{ question_id: 'S4-Q2', photo_before_file_id: FILE }] : []),
+        AUDIT
+      )
+    ).toBeUndefined()
     let asked = false
     expect(
       await auditPhotoRefusal(async () => {
@@ -144,5 +156,44 @@ describe('auditPhotoRefusal', () => {
       }, '')
     ).toBeUndefined()
     expect(asked).toBe(false)
+  })
+})
+
+describe('auditPhotoRefusal: a medium/bad answer on a question with an open finding', () => {
+  const answersOnly = (rows: Record<string, string | null>[]) => async (text: string) =>
+    text === PHOTO_QUESTION_OPEN_ANSWERS_SQL ? rows : []
+
+  it('refuses when such an answer has no photo, naming the question once', async () => {
+    const refusal = await auditPhotoRefusal(
+      answersOnly([
+        { question_id: 'S2-Q1', photo_before_url: null },
+        { question_id: 'S2-Q1', photo_before_url: '  ' },
+      ]),
+      AUDIT
+    )
+    expect(refusal).toBe(missingPhotoMessage(['S2-Q1']))
+    expect(refusal).toContain(PHOTO_REFUSAL_MARKER)
+  })
+
+  it('lists a finding gap and an answer gap together, each question once', async () => {
+    const refusal = await auditPhotoRefusal(async (text) => {
+      if (text === PHOTO_QUESTION_FINDINGS_SQL) return [{ question_id: 'S1-Q1', photo_before_files: [] }]
+      return [{ question_id: 'S2-Q1', photo_before_url: null }, { question_id: 'S1-Q1', photo_before_url: null }]
+    }, AUDIT)
+    expect(refusal).toBe(missingPhotoMessage(['S1-Q1', 'S2-Q1']))
+  })
+
+  it('lets the audit through when the query returns no photoless answer', async () => {
+    expect(await auditPhotoRefusal(answersOnly([]), AUDIT)).toBeUndefined()
+  })
+
+  it('the SQL asks only for medium/bad answers with an open finding, no photo, on an active demanding question', () => {
+    expect(PHOTO_QUESTION_OPEN_ANSWERS_SQL).toContain("a.rating in ('medium', 'bad')")
+    expect(PHOTO_QUESTION_OPEN_ANSWERS_SQL).toContain('a.has_open_finding is true')
+    expect(PHOTO_QUESTION_OPEN_ANSWERS_SQL).toContain("coalesce(trim(a.photo_before_url), '') = ''")
+    expect(PHOTO_QUESTION_OPEN_ANSWERS_SQL).toContain('q.require_photo is true')
+    expect(PHOTO_QUESTION_OPEN_ANSWERS_SQL).toContain('not exists')
+    expect(PHOTO_QUESTION_OPEN_ANSWERS_SQL).toContain('nf.question_id = a.question_id')
+    expect(PHOTO_QUESTION_OPEN_ANSWERS_SQL).toContain('coalesce(q.is_active, true)')
   })
 })

@@ -152,7 +152,7 @@ export function buildCompletion(info: CompletionInfo): MailContent {
     .join(' ')
   const notes = ['Denetimin raporunu uygulamada ana sayfadaki Tamamlanan sekmesinden açabilirsiniz; rapor bu e-postaya eklenmedi.']
   if (info.findings !== null && info.findings > 0) {
-    notes.push('Açılan bulguları Bulgular sayfasında görebilir, düzelttiğinizde bulguyu "sonrası" fotoğrafıyla kapatabilirsiniz.')
+    notes.push('Denetimde açılan bulgular Bulgular sayfasındadır, saha sorumlusu bulguyu "sonrası" fotoğrafıyla kapatır.')
   }
   return compose({
     subject: title ? `5S denetimi tamamlandı: ${title}` : '5S denetimi tamamlandı',

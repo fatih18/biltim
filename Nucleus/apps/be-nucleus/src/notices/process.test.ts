@@ -8,7 +8,7 @@ const CREATED_BODY =
   'Plan: Haddehane 5S denetimi. Dönem: 2026 Q4. Lokasyon: Haddehane 2. Planlanan tarih: 12.11.2026. Denetim ekibi: Mehmet Demir (ekip lideri), Ayşe Kaya. Planın güncel tarihi ve durumu uygulamada ana sayfadaki Plan / Yaklaşan sekmesinde görünür.'
 
 const COMPLETED_BODY =
-  'Lokasyon: Haddehane 2. Denetim tarihi: 12.11.2026. Denetim puanı: 82,5 (hedef puan: 75, hedefe ulaşıldı). Açılan bulgu sayısı: 3. Denetimin raporunu uygulamada ana sayfadaki Tamamlanan sekmesinden açabilirsiniz. Açılan bulguları Bulgular sayfasında görebilir, düzelttiğinizde bulguyu "sonrası" fotoğrafıyla kapatabilirsiniz.'
+  'Lokasyon: Haddehane 2. Denetim tarihi: 12.11.2026. Denetim puanı: 82,5 (hedef puan: 75, hedefe ulaşıldı). Açılan bulgu sayısı: 3. Denetimin raporunu uygulamada ana sayfadaki Tamamlanan sekmesinden açabilirsiniz. Denetimde açılan bulgular Bulgular sayfasındadır, saha sorumlusu bulguyu "sonrası" fotoğrafıyla kapatır.'
 
 const nobodyPlan = (n: number) => plan(planId(n), 'created', { leader_user_id: '', field_manager_user_ids: [] })
 

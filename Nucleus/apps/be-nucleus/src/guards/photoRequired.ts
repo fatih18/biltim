@@ -11,10 +11,11 @@ import type { Read } from './caller'
  * the audit wrote for a photo-demanding question must carry a "before" photo.
  *
  * What it reads is only what the audit left in the database: its findings
- * (`audit_id`, `question_id`, the three `photo_before_*` columns) and the
- * question's flag. An answer rated Orta/Kötü on a question that already had an
- * open finding writes no finding, so it is not asked for a photo here, exactly
- * as the form does not ask for one. A finding that was never written at all is
+ * (`audit_id`, `question_id`, the three `photo_before_*` columns), its answers
+ * and the question's flag. An answer rated Orta/Kötü on a question that already
+ * had an open finding writes no finding: its photo (today's state) is on the
+ * answer row (`photo_before_url`), and an audit whose such answer has none is
+ * refused too, as the form refuses to save it. A finding that was never written at all is
  * not "a finding without a photo" and is left to the rules that already cover
  * a failed save. The check runs on the way IN to the sent state only: approving
  * (`completed`) or reading an old audit never re-checks it, so switching the
@@ -48,8 +49,34 @@ export const PHOTO_QUESTION_FINDINGS_SQL = `select f.question_id, f.finding_no,
    and coalesce(f.is_active, true)
    and exists (
      select 1 from main.five_s_questions q
-      where q.external_id = f.question_id and q.require_photo is true)
+      where q.external_id = f.question_id and q.require_photo is true
+        and coalesce(q.is_active, true))
  order by f.finding_no`
+
+/**
+ * The answers of one audit rated Orta/Kötü on a photo-demanding question that
+ * ALREADY had an open finding, with no photo, and that wrote no finding of its
+ * own in this audit (an answer that did has its photo on that finding, judged
+ * above). Such an answer writes no finding,
+ * so its photo (today's state) travels on the answer row itself
+ * (`photo_before_url`).
+ */
+export const PHOTO_QUESTION_OPEN_ANSWERS_SQL = `select a.question_id, a.photo_before_url
+  from main.five_s_audit_answers a
+ where a.audit_id::text = $1
+   and coalesce(a.is_active, true)
+   and a.rating in ('medium', 'bad')
+   and a.has_open_finding is true
+   and coalesce(trim(a.photo_before_url), '') = ''
+   and not exists (
+     select 1 from main.five_s_findings as nf
+      where nf.audit_id::text = a.audit_id::text and nf.question_id = a.question_id
+        and coalesce(nf.is_active, true))
+   and exists (
+     select 1 from main.five_s_questions q
+      where q.external_id = a.question_id and q.require_photo is true
+        and coalesce(q.is_active, true))
+ order by a.question_id`
 
 /**
  * What a jsonb photo column holds once parsed: JSON. A row's cells arrive
@@ -139,5 +166,9 @@ export function missingPhotoMessage(questionIds: readonly string[]): string {
 export async function auditPhotoRefusal(read: Read, auditId: string): Promise<string | undefined> {
   if (auditId === '') return undefined
   const missing = questionsMissingPhoto(await read(PHOTO_QUESTION_FINDINGS_SQL, [auditId]))
+  for (const row of await read(PHOTO_QUESTION_OPEN_ANSWERS_SQL, [auditId])) {
+    const id = typeof row.question_id === 'string' ? row.question_id.trim() : ''
+    if (id !== '' && !hasText(row, 'photo_before_url') && !missing.includes(id)) missing.push(id)
+  }
   return missing.length > 0 ? missingPhotoMessage(missing) : undefined
 }

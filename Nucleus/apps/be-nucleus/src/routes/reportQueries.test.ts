@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { DASHBOARD_PHOTO_HINT, PHOTO_COLUMNS, PHOTO_HINT } from './photoReport'
-import { byFindingTypeSql, FINDING_PLACE, LIVE_AUDIT, overdueActionsSql } from './reportQueries'
+import { byFindingTypeSql, FINDING_PLACE, LIVE_AUDIT, LIVE_FINDING, overdueActionsSql } from './reportQueries'
 
 describe('FINDING_PLACE', () => {
   it('falls back to the audit’s department when the finding’s own place is empty or blank', () => {
@@ -56,8 +56,21 @@ describe('LIVE_AUDIT', () => {
     expect(LIVE_AUDIT).toContain("<> 'cancelled'")
   })
 
-  it('is run against a real database by the dashboard scores card through aWhere (no parameters of its own)', () => {
+  it('carries no placeholder of its own, so it fits any query that names the audit `a`', () => {
     expect(LIVE_AUDIT).not.toMatch(/\$\d/)
+  })
+})
+
+describe('LIVE_FINDING', () => {
+  it('keeps findings without an audit and findings whose audit is live and active', () => {
+    expect(LIVE_FINDING).toContain('f.audit_id IS NULL')
+    expect(LIVE_FINDING).toContain('a.id = f.audit_id')
+    expect(LIVE_FINDING).toContain('a.is_active = true')
+    expect(LIVE_FINDING).toContain(LIVE_AUDIT)
+  })
+
+  it('carries no placeholder of its own', () => {
+    expect(LIVE_FINDING).not.toMatch(/\$\d/)
   })
 })
 

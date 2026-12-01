@@ -10,14 +10,16 @@ import { BELL_TYPE, EVENT_EDIT_GRACE_SECONDS, EVENT_EDIT_QUIET_SECONDS, type Fou
  * hold `timestamp` without a zone, written in UTC: every comparison is against
  * `now() at time zone 'utc'`.
  *
- *   date_changed    the plan's `date_changed_at` stamp (planStamps.ts); key carries the NEW date and the stamp,
+ *   date_changed    only while the plan is `planned` or `rejected` (an admin re-dating a pending or completed audit is no event);
+ *                   the plan's `date_changed_at` stamp (planStamps.ts); key carries the NEW date and the stamp,
  *                   so a second change announces again, even back to an earlier date;
  *   submitted       plan in `pending_approval`; key carries `status_changed_at`, so a resubmission after Reddet announces again;
- *   edited          plan in `pending_approval` whose audit or answers were written after it was submitted
+ *   edited          plan in `pending_approval` whose audit, answers or findings (single findings raised inside it too, R74) were written after it was submitted
  *                   (`EVENT_EDIT_GRACE_SECONDS` later, so the submission's own writes do not count) and have
  *                   been quiet for `EVENT_EDIT_QUIET_SECONDS` (a 20-answer edit is one burst, one event); key carries the last write;
  *   single_finding  a finding under a single-finding carrier row that has NO plan (R74 findings inside a planned audit have one).
  *
+ * Limit: a deleted answer or finding leaves no row, so a deletion alone is never seen as an edit.
  * Plans with no stamp (changed before the trigger existed) are never events.
  * `$1` window hours, `$2` limit; the mail variant also takes `$3`, the attempt limit.
  */
@@ -28,12 +30,19 @@ const WINDOW = (column: string): string => `${column} >= ${NOW_UTC} - make_inter
 /** The plan's own audit rows, never a single finding's carrier row (the same rule as `readPlanMail`). */
 const PLAN_AUDIT = `(x.id = p.audit_id or x.plan_id = p.id) and x.is_active is not false and x.source is distinct from 'single_finding'`
 
+/**
+ * A finding's write time for the "edited" event: a creation always counts; a later update counts only while
+ * the finding is still open, so a field manager closing it (status, after photo) or starting work on it
+ * is no audit edit, while an admin's edit of an open finding is.
+ */
+const FINDING_WRITE = `(case when coalesce(f.status, 'open') = 'open' then greatest(f.updated_at, f.created_at) else f.created_at end)`
+
 const INNER: Record<LookedUpKind, string> = {
   date_changed: `select p.id::text as id,
        'plan-date-' || to_char(p.planned_date, 'YYYYMMDD') || '-' || extract(epoch from p.date_changed_at)::bigint::text || ':' || p.id::text as source_key,
        p.date_changed_at as at
   from main.five_s_audit_plans p
- where ${PLAN_BASE} and p.status <> 'cancelled' and p.planned_date is not null
+ where ${PLAN_BASE} and p.status in ('planned', 'rejected') and p.planned_date is not null
    and ${WINDOW('p.date_changed_at')}`,
   submitted: `select p.id::text as id,
        'audit-submitted-' || extract(epoch from p.status_changed_at)::bigint::text || ':' || p.id::text as source_key,
@@ -51,6 +60,13 @@ const INNER: Record<LookedUpKind, string> = {
       union all
       select greatest(r.updated_at, r.created_at) as t
         from main.five_s_audit_answers r join main.five_s_audits x on x.id = r.audit_id where ${PLAN_AUDIT}
+      union all
+      select ${FINDING_WRITE} as t
+        from main.five_s_findings f join main.five_s_audits x on x.id = f.audit_id where ${PLAN_AUDIT}
+      union all
+      select ${FINDING_WRITE} as t
+        from main.five_s_findings f
+        join main.five_s_audits c on c.id = f.audit_id and c.source = 'single_finding' and c.plan_id = p.id
     ) u) w on true
  where ${PLAN_BASE} and p.status = 'pending_approval' and p.status_changed_at is not null
    and w.last_write > p.status_changed_at + make_interval(secs => ${EVENT_EDIT_GRACE_SECONDS})

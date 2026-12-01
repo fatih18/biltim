@@ -1,6 +1,7 @@
 import { type Row, query } from '../db'
 import type { Read } from '../guards/caller'
 import type { PlaceInYear } from './locationMatch'
+import { LIVE_FINDING } from './reportQueries'
 
 /**
  * The findings a location form carries a row for.
@@ -18,6 +19,10 @@ import type { PlaceInYear } from './locationMatch'
  * `$5` alone, so it reaches no plan but the requested audit's: a field manager
  * who passed the report's approval check (`auditReportRefusal`) for that audit
  * reads findings of an approved plan, not of another one.
+ *
+ * Findings of an audit whose plan was deleted or cancelled are left out
+ * (LIVE_FINDING), as on the dashboard. The clause sits before the audit
+ * choice, so the carrier text the completion mail copies stays at the end.
  */
 export const FORM_FINDINGS_SQL = `select f.finding_no, f.detected_date, f.location_name, f.finding_type, f.description,
               f.action_to_take, f.due_date, f.completed_at, f.status,
@@ -25,6 +30,7 @@ export const FORM_FINDINGS_SQL = `select f.finding_no, f.detected_date, f.locati
               f.photo_after_files, f.photo_after_file_id, f.photo_after_url
          from five_s_findings f
         where f.is_active = true
+          and ${LIVE_FINDING}
           and ($5::text is null
                and (f.location_name = any($1::text[]) or f.audit_id = any($4::uuid[]))
                and f.detected_date between $2 and $3

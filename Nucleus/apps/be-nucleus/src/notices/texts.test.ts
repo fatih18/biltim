@@ -34,7 +34,7 @@ describe('the bell takes the mail’s words', () => {
 
   it('keeps what a completed audit’s reader needs, and the half of a sentence that is about the report', () => {
     expect(bellNotice(completion()).body).toBe(
-      'Lokasyon: Haddehane 2. Denetim tarihi: 12.11.2026. Denetim puanı: 82,5 (hedef puan: 75, hedefe ulaşıldı). Açılan bulgu sayısı: 3. Denetimin raporunu uygulamada ana sayfadaki Tamamlanan sekmesinden açabilirsiniz. Açılan bulguları Bulgular sayfasında görebilir, düzelttiğinizde bulguyu "sonrası" fotoğrafıyla kapatabilirsiniz.'
+      'Lokasyon: Haddehane 2. Denetim tarihi: 12.11.2026. Denetim puanı: 82,5 (hedef puan: 75, hedefe ulaşıldı). Açılan bulgu sayısı: 3. Denetimin raporunu uygulamada ana sayfadaki Tamamlanan sekmesinden açabilirsiniz. Denetimde açılan bulgular Bulgular sayfasındadır, saha sorumlusu bulguyu "sonrası" fotoğrafıyla kapatır.'
     )
   })
 

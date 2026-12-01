@@ -46,3 +46,10 @@ describe('R72 at the finding itself (Notlar 30.11, satır 72)', () => {
     expect(asked).toEqual([['S2-3']])
   })
 })
+
+describe('an inactive duplicate question row', () => {
+  it('does not demand a photo: the lookup only counts active question rows', () => {
+    expect(QUESTION_DEMANDS_PHOTO_SQL).toContain('coalesce(is_active, true)')
+    expect(QUESTION_DEMANDS_PHOTO_SQL).toContain('require_photo is true')
+  })
+})
