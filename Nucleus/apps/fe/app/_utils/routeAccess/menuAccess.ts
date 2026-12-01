@@ -1,4 +1,4 @@
-import { isContentManagerCoreTeam, isSuperAdmin, normalizeRoleName } from "./index";
+import { isContentManagerCoreTeam, isKeyUser, isSuperAdmin, normalizeRoleName } from "./index";
 
 /**
  * The header's menu decisions, as pure functions (R27).
@@ -27,10 +27,10 @@ export function canSeeMasterMenus(roleNames: readonly string[], isGod: boolean):
   return isSuperAdmin(names) || isContentManagerCoreTeam(names) || names.includes("manager");
 }
 
-/** "Entegrasyonlar" (Microsoft sign-in and mail credentials): the godmin only, as the server's `/secrets` routes. */
+/** "Entegrasyonlar" (Microsoft sign-in and mail credentials): Merkez Ekip and the system account, as the server's `/secrets` routes. */
 export function canSeeIntegrationsMenu(roleNames: readonly string[], isGod: boolean): boolean {
   if (isGod) return true;
-  return fold(roleNames).includes("godmin");
+  return isKeyUser(fold(roleNames));
 }
 
 /**

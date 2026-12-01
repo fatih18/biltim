@@ -4,7 +4,7 @@ import { useIntegrationsStore } from "../../_store/integrationsStore";
 
 /*
  * The stored values could not be read. 503 means the server's encrypted store
- * is off (no master key); 403 means the caller is not the godmin. Both are said
+ * is off (no master key); 403 means the caller is neither Merkez Ekip nor the system account. Both are said
  * in words, with another try.
  */
 export function SlotsProblem({ code }: { code: number }) {
@@ -13,7 +13,7 @@ export function SlotsProblem({ code }: { code: number }) {
     code === 503
       ? "Sunucunun şifreli kimlik bilgisi deposu kapalı: ana anahtar bulunamadı. Arka ucun .env dosyasında SESSION_TOKEN_SECRET (ya da NUCLEUS_SECRETS_KEY) tanımlı olmalı; tanımlandıktan sonra arka uç yeniden başlatılır. Bu adımı sistem yöneticisi yapar."
       : code === 403
-        ? "Bu ayarları yalnız godmin hesabı görebilir ve değiştirebilir."
+        ? "Bu ayarları Merkez Ekip ve sistem hesabı görebilir ve değiştirebilir. Rolünüz yeni verildiyse çıkış yapıp yeniden girin."
         : "Ayarlar okunamadı. Bağlantınızı kontrol edip tekrar deneyin.";
   return (
     <section

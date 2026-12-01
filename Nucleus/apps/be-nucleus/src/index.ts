@@ -3,6 +3,7 @@ import { withDemoSignIn } from './auth/demoSignIn'
 import { applyBootFixes } from './boot'
 import { closePool } from './db'
 import { enforceRequestRules } from './guards/requestGuard'
+import { startKeyUserSync, stopKeyUserSync } from './keyUserWorker'
 import { startMailWorker, stopMailWorker } from './mail/worker'
 import { startNoticeWorker, stopNoticeWorker } from './notices/worker'
 import { BiltimRoutes } from './routes/biltim'
@@ -63,11 +64,14 @@ async function main() {
       (await enforceSsoGate(request)) ?? enforceRequestRules({ request, body, query }),
     // Our own pg pool is separate from the framework's; without this it leaked
     // on every restart. `onStop` runs after nucleus's own teardown steps.
-    onStop: [stopMailWorker, stopNoticeWorker, closePool],
+    onStop: [stopMailWorker, stopNoticeWorker, stopKeyUserSync, closePool],
   })
 
   // After the server is up, so the framework's schema push has run first.
   await applyBootFixes()
+
+  // Merkez Ekip holders keep the derived godmin role in step with their assignment (keyUsers.ts).
+  startKeyUserSync()
 
   // Plan mails (R70, R63): sent by this worker alone, never by the request that created or completed a plan.
   startMailWorker()

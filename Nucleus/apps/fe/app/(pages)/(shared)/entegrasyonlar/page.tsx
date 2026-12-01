@@ -6,11 +6,11 @@ import { SsoSettingsPanel } from "./_components/SsoSettingsPanel";
 import { SsoHandoff } from "./_components/SsoHandoff";
 
 /*
- * Entegrasyonlar: the customer's own accounts the product uses, entered by the
- * godmin without anyone touching the server: the Microsoft Entra ID sign-in and
+ * Entegrasyonlar: the customer's own accounts the product uses, entered by
+ * Merkez Ekip and the system account without anyone touching the server: the Microsoft Entra ID sign-in and
  * the mail account the plan and audit mails go out from.
  *
- * Only the godmin opens it: the route gate (`_utils/routeAccess`,
+ * Only Merkez Ekip and the system account open it: the route gate (`_utils/routeAccess`,
  * "integrations") and the menu agree, and the server's `/secrets` routes refuse
  * everyone else on their own. Credentials are stored encrypted on the server
  * and never come back to the browser.

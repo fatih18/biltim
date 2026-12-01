@@ -31,7 +31,7 @@ describe('the godmin role for every is_god account (R27)', () => {
 
   it('only reaches flagged accounts, only the godmin role, and never one that has a row already', () => {
     const sql = GODMIN_ROLE_GRANT_SQL.replace(/\s+/g, ' ')
-    expect(sql).toContain("r.name = 'godmin'")
+    expect(sql).toContain("lower(trim(r.name)) = 'godmin'")
     expect(sql).toContain('u.is_god = true')
     expect(sql).toContain('not exists (select 1 from main.user_roles ur where ur.user_id = u.id and ur.role_id = r.id)')
     expect(sql).toContain('insert into main.user_roles (user_id, role_id)')

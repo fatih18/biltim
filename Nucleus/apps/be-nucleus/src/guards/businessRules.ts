@@ -67,9 +67,6 @@ const ANSWER_COLLECTION = /^\/fiveSAuditAnswers\/?$/
 const ANSWER_ITEM = /^\/fiveSAuditAnswers\/([^/?]+)\/?$/
 /** `DELETE /<entity>/bulk`, an array of ids; see the DELETE branch below. */
 const MASTER_BULK = /^\/(fiveSLocations|fiveSAuditTeams)\/bulk\/?$/
-/** nucleus's generic routes for the `users` system table (bulk is on for it). */
-const USER_ITEM = /^\/users\/([^/?]+)\/?$/
-const USER_BULK = /^\/users\/bulk\/?$/
 
 /**
  * A plan the auditor has sent and Merkez Ekip has not yet approved.
@@ -633,24 +630,6 @@ async function guardTeamAndLocationEdit(
 }
 
 /**
- * The godmin accounts among these user ids: `users.is_god`, or an active
- * grant of the godmin role.
- */
-async function godminTargets(read: Read, ids: string[]): Promise<string[]> {
-  if (ids.length === 0) return []
-  const rows = await read(
-    `select u.id::text as id from main.users u
-      where u.id::text = any($1::text[])
-        and (u.is_god is true
-             or exists (select 1 from main.user_roles ur join main.roles r on r.id = ur.role_id
-                         where ur.user_id = u.id and ur.is_active is not false
-                           and lower(trim(r.name)) = 'godmin'))`,
-    [ids]
-  )
-  return rows.map((r) => idOf(r.id)).filter(Boolean)
-}
-
-/**
  * Whether this person leads, or is an active member of, the team a plan is
  * assigned to. The plan's stored team: nobody below Merkez Ekip may write
  * `assigned_team_id`.
@@ -824,27 +803,7 @@ export async function enforceBusinessRules(ctx: RuleContext): Promise<Response |
     return may ? undefined : refuse(REJECTED_AUDIT_MESSAGE, 403)
   }
 
-  /*
-   * The godmin's account is not anyone else's to change.
-   *
-   * The users screen's own routes refuse it, but Super Admin also holds
-   * put/patch/delete on nucleus's generic `users` routes, and nucleus does not
-   * protect a godmin row there: PATCH /users/<godmin> {"isActive":false}
-   * switched the install's own account off and ended its sessions.
-   */
   const requestPath = new URL(request.url).pathname
-  if (['PUT', 'PATCH', 'DELETE'].includes(request.method)) {
-    const userBulk = USER_BULK.test(requestPath)
-    const userItem = userBulk ? null : USER_ITEM.exec(requestPath)
-    if (userBulk || userItem) {
-      const ids = userBulk ? await readIdArray(request) : [pathId(userItem?.[1])]
-      if ((await godminTargets(read, ids.filter(Boolean))).length > 0) {
-        const refusal = await requireCaller((c) => c.isGod, 'Godmin hesabı değiştirilemez.', 403)
-        if (refusal) return refusal
-      }
-      return undefined
-    }
-  }
 
   if (request.method === 'DELETE') {
     const deletePath = requestPath

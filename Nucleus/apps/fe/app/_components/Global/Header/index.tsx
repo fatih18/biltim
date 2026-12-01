@@ -32,7 +32,7 @@ export function Header() {
           href: '/logs',
         },
         { id: 'users', label: 'Kullanıcılar', icon: <Users size={16} />, href: '/users' },
-        // The godmin only (ClientSide filters it with canSeeIntegrationsMenu).
+        // Merkez Ekip and the system account (ClientSide filters it with canSeeIntegrationsMenu).
         { id: 'entegrasyonlar', label: 'Entegrasyonlar', icon: <KeyRound size={16} />, href: '/entegrasyonlar' },
         {
           id: 'ana-veri-yonetimi',

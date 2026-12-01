@@ -170,10 +170,14 @@ export function UsersManageRolesModal({ isOpen, userId, onClose }: UsersManageRo
         done()
         const d = (data ?? {}) as { assigned?: unknown }
         const assigned = typeof d.assigned === 'boolean' ? d.assigned : !currentlyAssigned
+        const answered = data !== null && typeof data === 'object' ? Reflect.get(data, 'signedOut') : undefined
+        const signedOut = answered === true || (typeof answered === 'number' && answered > 0)
         setRoles((prev) => prev.map((r) => (r.id === roleId ? { ...r, assigned, claims: assigned ? r.claims : [] } : r)))
         toast.success(
           assigned
-            ? `"${roleLabel(role)}" rolü verildi; yeni ekranlar kullanıcının sayfayı yenilemesiyle görünür.`
+            ? signedOut
+              ? `"${roleLabel(role)}" rolü verildi; kullanıcının açık oturumları kapatıldı. Yeniden giriş yaptığında tüm yetkileri açılır.`
+              : `"${roleLabel(role)}" rolü verildi; yeni ekranlar kullanıcının sayfayı yenilemesiyle görünür.`
             : `"${roleLabel(role)}" rolü kaldırıldı; kullanıcının açık oturumları kapatıldı.`
         )
       },

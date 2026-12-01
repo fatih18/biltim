@@ -1,4 +1,4 @@
-import { normalizeRoleName } from '../routeAccess'
+import { isContentManagerCoreTeam, normalizeRoleName } from '../routeAccess'
 
 /**
  * Where a bell notification leads. The backend writes the plan or finding id
@@ -37,7 +37,7 @@ export function targetAccessFor(roleNames: readonly string[], isGod: boolean): T
   const names = roleNames.map(normalizeRoleName)
   const isAuditorOnly =
     names.some((n) => n === 'auditor' || n === 'denetçi') &&
-    !names.some((n) => n === 'super admin' || n === 'godmin' || n === 'manager' || n === 'field manager' || n.includes('core team'))
+    !names.some((n) => n === 'super admin' || n === 'godmin' || n === 'manager' || n === 'field manager' || isContentManagerCoreTeam([n]))
   return { opensAuditDirectly: isAuditorOnly && !isGod, canSeeFindings: isGod || !isAuditorOnly }
 }
 

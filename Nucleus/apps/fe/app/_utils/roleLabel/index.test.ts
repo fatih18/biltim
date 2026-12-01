@@ -27,17 +27,22 @@ describe('roleDescription', () => {
       'Kendi ekibinin denetimlerini yapar, bulgu ekler; bulgu değiştiremez.'
     )
     expect(roleDescription({ name: 'Manager' })).toBe('Denetim planlar ve her şeyi görür; onaylayamaz.')
-    expect(roleDescription({ name: 'godmin' })).toBe('Sistem hesabı: her şey.')
-    expect(roleDescription({ name: 'Super Admin' })).toBe('Yönetici.')
+    expect(roleDescription({ name: 'godmin' })).toBe(
+      'Sistem hesabı: silinemez ve kilitlenemez. Yetkileri Merkez Ekip ile aynıdır; elle verilmez.'
+    )
+    expect(roleDescription({ name: 'Super Admin' })).toBe(
+      'Yönetici: onaylar, düzeltir ve alt rollerdeki kullanıcıları yönetir; Merkez Ekip hesaplarına dokunamaz.'
+    )
     expect(roleDescription({ name: 'Field Manager' })).toBe(
       'Kendi lokasyonunun bulgularını görür ve sonrası fotoğrafıyla kapatır.'
     )
   })
-  test('Merkez Ekip bugünkü gerçeği söyler, tüm yetki vaat etmez', () => {
+  test('Merkez Ekip anahtar kullanıcıdır ve tüm yetkilere sahiptir', () => {
     const text = roleDescription({ name: 'Content Manager Core Team' })
-    expect(text).toBe('Denetimleri planlar, onaylar ve düzeltir; kullanıcıları ve ana verileri yönetir.')
-    expect(text).not.toContain('tüm yetkiler')
-    expect(text).not.toContain('Anahtar kullanıcı')
+    expect(text).toBe(
+      'Anahtar kullanıcı: tüm yetkilere sahiptir. Kullanıcıları ve rolleri, entegrasyonları, sistem ekranlarını ve ana verileri yönetir; denetimleri planlar, onaylar ve düzeltir.'
+    )
+    expect(text).toContain('Anahtar kullanıcı')
   })
   test('bilinmeyen rolde veritabanı açıklaması görünür', () => {
     expect(roleDescription({ name: 'Basic' }, 'x')).toBe('x')

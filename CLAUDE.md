@@ -208,6 +208,20 @@ Chrome'undaki PSM sekmesinden görebilir; kurallar:
 | `Field Manager` | Saha Sorumlusu | sonrası fotoğrafıyla bulgu kapatır; yalnız KENDİ lokasyonunun bulgularını okur/yazar (sunucuda: `guards/findingScope.ts`, liste okumasına zorunlu lokasyon süzgeci eklenir; çift rollü Denetçi+Saha Sorumlusu yalnız lokasyon ya da `client_finding_id` süzgeçli liste okuyabilir) |
 | `Auditor` | Denetçi | denetim yapar, bulgu ekler; bulgu değiştiremez |
 
+**Merkez Ekip = anahtar kullanıcı (01.12.2026, 30.11 notları satır 34):** Merkez Ekip rolü
+uygulamada godmin'e eşittir. Uygulamanın kontrolleri (`callerById` → `isGod`, ön yüz `isGodminUser`)
+onu godmin sayar; nucleus tarafında her aktif Merkez Ekip kullanıcısına `godmin` ROLÜ türetilmiş
+olarak verilir (`src/keyUsers.ts`: boot'ta ve her rol değişiminde aynı işlemde, ayrıca
+`keyUserWorker.ts` dakikada bir; türetilmiş satır `created_by = DERIVED_MARK`), rol alınınca
+geri alınır ve kişinin oturumu kapanır. Boot, elle godmin verilmiş hesabı Merkez Ekip'e çevirir.
+Sistem hesabı yalnız `users.is_god` bayrağıdır (`isSystem`): silinemez, kilitlenemez, rolü
+değişmez; kimse kendine dokunamaz, en az bir anahtar hesap kalır; sistem rol adları ayrılmıştır
+(`guards/accountSafety.ts`, `roleNameRule.ts`, `routes/accountRails.ts`,
+`routes/userRoleChange.ts`). nucleus'un `/auth/admin/*`, jenerik `/users`, `/userRoles` uçları ve
+sistem rolleri yalnız sistem hesabına açıktır (`onRequest` guard'ı; nucleus yükseltmesinde yeniden
+bak). Boot, Merkez Ekip'e bütün claim'leri ekler. Gerçek Postgres'te transaction + ROLLBACK ile
+denendi (verme, geri alma, elle verilmiş satır, is_god, ikinci geçiş, yeniden etkinleştirme).
+
 Türkçe adlar `roles.alias`'ta tutulur. Kodda iki ana liste var:
 `CENTRAL_ROLES` (Merkez Ekip, Super Admin, Müdür; planlama yetkisi) ve
 `ADMIN_ROLES` (Müdür hariç; onay, düzeltme, kullanıcı yönetimi). Bu listeler

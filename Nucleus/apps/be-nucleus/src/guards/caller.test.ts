@@ -3,11 +3,14 @@ import { createHmac } from 'node:crypto'
 import {
   type Caller,
   type QueryParam,
+  callerById,
   carriesCredentials,
   cookieValue,
   isAdmin,
   isAuditorOnly,
   isCentral,
+  isKeyUser,
+  isSystemAccount,
   resolveCaller,
   sessionUserFromDb,
   verifiedSubject,
@@ -115,7 +118,8 @@ describe('resolveCaller', () => {
     const req = withHeaders({ cookie: `nucleus_session_token=s-ce; nucleus_access_token=${expired}` })
     expect(await resolveCaller(req, read, base)).toEqual({
       userId: 'u-ce',
-      isGod: false,
+      isGod: true,
+      isSystem: false,
       roles: ['content manager core team'],
     })
   })
@@ -253,5 +257,64 @@ describe('who plans, who finishes', () => {
     ]) {
       expect(isAuditorOnly(caller)).toBe(false)
     }
+  })
+})
+
+describe('callerById: who holds the godmin\'s power', () => {
+  const read = userReader({
+    key: { roles: ['Content Manager Core Team'] },
+    flag: { god: true, roles: [] },
+    role: { roles: ['godmin'] },
+    admin: { roles: ['Super Admin'] },
+    manager: { roles: ['Manager'] },
+    auditor: { roles: ['Auditor'] },
+  })
+
+  it('counts Merkez Ekip as a god but not as the system account', async () => {
+    const caller = await callerById('key', read)
+    expect(caller?.isGod).toBe(true)
+    expect(caller?.isSystem).toBe(false)
+    expect(isKeyUser(caller)).toBe(true)
+    expect(isSystemAccount(caller)).toBe(false)
+  })
+
+  it('counts the is_god flag as both', async () => {
+    const caller = await callerById('flag', read)
+    expect(caller?.isGod).toBe(true)
+    expect(caller?.isSystem).toBe(true)
+    expect(isSystemAccount(caller)).toBe(true)
+  })
+
+  it('counts the godmin role without the flag as a god, not as the system account', async () => {
+    const caller = await callerById('role', read)
+    expect(caller?.isGod).toBe(true)
+    expect(caller?.isSystem).toBe(false)
+  })
+
+  it('counts Super Admin, Müdür and Denetçi as neither', async () => {
+    for (const id of ['admin', 'manager', 'auditor']) {
+      const caller = await callerById(id, read)
+      expect(caller?.isGod).toBe(false)
+      expect(caller?.isSystem).toBe(false)
+      expect(isKeyUser(caller)).toBe(false)
+    }
+  })
+
+  it('does not count an inactive Merkez Ekip grant: the roles query filters switched-off rows', async () => {
+    const texts: string[] = []
+    const filtering = async (text: string, params: QueryParam[]) => {
+      texts.push(text)
+      if (text.includes('from main.users')) return [{ is_god: false }]
+      // What the database returns once `is_active is not false` has removed the inactive grant.
+      return text.includes('is_active is not false') ? [] : [{ name: 'Content Manager Core Team' }]
+    }
+    const caller = await callerById('key', filtering)
+    expect(texts.some((t) => t.includes('ur.is_active is not false'))).toBe(true)
+    expect(caller?.isGod).toBe(false)
+  })
+
+  it('answers false for nobody', () => {
+    expect(isKeyUser(null)).toBe(false)
+    expect(isSystemAccount(null)).toBe(false)
   })
 })

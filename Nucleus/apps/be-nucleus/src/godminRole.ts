@@ -24,7 +24,7 @@ type Run = (text: string, params?: QueryParam[]) => Promise<Row[]>
 export const GODMIN_ROLE_GRANT_SQL = `insert into main.user_roles (user_id, role_id)
   select u.id, r.id
     from main.users u
-    join main.roles r on r.name = 'godmin'
+    join main.roles r on lower(trim(r.name)) = 'godmin'
    where u.is_god = true
      and not exists (select 1 from main.user_roles ur where ur.user_id = u.id and ur.role_id = r.id)
   returning user_id`

@@ -2,6 +2,7 @@ import { applyFindingBootFixes } from './bootFindingFixes'
 import { query } from './db'
 import { FINDING_READ_GRANTS } from './findingReadGrants'
 import { godminGrantLog, grantGodminRole } from './godminRole'
+import { keyUserSyncLog, syncKeyUsers } from './keyUsers'
 import { applyPlanStamps } from './planStamps'
 
 /**
@@ -64,6 +65,11 @@ import { applyPlanStamps } from './planStamps'
  * which covers `previous_finding_no` (R61: the number a renumbered finding had
  * before; findingReadGrants.ts). It is a read only; the old number has no write claim.
  *
+ * Merkez Ekip is the key-user role and holds every claim the godmin holds. The
+ * derived `godmin` role (keyUsers.ts) is how it gets there for nucleus's table
+ * routes; as a fallback for the day that role is missing, Merkez Ekip is also
+ * given EVERY claim that exists, on every boot.
+ *
  * Only claims that exist are granted, and only once.
  */
 export const GRANTS: Array<[role: string, action: string]> = [
@@ -97,7 +103,7 @@ export async function applyBootFixes(): Promise<void> {
       `insert into main.role_claims (role_id, claim_id)
        select r.id, c.id
          from unnest($1::text[], $2::text[]) as w(role_name, action)
-         join main.roles r on r.name = w.role_name
+         join main.roles r on lower(trim(r.name)) = lower(trim(w.role_name))
          join main.claims c on c.action = w.action
         where not exists (select 1 from main.role_claims rc where rc.role_id = r.id and rc.claim_id = c.id)
        returning id`,
@@ -114,6 +120,29 @@ export async function applyBootFixes(): Promise<void> {
     if (given.length > 0) console.log(godminGrantLog(given))
   } catch (error) {
     console.error('[boot] godmin rolü verilemedi', error)
+  }
+
+  try {
+    // Merkez Ekip is the key-user role: every holder also gets the derived godmin role (keyUsers.ts).
+    const line = keyUserSyncLog(await syncKeyUsers(undefined, { adopt: true }))
+    if (line) console.log(line)
+  } catch (error) {
+    console.error('[boot] anahtar kullanici esitlemesi yapilamadi', error)
+  }
+
+  try {
+    const added = await query(
+      `insert into main.role_claims (role_id, claim_id)
+       select r.id, c.id
+         from main.roles r
+         cross join main.claims c
+        where lower(trim(r.name)) = 'content manager core team'
+          and not exists (select 1 from main.role_claims rc where rc.role_id = r.id and rc.claim_id = c.id)
+       returning id`
+    )
+    if (added.length > 0) console.log(`[boot] ${added.length} yetki Merkez Ekip'e eklendi`)
+  } catch (error) {
+    console.error('[boot] Merkez Ekip yetkileri eklenemedi', error)
   }
 
   try {

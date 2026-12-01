@@ -61,7 +61,8 @@ describe('everyone else keeps their own limits', () => {
   })
 
   it('reads role names with the spelling the database uses', () => {
-    expect(seesEveryPlan(['  content   manager core team '], false)).toBe(true)
+    expect(seesEveryPlan(['  Content Manager Core Team '], false)).toBe(true)
+    expect(seesEveryPlan(['content   manager core team'], false)).toBe(false)
     expect(seesEveryPlan([''], false)).toBe(false)
   })
 })

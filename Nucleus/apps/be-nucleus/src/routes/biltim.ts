@@ -5,7 +5,20 @@ import { query } from '../db'
 import { type Caller, callerById, isAdmin } from '../guards/caller'
 import { latchMailRuntime } from '../mail/runtime'
 import { mailStatusRoute } from '../mail/status'
+import {
+  GODMIN_ROLE_MESSAGE,
+  isGodminRole,
+  isKeyAccount,
+  isKeyUserRole,
+  KEY_ACCOUNT_MESSAGE,
+  mayAssignRole,
+  mayTarget,
+  SYSTEM_ACCOUNT_MESSAGE,
+  syncKeyUsersSafely,
+  writeKeyGuarded,
+} from './accountRails'
 import { rejectPlanRoute } from './planReview'
+import { changeUserRole } from './userRoleChange'
 
 /**
  * Biltim's own endpoints that are not reports.
@@ -93,72 +106,29 @@ const myScope = defineRoute({
 /* ───────────────────────── users ───────────────────────── */
 
 /*
- * Account administration for Merkez Ekip (#20/#21).
+ * Account administration for the key users (#20/#21).
  *
- * nucleus 0.10.115 serves create / hard-delete / lock / unlock / set-password,
- * and puts every one of them behind the godmin — create-user also refuses to
- * hand out a role the caller does not hold. So Merkez Ekip, whose job this is,
- * could open the users screen and do nothing on it, and every new auditor had
- * to wait for the godmin account.
+ * nucleus serves create / hard-delete / lock / unlock / set-password and puts
+ * every one of them behind the godmin role. These do what those do, with the
+ * same effects, for Merkez Ekip (the key user role, with every permission the
+ * godmin has), Super Admin and the system account.
  *
- * These do what those do, with the same effects, for Merkez Ekip, Super Admin
- * and the godmin. What they will not do: touch a godmin account, or hand out
- * the godmin role — and, below the godmin, nobody acts above their own rank
- * (see `roleRank`).
+ * Rank (accountRails.ts): Merkez Ekip and the system account are the top; a
+ * Super Admin manages Super Admins and the plant roles, never a key user. The
+ * system account (`users.is_god`) is changed by nobody else, with one
+ * exception: a key user may clear its lock-out. The nucleus role 'godmin' is
+ * derived from Merkez Ekip by syncKeyUsers() and is never given or taken by
+ * hand. The last usable key account cannot be deleted, locked or stripped of
+ * Merkez Ekip.
  */
 
-/* ───────────────────────── rank ───────────────────────── */
-
-/**
- * Who outranks whom on the users screen: godmin > Super Admin > Merkez Ekip
- * (Content Manager Core Team) > everyone else.
- *
- * Without it, "is an admin" was the whole check, so a Merkez Ekip account
- * could set a Super Admin's password, lock or delete them, and create a new
- * account WITH the Super Admin role — every step a way up. A role this list
- * does not name ranks with the plant roles (Manager, Field Manager, Auditor):
- * below Merkez Ekip.
- */
-const RANK: Record<string, number> = {
-  godmin: 3,
-  'super admin': 2,
-  'content manager core team': 1,
-}
-const GODMIN_RANK = RANK.godmin as number
-
-type Ranked = { isGod: boolean; roles: string[] }
-
-export function roleRank(name: unknown): number {
-  return RANK[String(name ?? '').trim().toLowerCase()] ?? 0
-}
-
-/** The highest rank among someone's roles; the godmin flag alone is enough. */
-export function highestRank(who: Ranked): number {
-  if (who.isGod) return GODMIN_RANK
-  return who.roles.reduce((max, r) => Math.max(max, roleRank(r)), 0)
-}
-
-/**
- * May this caller hand out this role? The godmin may hand out anything. Anyone
- * else: never the godmin role; otherwise a role they hold themselves, or one
- * ranked below their highest — so Super Admin only comes from a Super Admin.
- */
-export function mayAssignRole(caller: Ranked, roleName: unknown): boolean {
-  if (caller.isGod) return true
-  const name = String(roleName ?? '').trim().toLowerCase()
-  if (name === 'godmin') return false
-  if (caller.roles.some((r) => r.trim().toLowerCase() === name)) return true
-  return roleRank(name) < highestRank(caller)
-}
-
-/**
- * May this caller change this account? Only when the account's highest role
- * does not outrank the caller's — a peer yes, a superior no.
- */
-export function mayTarget(caller: Ranked, target: Ranked): boolean {
-  if (caller.isGod) return true
-  return highestRank(target) <= highestRank(caller)
-}
+export {
+  highestRank,
+  mayAssignRole,
+  mayTarget,
+  type Ranked,
+  roleRank,
+} from './accountRails'
 
 type Policy = {
   minLength?: number
@@ -220,23 +190,30 @@ type Target = {
   lastName: string
   /** Lower-cased role names, as `Caller.roles`. */
   roles: string[]
+  /** The system account (`users.is_god`). */
+  isSystem: boolean
+  /** The system account, or one holding Merkez Ekip / godmin. */
+  isKey: boolean
+  isActive: boolean
 }
 
 /**
- * The target account, refused when it does not exist, is the godmin's, or
- * outranks the caller. Also carries what the audit row records about it.
+ * The target account, refused when it does not exist, is the system account
+ * (unless `allowSystem`, for a key user clearing its lock-out) or outranks the
+ * caller. Also carries what the audit row records about it.
  */
 async function targetOf(
   ctx: Ctx,
   caller: Caller,
-  userId: string
+  userId: string,
+  options: { allowSystem?: boolean } = {}
 ): Promise<Target | { error: ReturnType<typeof fail> }> {
   const id = String(userId ?? '').trim()
   if (!id) return { error: fail(ctx, 400, 'Kullanıcı seçilmedi.') }
   // Role names read the way callerById reads the caller's, so both sides of
   // the rank comparison come from the same rows.
   const rows = await query(
-    `select u.id, u.email, u.is_god, u.is_locked, p.first_name, p.last_name,
+    `select u.id, u.email, u.is_god, u.is_locked, u.is_active, p.first_name, p.last_name,
             coalesce((select array_agg(lower(trim(r.name)))
                         from main.user_roles ur join main.roles r on r.id = ur.role_id
                        where ur.user_id = u.id and ur.is_active is not false), '{}'::text[]) as role_names
@@ -248,14 +225,18 @@ async function targetOf(
   const row = rows[0]
   if (!row) return { error: fail(ctx, 404, 'Kullanıcı bulunamadı.') }
   const roles = (Array.isArray(row.role_names) ? row.role_names : []).map((r) => String(r ?? '')).filter(Boolean)
-  const isGod = row.is_god === true || roles.includes('godmin')
-  if (isGod && !caller.isGod) {
-    return { error: fail(ctx, 403, 'Godmin hesabı bu ekrandan değiştirilemez.') }
-  }
-  if (!mayTarget(caller, { isGod, roles })) {
-    return { error: fail(ctx, 403, 'Sizden üst yetkideki bir hesap (ör. Super Admin) bu ekrandan değiştirilemez.') }
+  const isSystem = row.is_god === true
+  const isKey = isKeyAccount(isSystem, roles)
+  if (isSystem && !caller.isSystem) {
+    if (!options.allowSystem) return { error: fail(ctx, 403, SYSTEM_ACCOUNT_MESSAGE) }
+    if (!caller.isGod) return { error: fail(ctx, 403, KEY_ACCOUNT_MESSAGE) }
+  } else if (!mayTarget(caller, { isGod: isKey, isSystem, roles })) {
+    return { error: fail(ctx, 403, KEY_ACCOUNT_MESSAGE) }
   }
   return {
+    isSystem,
+    isKey,
+    isActive: row.is_active !== false,
     id: String(row.id),
     email: String(row.email ?? ''),
     isLocked: row.is_locked === true,
@@ -327,7 +308,7 @@ async function adminOnly(ctx: Ctx): Promise<Caller | ReturnType<typeof fail>> {
   const caller = await callerOf(ctx)
   if (!caller) return fail(ctx, 401, 'Oturum bulunamadı.')
   if (!isAdmin(caller)) {
-    return fail(ctx, 403, 'Kullanıcı yönetimi yalnız Merkez Ekip, Super Admin ve godmin içindir.')
+    return fail(ctx, 403, 'Kullanıcı yönetimi yalnız Merkez Ekip, Super Admin ve sistem hesabı içindir.')
   }
   return caller
 }
@@ -348,8 +329,9 @@ const signOut = (userId: string) =>
  * could be picked when creating a user) and the account buttons stayed on
  * Super Admin rows that the server would then refuse.
  *
- *   roles       the roles this caller may hand out (mayAssignRole)
- *   protected   accounts this caller may not change (mayTarget)
+ *   roles       the roles this caller may hand out (mayAssignRole); never godmin, it is derived
+ *   protected   accounts this caller may not change (mayTarget): the system account for
+ *               everyone else, key users for a Super Admin
  */
 const userRanks = defineRoute({
   method: 'GET',
@@ -386,13 +368,11 @@ const userRanks = defineRoute({
             is_system: r.is_system === true,
           })),
         protected: holders
-          .filter(
-            (h) =>
-              !mayTarget(caller, {
-                isGod: h.is_god === true,
-                roles: Array.isArray(h.role_names) ? (h.role_names as string[]) : [],
-              })
-          )
+          .filter((h) => {
+            const held = Array.isArray(h.role_names) ? h.role_names.map((r) => String(r ?? '')) : []
+            const isSystem = h.is_god === true
+            return !mayTarget(caller, { isGod: isKeyAccount(isSystem, held), isSystem, roles: held })
+          })
           .map((h) => String(h.id)),
       },
     }
@@ -427,13 +407,13 @@ const createUser = defineRoute({
     if (existing.length > 0) return fail(ctx, 409, 'Aynı mail adresiyle iki kere kayıt yapılamaz.')
 
     const roleIds = [...new Set((ctx.body.roleIds ?? []).map(String).filter(Boolean))]
+    let givesKeyRole = false
     if (roleIds.length > 0) {
       const roles = await query('select id, name from main.roles where id::text = any($1::text[])', [roleIds])
       if (roles.length !== roleIds.length) return fail(ctx, 400, 'Seçilen rollerden biri bulunamadı.')
-      if (roles.some((r) => String(r.name ?? '').trim().toLowerCase() === 'godmin') && !caller.isGod) {
-        return fail(ctx, 403, 'Godmin rolü bu ekrandan verilemez.')
-      }
-      // A new account cannot start above the person creating it (see roleRank).
+      if (roles.some((r) => isGodminRole(r.name))) return fail(ctx, 403, GODMIN_ROLE_MESSAGE)
+      givesKeyRole = roles.some((r) => isKeyUserRole(r.name))
+      // A new account cannot start above the person creating it (see mayAssignRole).
       const above = roles.filter((r) => !mayAssignRole(caller, r.name)).map((r) => String(r.name ?? ''))
       if (above.length > 0) {
         return fail(ctx, 403, `Bu rolü verme yetkiniz yok: ${above.join(', ')}.`)
@@ -457,6 +437,8 @@ const createUser = defineRoute({
       [email, password, caller.userId, firstName, lastName, roleIds]
     )
     const id = String(created[0]?.id ?? '')
+    // A new key user gets the derived godmin role now, not at the next worker pass.
+    if (givesKeyRole) await syncKeyUsersSafely()
     await auditAdmin(ctx, caller, 'ADMIN_CREATE_USER', {
       targetId: id,
       summary: `Admin ${caller.userId} created user ${email}`,
@@ -487,14 +469,18 @@ const deleteUser = defineRoute({
      * lock the account instead, which is what the screen offers.
      */
     try {
-      await query(
-        `with f as (update main.files set uploaded_by = null where uploaded_by = $1::uuid),
-              r as (delete from main.user_roles where user_id = $1::uuid),
-              s as (delete from main.user_sessions where user_id = $1::uuid),
-              p as (delete from main.profiles where user_id = $1::uuid)
-         delete from main.users where id = $1::uuid`,
-        [target.id]
+      // A key account is deleted only while another usable one remains (see accountRails).
+      const refusal = await writeKeyGuarded(target, (sql) =>
+        sql(
+          `with f as (update main.files set uploaded_by = null where uploaded_by = $1::uuid),
+                r as (delete from main.user_roles where user_id = $1::uuid),
+                s as (delete from main.user_sessions where user_id = $1::uuid),
+                p as (delete from main.profiles where user_id = $1::uuid)
+           delete from main.users where id = $1::uuid`,
+          [target.id]
+        ).then(() => undefined)
       )
+      if (refusal) return fail(ctx, 409, refusal)
     } catch (error) {
       const code = (error as { code?: string }).code
       if (code === '23503') {
@@ -533,10 +519,13 @@ const lockUser = defineRoute({
     if ('error' in target) return target.error
     // The account the id resolved to, not the raw body string (see isSameUser).
     if (isSameUser(target.id, caller.userId)) return fail(ctx, 400, 'Kendi hesabınızı kilitleyemezsiniz.')
-    await query(
-      'update main.users set is_locked = true, locked_until = null, updated_at = now() where id = $1::uuid',
-      [target.id]
+    // A key account is locked only while another usable one remains (see accountRails).
+    const refusal = await writeKeyGuarded(target, (sql) =>
+      sql('update main.users set is_locked = true, locked_until = null, updated_at = now() where id = $1::uuid', [
+        target.id,
+      ]).then(() => undefined)
     )
+    if (refusal) return fail(ctx, 409, refusal)
     const signedOut = await signOut(target.id)
     await auditAdmin(ctx, caller, 'ADMIN_LOCK_USER', {
       targetId: target.id,
@@ -556,7 +545,8 @@ const unlockUser = defineRoute({
   handler: async (ctx) => {
     const caller = await adminOnly(ctx)
     if (!isCaller(caller)) return caller
-    const target = await targetOf(ctx, caller, ctx.body.userId)
+    // The one change a key user may make to the system account: clear its lock-out.
+    const target = await targetOf(ctx, caller, ctx.body.userId, { allowSystem: true })
     if ('error' in target) return target.error
     // All three together, as nucleus's unlock does: the login route reads the
     // failed-attempt counter before it checks the password.
@@ -613,7 +603,8 @@ const setPassword = defineRoute({
  * an existing user's roles could not be changed at all.
  *
  * Reading is open to every admin for every account, so a Super Admin's roles
- * can be seen. Changing follows the same rank rules as everything else here:
+ * can be seen; the derived godmin role is listed only on the system account
+ * (never assignable). Changing follows the same rank rules as everything else here:
  * not your own account, not an account above you, and only a role you could
  * hand out — taking one away needs the same right as giving it.
  */
@@ -653,14 +644,16 @@ const userRoles = defineRoute({
     if (!user) return fail(ctx, 404, 'Kullanıcı bulunamadı.')
 
     const held = roles.filter((r) => r.assigned === true).map((r) => String(r.name ?? '').trim().toLowerCase())
-    const isGod = user.is_god === true || held.includes('godmin')
-    const editable = !isSameUser(user.id, caller.userId) && mayTarget(caller, { isGod, roles: held })
+    const isSystem = user.is_god === true
+    const isGod = isKeyAccount(isSystem, held)
+    const editable = !isSameUser(user.id, caller.userId) && mayTarget(caller, { isGod, isSystem, roles: held })
 
     return {
       success: true,
       data: {
         editable,
-        roles: roles.map((r) => ({
+        // The godmin role is derived: only the system account's own list shows it.
+        roles: roles.filter((r) => isSystem || !isGodminRole(r.name)).map((r) => ({
           id: String(r.id),
           name: String(r.name ?? ''),
           // The Turkish name the screens show (Notlar 30.11, Sayfa 13); the name stays the identifier.
@@ -702,9 +695,7 @@ const setUserRole = defineRoute({
     const role = roleRows[0]
     if (!role) return fail(ctx, 400, 'Rol bulunamadı.')
     const roleName = String(role.name ?? '')
-    if (roleName.trim().toLowerCase() === 'godmin' && !caller.isGod) {
-      return fail(ctx, 403, 'Godmin rolü bu ekrandan verilemez veya alınamaz.')
-    }
+    if (isGodminRole(roleName)) return fail(ctx, 403, GODMIN_ROLE_MESSAGE)
     if (!mayAssignRole(caller, roleName)) {
       return fail(ctx, 403, `Bu rolü verme veya alma yetkiniz yok: ${roleName}.`)
     }
@@ -714,29 +705,36 @@ const setUserRole = defineRoute({
       return { success: true, data: { assigned: had, changed: false, signedOut: false } }
     }
 
-    if (ctx.body.assigned) {
-      // An inactive row for the same role would sit beside the new one; it goes.
-      await query(
-        `with d as (delete from main.user_roles where user_id = $1::uuid and role_id = $2::uuid)
-         insert into main.user_roles (user_id, role_id, created_by) values ($1::uuid, $2::uuid, $3::uuid)`,
-        [target.id, role.id, caller.userId]
-      )
-    } else {
-      await query('delete from main.user_roles where user_id = $1::uuid and role_id = $2::uuid', [
-        target.id,
-        role.id,
-      ])
+    // The role row and the derived godmin grant commit together; a failure rolls both back.
+    let change: Awaited<ReturnType<typeof changeUserRole>>
+    try {
+      change = await changeUserRole({
+        userId: target.id,
+        roleId: String(role.id),
+        roleName,
+        assigned: ctx.body.assigned,
+        actorId: caller.userId,
+        targetIsKey: target.isKey,
+      })
+    } catch (error) {
+      console.error('[biltim/users] rol değişikliği geri alındı', error)
+      return fail(ctx, 500, 'Rol değişikliği kaydedilemedi; hiçbir şey değiştirilmedi. Lütfen yeniden deneyin.')
     }
+    if (change.refusal) return fail(ctx, 409, change.refusal)
+    const sync = change.sync
 
     /*
      * The server stops honouring a removed role at once: nucleus's table
      * routes read roles from user_roles on every request, and so does the
      * guard. The person's open screens do not — they keep the menus they
      * built at sign-in. Taking a role away therefore ends their sessions, so
-     * what they see matches what they may do. Nobody is signed out for
-     * gaining a role; the new screens appear on their next page load.
+     * what they see matches what they may do. Gaining an ordinary role signs
+     * nobody out (the new screens appear on the next page load); gaining
+     * Merkez Ekip does, because syncKeyUsers() grants the derived godmin role
+     * and ends that account's sessions, and `sync.granted` says so.
      */
-    const signedOut = ctx.body.assigned ? false : await signOut(target.id)
+    const grantedNow = !!sync?.granted.some((id) => isSameUser(id, target.id))
+    const signedOut = ctx.body.assigned ? grantedNow : await signOut(target.id)
     await auditAdmin(ctx, caller, ctx.body.assigned ? 'ADMIN_ASSIGN_ROLE' : 'ADMIN_REVOKE_ROLE', {
       targetId: target.id,
       summary: `Admin ${caller.userId} ${ctx.body.assigned ? 'assigned' : 'revoked'} role ${roleName} ${ctx.body.assigned ? 'to' : 'from'} user ${target.email}`,

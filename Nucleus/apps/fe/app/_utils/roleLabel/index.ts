@@ -15,10 +15,11 @@ const ROLE_LABELS: Record<string, string> = {
 }
 
 const ROLE_DESCRIPTIONS: Record<string, string> = {
-  godmin: 'Sistem hesabı: her şey.',
-  'super admin': 'Yönetici.',
+  godmin: 'Sistem hesabı: silinemez ve kilitlenemez. Yetkileri Merkez Ekip ile aynıdır; elle verilmez.',
+  'super admin':
+    'Yönetici: onaylar, düzeltir ve alt rollerdeki kullanıcıları yönetir; Merkez Ekip hesaplarına dokunamaz.',
   'content manager core team':
-    'Denetimleri planlar, onaylar ve düzeltir; kullanıcıları ve ana verileri yönetir.',
+    'Anahtar kullanıcı: tüm yetkilere sahiptir. Kullanıcıları ve rolleri, entegrasyonları, sistem ekranlarını ve ana verileri yönetir; denetimleri planlar, onaylar ve düzeltir.',
   manager: 'Denetim planlar ve her şeyi görür; onaylayamaz.',
   'field manager': 'Kendi lokasyonunun bulgularını görür ve sonrası fotoğrafıyla kapatır.',
   auditor: 'Kendi ekibinin denetimlerini yapar, bulgu ekler; bulgu değiştiremez.',

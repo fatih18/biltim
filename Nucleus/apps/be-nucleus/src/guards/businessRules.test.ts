@@ -2276,48 +2276,6 @@ describe('one plan, one audit (#1)', () => {
   })
 })
 
-describe('the godmin’s account (security #2)', () => {
-  const GODMIN_ID = 'c0ffee00-1111-4222-8333-444455556666'
-  const read = async (text: string, params: QueryParam[]) => {
-    if (!text.includes('from main.users u')) return []
-    const ids = (params[0] as string[]) ?? []
-    return ids.includes(GODMIN_ID) ? [{ id: GODMIN_ID }] : []
-  }
-
-  it('refuses Super Admin’s write, deactivation or delete through the generic users routes', async () => {
-    for (const request of [
-      jsonReq('PATCH', `/users/${GODMIN_ID}`, { isActive: false }),
-      jsonReq('PUT', `/users/${GODMIN_ID.toUpperCase()}`, { email: 'x@y.z' }),
-      req('DELETE', `/users/${GODMIN_ID}`),
-      jsonReq('PUT', '/users/bulk', [{ id: GODMIN_ID, data: { isActive: false } }]),
-      jsonReq('DELETE', '/users/bulk', [GODMIN_ID]),
-    ]) {
-      const res = await enforceBusinessRules({ request, body: undefined, read, caller: SUPER_ADMIN })
-      expect(res?.status).toBe(403)
-      expect((await res?.json()).message).toBe('Godmin hesabı değiştirilemez.')
-    }
-  })
-
-  it('lets the godmin change their own account, and anyone change another account', async () => {
-    expect(
-      await enforceBusinessRules({
-        request: jsonReq('PATCH', `/users/${GODMIN_ID}`, { firstName: 'x' }),
-        body: undefined,
-        read,
-        caller: GOD,
-      })
-    ).toBeUndefined()
-    expect(
-      await enforceBusinessRules({
-        request: jsonReq('PATCH', `/users/${USER}`, { isActive: false }),
-        body: undefined,
-        read,
-        caller: SUPER_ADMIN,
-      })
-    ).toBeUndefined()
-  })
-})
-
 describe('nothing is read for a request nucleus will refuse first (security #7)', () => {
   const boom = async () => {
     throw new Error('must not query')

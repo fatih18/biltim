@@ -78,9 +78,21 @@ export const SESSION_REQUIRED = AUTH ? AUTH.mode !== 'consumer' : true
 
 const API_KEY = /^nk_(live|test)_[a-f0-9]{64}$/
 
+/** The key-user role (Merkez Ekip), lower-cased as `Caller.roles` carries it. It holds everything the godmin holds. */
+export const KEY_USER_ROLE = 'content manager core team'
+
 export type Caller = {
   userId: string
+  /**
+   * Holds the godmin's power: the system account (`users.is_god`), the `godmin`
+   * role, or the key-user role (Merkez Ekip).
+   */
   isGod: boolean
+  /**
+   * The protected SYSTEM account (`users.is_god` flag) and nobody else. Optional
+   * so test fixtures that build a Caller by hand keep compiling; absent = false.
+   */
+  isSystem?: boolean
   /** Lower-cased role names, e.g. 'content manager core team'. */
   roles: string[]
 }
@@ -274,16 +286,28 @@ export async function callerById(userId: string, read: Read = query): Promise<Ca
     [userId]
   )
   const names = roles.map((r) => String(r.name ?? '').trim().toLowerCase()).filter(Boolean)
+  const isSystem = users[0].is_god === true
   return {
     userId,
-    isGod: users[0].is_god === true || names.includes('godmin'),
+    isGod: isSystem || names.includes('godmin') || names.includes(KEY_USER_ROLE),
+    isSystem,
     roles: names,
   }
 }
 
+/** The protected system account (the `is_god` flag): nobody else may be treated like it. */
+export function isSystemAccount(caller: Caller | null): boolean {
+  return caller?.isSystem === true
+}
+
+/** A key user: the system account, a godmin, or Merkez Ekip. Same as `isGod`, named for what the rules mean. */
+export function isKeyUser(caller: Caller | null): boolean {
+  return !!caller && caller.isGod
+}
+
 /**
- * The people who plan audits and see all of them: Merkez Ekip, Super Admin and
- * Müdür (Manager), plus the godmin.
+ * The people who plan audits and see all of them: Merkez Ekip (the key user,
+ * equal to the godmin), Super Admin and Müdür (Manager), plus the godmin.
  *
  * Same list the screens use for "privileged" (`isPrivilegedUser`), plus the
  * godmin, whom the screens forgot. Planning is not finishing: approving an
@@ -297,7 +321,8 @@ export function isCentral(caller: Caller | null): boolean {
 }
 
 /**
- * Merkez Ekip, Super Admin and the godmin — not Müdür.
+ * Merkez Ekip (the key user: everything the godmin may do), Super Admin (an
+ * administrator below it) and the godmin — not Müdür.
  *
  * The customer's notes (rows 12, 17, 29): approving an audit, reopening a
  * completed one, moving the date of a finished one and correcting its scores

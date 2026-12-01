@@ -1,9 +1,11 @@
+import { enforceAccountSafety } from './accountSafety'
 import { type RuleContext, enforceBusinessRules } from './businessRules'
 import { type FindingQuery, enforceFindingScope } from './findingScope'
 
 /**
  * What the host hands nucleus as its `onRequest`: the findings' location limit
- * first, the 5S business rules after it.
+ * first, the account-safety rules (accountSafety.ts), the 5S business rules
+ * after them.
  *
  * The limit goes first so a field manager who reaches for another location's
  * finding is told that, and not what the rules would say about a finding they
@@ -22,5 +24,8 @@ export type RequestContext = RuleContext & { query: FindingQuery }
 export async function enforceRequestRules(ctx: RequestContext): Promise<Response | undefined> {
   const scope = await enforceFindingScope(ctx)
   if (scope.refusal) return scope.refusal
-  return enforceBusinessRules({ ...ctx, caller: ctx.caller !== undefined ? ctx.caller : scope.caller })
+  const caller = ctx.caller !== undefined ? ctx.caller : scope.caller
+  const safety = await enforceAccountSafety({ ...ctx, caller })
+  if (safety) return safety
+  return enforceBusinessRules({ ...ctx, caller })
 }

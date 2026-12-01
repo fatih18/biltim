@@ -84,3 +84,13 @@ describe("opening the same notification twice", () => {
     expect(withOpenNonce("/bulgular", 3)).toBe("/bulgular");
   });
 });
+
+describe('targetAccessFor and Merkez Ekip', () => {
+  test('an auditor who also holds the exact Merkez Ekip role is not auditor-only', () => {
+    expect(targetAccessFor(['Auditor', ' Content Manager Core Team '], false).opensAuditDirectly).toBe(false)
+  })
+
+  test('a look-alike role name does not lift the auditor-only limit', () => {
+    expect(targetAccessFor(['Auditor', 'Core Team Helper'], false).opensAuditDirectly).toBe(true)
+  })
+})

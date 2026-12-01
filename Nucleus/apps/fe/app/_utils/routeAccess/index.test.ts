@@ -4,6 +4,8 @@ import {
   CENTRAL_ROLES,
   canAccessRoute,
   hasPrivilege,
+  isContentManagerCoreTeam,
+  isKeyUser,
   normalizeRoleName,
   requirementFor,
 } from "./index";
@@ -15,9 +17,38 @@ const CONTENT_CORE = ["Content Manager Core Team"];
 const MANAGER = ["manager"];
 
 describe("normalizeRoleName", () => {
-  it("folds case and collapses whitespace, because role names arrive both ways", () => {
-    expect(normalizeRoleName("  Super   Admin ")).toBe("super admin");
+  it("trims and lower-cases like the server, and never collapses inner spaces", () => {
+    expect(normalizeRoleName("  Super Admin ")).toBe("super admin");
+    expect(normalizeRoleName("Super   Admin")).toBe("super   admin");
     expect(normalizeRoleName("")).toBe("");
+  });
+});
+
+describe("isContentManagerCoreTeam", () => {
+  it("is the exact normalised name, case and padding aside", () => {
+    expect(isContentManagerCoreTeam(["Content Manager Core Team"])).toBe(true);
+    expect(isContentManagerCoreTeam(["  CONTENT MANAGER CORE TEAM "])).toBe(true);
+  });
+
+  it("is never a substring match", () => {
+    for (const name of [
+      "content manager core team lead",
+      "senior content manager core team",
+      "content manager",
+      "core team",
+      "content  manager core team",
+      "content manager x core team",
+    ]) {
+      expect(isContentManagerCoreTeam([name])).toBe(false);
+    }
+    expect(isContentManagerCoreTeam([])).toBe(false);
+  });
+
+  it("does not open key-user screens or the findings register for a look-alike role", () => {
+    expect(isKeyUser(["content manager core team lead"])).toBe(false);
+    expect(canAccessRoute("/users", ["content manager core team lead"])).toBe(false);
+    expect(canAccessRoute("/bulgular", ["auditor", "core team content manager"])).toBe(false);
+    expect(canAccessRoute("/bulgular", ["auditor", "Content Manager Core Team"])).toBe(true);
   });
 });
 
@@ -26,12 +57,25 @@ describe("who may open the developer tooling", () => {
   it.each(["/generic-api", "/drizzle-tables", "/logs"])("%s is closed to a basic account", (p) => {
     expect(canAccessRoute(p, BASIC)).toBe(false);
     expect(canAccessRoute(p, AUDITOR)).toBe(false);
-    expect(canAccessRoute(p, CONTENT_CORE)).toBe(false);
+    expect(canAccessRoute(p, MANAGER)).toBe(false);
   });
 
   it("opens them to a super admin", () => {
     expect(canAccessRoute("/generic-api", SUPER)).toBe(true);
     expect(canAccessRoute("/drizzle-tables", SUPER)).toBe(true);
+  });
+
+  it("opens them to Merkez Ekip, the key user role", () => {
+    for (const p of ["/generic-api", "/drizzle-tables", "/logs", "/sistem-durumu", "/claims", "/verifications"]) {
+      expect(canAccessRoute(p, CONTENT_CORE)).toBe(true);
+    }
+  });
+
+  it("opens the authorization screens to Super Admin and key users only", () => {
+    expect(canAccessRoute("/claims", SUPER)).toBe(true);
+    expect(canAccessRoute("/verifications", ["godmin"])).toBe(true);
+    expect(canAccessRoute("/claims", MANAGER)).toBe(false);
+    expect(canAccessRoute("/verifications", AUDITOR)).toBe(false);
   });
 
   it("covers nested paths, not just the exact one", () => {
@@ -123,6 +167,16 @@ describe("the findings register, which the header used to guard separately", () 
 });
 
 describe("hasPrivilege", () => {
+  it("always admits Merkez Ekip, the key user role, whatever the list says", () => {
+    expect(hasPrivilege(CONTENT_CORE, ["manager"])).toBe(true);
+    expect(hasPrivilege(["  Content Manager Core Team "], [])).toBe(true);
+    expect(hasPrivilege(["Content   Manager Core Team"], [])).toBe(false);
+  });
+
+  it("does not admit Super Admin by that route", () => {
+    expect(hasPrivilege(SUPER, ["manager"])).toBe(false);
+  });
+
   it("admits a role that is on the list", () => {
     expect(hasPrivilege(["Manager"], ["super admin", "manager"])).toBe(true);
   });
@@ -140,8 +194,9 @@ describe("hasPrivilege", () => {
     expect(hasPrivilege([], ["manager"], true)).toBe(true);
   });
 
-  it("compares folded, because role names arrive with any case and spacing", () => {
-    expect(hasPrivilege(["  Super   Admin "], ["super admin"])).toBe(true);
+  it("compares trimmed and lower-cased, because role names arrive with any case and padding", () => {
+    expect(hasPrivilege(["  Super Admin "], ["super admin"])).toBe(true);
+    expect(hasPrivilege(["Super   Admin"], ["super admin"])).toBe(false);
   });
 
   it("is not fooled by an empty list on either side", () => {

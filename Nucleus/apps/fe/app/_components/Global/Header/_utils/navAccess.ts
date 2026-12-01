@@ -25,7 +25,7 @@ function inSection(href: string | undefined, sections: string[]): boolean {
 function isVisibleItem(item: HeaderNavItem, access: NavAccess): boolean {
   const isUsersItem = item.id === 'kullanicilar' || inSection(item.href, USERS_SECTIONS)
   if (isUsersItem && !access.canSeeUsers) return false
-  // Entegrasyonlar (Microsoft sign-in and mail credentials): the godmin only.
+  // Entegrasyonlar (Microsoft sign-in and mail credentials): Merkez Ekip and the system account.
   if (item.id === 'entegrasyonlar' && !access.canSeeIntegrations) return false
   if (!access.canSeeMaster && (MASTER_IDS.has(item.id) || inSection(item.href, MASTER_SECTIONS))) {
     return false

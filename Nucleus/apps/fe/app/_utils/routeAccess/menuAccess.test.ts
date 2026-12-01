@@ -1,5 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { canSeeMasterMenus, canSeeUsersMenu, isAuditorOnlyAccount } from "./menuAccess";
+import {
+  canSeeIntegrationsMenu,
+  canSeeMasterMenus,
+  canSeeUsersMenu,
+  isAuditorOnlyAccount,
+} from "./menuAccess";
 
 const MERKEZ = ["Content Manager Core Team"];
 const SUPER_ADMIN = ["Super Admin"];
@@ -26,6 +31,11 @@ describe("the godmin keeps every menu through the is_god flag (R27)", () => {
     expect(canSeeUsersMenu(["godmin"], false)).toBe(true);
     expect(canSeeMasterMenus(["godmin"], false)).toBe(true);
     expect(isAuditorOnlyAccount(["auditor", "godmin"], false)).toBe(false);
+  });
+
+  it("sees Entegrasyonlar exactly as Merkez Ekip does", () => {
+    expect(canSeeIntegrationsMenu(MERKEZ, false)).toBe(canSeeIntegrationsMenu([], true));
+    expect(canSeeIntegrationsMenu(SUPER_ADMIN, false)).toBe(false);
   });
 
   it("sees exactly what Merkez Ekip sees", () => {
@@ -58,9 +68,9 @@ describe("everyone else is judged as the header always judged them", () => {
     expect(canSeeMasterMenus([""], false)).toBe(false);
   });
 
-  it("matches the Merkez Ekip role however it is spelled", () => {
-    expect(canSeeUsersMenu(["Content Manager - Core Team"], false)).toBe(true);
-    expect(canSeeMasterMenus(["  content   manager core team "], false)).toBe(true);
+  it("matches the Merkez Ekip role by its exact name, case and padding aside", () => {
+    expect(canSeeUsersMenu(["Content Manager - Core Team"], false)).toBe(false);
+    expect(canSeeMasterMenus(["  content manager core team "], false)).toBe(true);
   });
 
   it("an auditor with no other role is auditor-only; Turkish name counts too", () => {

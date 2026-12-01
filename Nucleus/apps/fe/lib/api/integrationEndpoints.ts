@@ -4,7 +4,7 @@
  *
  * `/biltim/sso` oturumsuz okunur ve yalnız "giriş düğmesi gösterilsin mi" der
  * (be-nucleus/src/sso/status.ts). `/secrets/*` nucleus'un şifreli kimlik
- * bilgisi deposu, yalnız godmin'e açık; değerler hiçbir zaman geri okunmaz,
+ * bilgisi deposu, yalnız Merkez Ekip'e ve sistem hesabına açık; değerler hiçbir zaman geri okunmaz,
  * yalnız maskeli önizleme döner. Yol parametreleri (`:scope`, `:key`)
  * payload'daki aynı adlı alanlardan doldurulur.
  *

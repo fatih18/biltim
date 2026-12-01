@@ -1,6 +1,6 @@
 'use client'
 import { InfiniteScroll } from '@/app/_components/Global/InfiniteScroll'
-import { isGodminUser } from '@/app/_utils/currentUser'
+import { isGodminUser, isSystemAccountUser } from '@/app/_utils/currentUser'
 import { ADMIN_ROLES, hasPrivilege } from '@/app/_utils/routeAccess'
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -18,6 +18,7 @@ import { UsersFilters } from './components/UsersFilters'
 import { UsersHeader } from './components/UsersHeader'
 import { UsersSetPasswordModal } from './components/UsersSetPasswordModal'
 import { UsersTable } from './components/UsersTable'
+import { type Ranked, mayAssignRole, mayTarget } from './_utils/accountRank'
 import { toast } from "sonner";
 // import { UsersValidateModal } from './components/UsersValidateModal' // dosyada kullanılmıyor, istersen geri aç
 
@@ -57,17 +58,19 @@ export default function UsersPage() {
   )
 
   /*
-   * Rütbe: godmin > Super Admin > Merkez Ekip > diğerleri — sunucunun kuralının
-   * aynısı (be-nucleus/src/routes/biltim.ts, `mayAssignRole` / `mayTarget`).
+   * Rütbe: sistem hesabı > anahtar kullanıcılar (Merkez Ekip, godmin) > Super
+   * Admin > diğerleri — sunucunun kuralının aynısı (be-nucleus/src/routes/biltim.ts,
+   * `mayAssignRole` / `mayTarget`; kopya: users/_utils/accountRank.ts).
    *
-   * Sunucu Merkez Ekip'in bir Super Admin'e dokunmasını ve yeni hesaba Super
-   * Admin rolü vermesini reddediyor. Ekran yine de düğmeleri ve rolü sunuyordu:
+   * Sunucu Super Admin'in bir Merkez Ekip hesabına dokunmasını ve Merkez Ekip
+   * rolü vermesini reddediyor. Ekran yine de düğmeleri ve rolü sunuyordu:
    * tıklayan 403 görüyordu, yani ekran yapılamayacak bir işi öneriyordu. Gizleme
    * yetki kontrolü DEĞİL — o sunucuda — ama önerilen her düğme çalışmalı.
    */
+  const callerIsSystem = isSystemAccountUser(store.user)
   const caller = useMemo<Ranked>(
-    () => ({ isGod: callerIsGod, roles: callerRoleNames }),
-    [callerIsGod, callerRoleNames]
+    () => ({ isGod: callerIsGod, isSystem: callerIsSystem, roles: callerRoleNames }),
+    [callerIsGod, callerIsSystem, callerRoleNames]
   )
 
   /*
@@ -121,7 +124,11 @@ export default function UsersPage() {
     const rowRoles = Array.isArray(rawRoles)
       ? rawRoles.map((r) => String((r as { name?: unknown } | null)?.name ?? ''))
       : []
-    const target: Ranked = { isGod: row?.is_god === true, roles: rowRoles }
+    const target: Ranked = {
+      isGod: row?.is_god === true,
+      isSystem: row?.is_god === true,
+      roles: rowRoles,
+    }
     if (rankInfo?.protectedIds.has(userId)) return false
     return mayTarget(caller, target)
   }
@@ -563,47 +570,6 @@ function passwordSetMessage(signedOut: unknown): string {
     return 'Şifre değiştirildi. Kullanıcının oturumları kapatıldı.'
   }
   return 'Şifre değiştirildi.'
-}
-
-/* ───────────────────────── rütbe ───────────────────────── */
-
-/*
- * Sunucunun tablosunun aynısı (be-nucleus/src/routes/biltim.ts `RANK`). Burada
- * adı geçmeyen roller (Müdür, Saha Sorumlusu, Denetçi) Merkez Ekip'in altında.
- * İkisi ayrışırsa ekran ya çalışmayan düğme gösterir ya da çalışanı gizler;
- * değiştirirken ikisini birlikte değiştirin.
- */
-const ACCOUNT_RANK: Record<string, number> = {
-  godmin: 3,
-  'super admin': 2,
-  'content manager core team': 1,
-}
-const GODMIN_RANK = 3
-
-type Ranked = { isGod: boolean; roles: string[] }
-
-function roleRank(name: unknown): number {
-  return ACCOUNT_RANK[String(name ?? '').trim().toLowerCase()] ?? 0
-}
-
-function highestRank(who: Ranked): number {
-  if (who.isGod) return GODMIN_RANK
-  return who.roles.reduce((max, r) => Math.max(max, roleRank(r)), 0)
-}
-
-/** godmin her rolü verir; başkası godmin'i asla, kendi rolünü ya da altını verir. */
-function mayAssignRole(caller: Ranked, roleName: unknown): boolean {
-  if (caller.isGod) return true
-  const name = String(roleName ?? '').trim().toLowerCase()
-  if (name === 'godmin') return false
-  if (caller.roles.some((r) => r.trim().toLowerCase() === name)) return true
-  return roleRank(name) < highestRank(caller)
-}
-
-/** Akranına evet, üstüne hayır; godmin hesabına yalnız godmin. */
-function mayTarget(caller: Ranked, target: Ranked): boolean {
-  if (caller.isGod) return true
-  return highestRank(target) <= highestRank(caller)
 }
 
 function buildFilters(filters: StoreProps['filters']) {

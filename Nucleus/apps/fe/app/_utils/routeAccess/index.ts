@@ -13,21 +13,22 @@
  * whole point: two gates that disagree is a bug, not redundancy.
  */
 
-/** Role names arrive with inconsistent case and spacing; compare them folded. */
+/** Role names arrive with inconsistent case and padding; compare them trimmed and lower-cased, exactly as the server does (lower(trim(name))). */
 export function normalizeRoleName(value: string): string {
-  return (value ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+  return (value ?? "").trim().toLowerCase();
 }
 
 /**
- * godmin is the install's own root account and the backend lets it past every
- * claim check. A gate in front of the screens that did NOT would lock the one
- * account that exists to fix things out of the tools for fixing them — which is
- * what happened the first time this shipped: a godmin asking for /generic-api
- * was sent back to the home page.
+ * Merkez Ekip (Content Manager Core Team) is the key user role: it has every
+ * permission the godmin has, and the server treats such a caller as isGod. The
+ * system account (the `is_god` flag on its own row) sits beside it. A gate in
+ * front of the screens that did NOT admit them would lock out the accounts that
+ * exist to fix things — which is what happened the first time this shipped: a
+ * godmin asking for /generic-api was sent back to the home page.
  */
 /**
- * Whether these roles carry a privilege, where the install's root account always
- * does.
+ * Whether these roles carry a privilege, where the key users (godmin, Merkez
+ * Ekip) and the system account always do.
  *
  * Four separate lists in this app named the roles allowed to do something —
  * close a finding, delete one, see the report summary, open a screen — and none
@@ -42,7 +43,7 @@ export function hasPrivilege(
 ): boolean {
   if (isGod) return true;
   const mine = roleNames.map(normalizeRoleName).filter(Boolean);
-  if (mine.includes("godmin")) return true;
+  if (mine.includes("godmin") || isContentManagerCoreTeam(mine)) return true;
   const wanted = allowed.map(normalizeRoleName);
   return mine.some((n) => wanted.includes(n));
 }
@@ -66,8 +67,13 @@ export const ADMIN_ROLES = ["content manager core team", "super admin"] as const
 export const isSuperAdmin = (roles: string[]) =>
   roles.includes("super admin") || roles.includes("godmin");
 
-export const isContentManagerCoreTeam = (roles: string[]) =>
-  roles.some((n) => n.includes("content manager") && n.includes("core team"));
+/** Exactly the server's comparison (`lower(trim(name)) = 'content manager core team'`); never a substring. */
+export const isContentManagerCoreTeam = (roles: readonly string[]) =>
+  roles.some((n) => normalizeRoleName(n) === "content manager core team");
+
+/** Key user: the godmin role or Merkez Ekip. Same power as the system account, minus its protection. */
+export const isKeyUser = (roles: string[]) =>
+  roles.includes("godmin") || isContentManagerCoreTeam(roles);
 
 const startsWithAny = (path: string, prefixes: string[]) =>
   prefixes.some((p) => path === p || path.startsWith(`${p}/`));
@@ -84,28 +90,30 @@ export const ROUTE_REQUIREMENTS: RouteRequirement[] = [
     /*
      * Developer tooling. /generic-api will call any endpoint the signed-in
      * caller can reach, and /drizzle-tables renders the schema. Neither is a
-     * screen a plant auditor has any use for.
+     * screen a plant auditor has any use for. Super Admin and the key users
+     * (Merkez Ekip, godmin) open them.
      */
     id: "developer-tools",
     match: (p) =>
       startsWithAny(p, ["/generic-api", "/drizzle-tables", "/logs", "/sistem-durumu"]),
-    allows: isSuperAdmin,
+    allows: (roles) => isSuperAdmin(roles) || isKeyUser(roles),
   },
   {
     /*
-     * Microsoft sign-in and mail credentials: the godmin only, like the server's own
-     * `/secrets` routes. Mirrors the header's `canSeeIntegrationsMenu`; the god
-     * flag passes in `canAccessRoute` before this is asked.
+     * Microsoft sign-in and mail credentials: Merkez Ekip and the system account,
+     * like the server's own `/secrets` routes. Mirrors the header's
+     * `canSeeIntegrationsMenu`; the god flag passes in `canAccessRoute` before
+     * this is asked. Super Admin stays out.
      */
     id: "integrations",
     match: (p) => startsWithAny(p, ["/entegrasyonlar"]),
-    allows: (roles) => roles.includes("godmin"),
+    allows: isKeyUser,
   },
   {
     /** Roles, claims and verification flows change what everyone else may do. */
     id: "authorization-admin",
     match: (p) => startsWithAny(p, ["/claims", "/verifications"]),
-    allows: isSuperAdmin,
+    allows: (roles) => isSuperAdmin(roles) || isKeyUser(roles),
   },
   {
     /** Mirrors the header's own `canSeeUsersPage`. */
@@ -131,7 +139,7 @@ export const ROUTE_REQUIREMENTS: RouteRequirement[] = [
           n === "godmin" ||
           n === "manager" ||
           n === "field manager" ||
-          (n.includes("content manager") && n.includes("core team")),
+          isContentManagerCoreTeam([n]),
       );
     },
   },

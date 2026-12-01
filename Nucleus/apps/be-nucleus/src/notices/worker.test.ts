@@ -195,6 +195,6 @@ describe('independence and wiring', () => {
     const source = await read('../index.ts')
     expect(source).toContain("import { startNoticeWorker, stopNoticeWorker } from './notices/worker'")
     expect(source).toMatch(/startMailWorker\(\)\s+\/\/[^\n]*\s+startNoticeWorker\(\)/)
-    expect(source).toContain('onStop: [stopMailWorker, stopNoticeWorker, closePool],')
+    expect(source).toContain('onStop: [stopMailWorker, stopNoticeWorker, stopKeyUserSync, closePool],')
   })
 })
