@@ -613,8 +613,8 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
   `installed-for` kaydı "yarim": bir sonraki `bash update.sh` paketleri kesin kurar. Yapılacak:
   müşteri bilgi işlemi sunucuya registry.npmjs.org:443 çıkışını açınca `cd /root/apps/biltim`,
   `bash update.sh` (elle pull + `nopull` gerekmez). Ağ açılmadan kurmak için paketler git ile
-  verildi: `Nucleus/deploy/paketler/` (2fb805e kilit dosyasında olmayan 52 Linux x64 paketi, bun
-  önbellek klasörleri, 45 MB'lık 5 parça, sha256'lı). Sunucuda: `git pull --ff-only`, sonra
+  verildi: `Nucleus/deploy/paketler/` (bun.lock'un bütün Linux x64 paketleri, bun
+  önbellek klasörleri, 45 MB'lık 9 parça, sha256'lı; sunucunun bun önbelleği boştu, yalnız fark yetmedi; kurulum `--ignore-scripts` ile). Sunucuda: `git pull --ff-only`, sonra
   `bash paket-yukle.sh` (birleştirir, doğrular, bun önbelleğine açar, npm'e çıkmadan kurar,
   `installed-for`'u yazar ve `update.sh nopull` çalıştırır). Paket sürümü yeniden değişirse bu
   klasör yeniden hazırlanır: geçici bir klasörde `bun install --frozen-lockfile --os linux
