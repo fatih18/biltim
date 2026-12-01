@@ -50,7 +50,7 @@ export function SsoHandoff() {
       </div>
       <AddressStep address={address} browserOrigin={browserOrigin} plan={plan} onChange={setTyped} />
       <RedirectStep plan={plan} stored={stored} />
-      <MessageStep plan={plan} screenUrl={`${browserOrigin}/entegrasyonlar`} />
+      <MessageStep plan={plan} />
     </section>
   );
 }

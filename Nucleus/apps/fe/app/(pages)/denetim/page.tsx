@@ -60,9 +60,12 @@ import {
   answersStillToSend,
   type AnswerRowPayload,
   formatScore,
+  notGood,
   requiresNewFinding,
   TARGET_SCORE,
 } from './_utils/scoring'
+import { legacyAnswerPhotoGaps, legacyAnswerPhotoRefusalText } from './_utils/legacyAnswerPhoto'
+import { refusedAnswerLabel, refusedAnswersNotice } from './_utils/refusedAnswers'
 import { AttendanceBox, QuestionsFieldset } from './_components'
 import { initialAttendanceOf } from './_utils/attendance'
 import { ilikeLiteral } from './_utils/ilikeLiteral'
@@ -90,6 +93,10 @@ import {
   uploadPhotosFirst,
 } from './_utils/photoFirst'
 import { replayStampAction } from './_utils/photoRefusal'
+import { answerPhotoUrl, answerPhotoUrls } from './_utils/answerPhoto'
+import { FINDINGS_READ_FAILED_TEXT } from './_utils/findingsReadNotice'
+import { replayAnswerPhotoDecision } from './_utils/replayAnswerPhoto'
+import { activeFindingAfterEdit, answersWithEditedFinding, FINDINGS_EDITED_BY_CENTER_NOTE, showsEditNote } from './_utils/findingEditSync'
 import {
   REPLAY_WAITS_FOR_QUESTIONS_TEXT,
   replayFindingPhotoDecision,
@@ -545,6 +552,14 @@ type OfflineAuditSubmission = {
   /** The questions whose answer row already reached the server; a retry skips them. */
   syncedAnswerQuestionIds?: string[]
   /*
+   * R72: the questions whose queued answer carries its own photo (an Orta/Kötü
+   * answer on a photo-demanding question that already has an open finding
+   * writes no finding). The photos are queued under the question id; the replay
+   * uploads them and posts the answer with photo_before_url. Missing on
+   * submissions queued before this field existed.
+   */
+  answerPhotoQuestionIds?: string[]
+  /*
    * Photo row id -> what its upload returned. A finding whose second photo
    * failed is retried later; the photo that did get through is not uploaded
    * a second time.
@@ -827,6 +842,8 @@ export default function FiveSAuditFormPage() {
 
   const [findingsLoading, setFindingsLoading] = useState(false)
   const [findings, setFindings] = useState<FiveSFindingLite[]>([])
+  // The location's open findings could not be read (no snapshot either): an empty list is then not "none" (findingsReadNotice.ts).
+  const [findingsReadFailed, setFindingsReadFailed] = useState(false)
   /*
    * Single findings waiting in the offline queue, by the question they are
    * linked to. They are not on the server yet, so the open-findings list read
@@ -930,6 +947,16 @@ export default function FiveSAuditFormPage() {
       hasOpenFinding: openFindingsByQuestion.has(questionId),
       storedRating: editAudit ? (editAudit.originalRatingByQuestion.get(questionId) ?? null) : undefined,
     })
+
+  /*
+   * R72: an Orta/Kötü answer is asked for its photo (on a question that demands
+   * one) where it raises a NEW finding AND where the question already has an
+   * open finding. The second writes no finding, so the photo of today's state
+   * goes on the answer row (answerPhoto.ts). Customer note 30.11, satır 72:
+   * "Fotoğraf olmadan kayıt yapıldı. Herhangi bir hata vermedi."
+   */
+  const answerPhotoAsked = (questionId: string, ans: { rating: Rating | null }) =>
+    needsFindingDetails(questionId, ans) || openFindingsByQuestion.has(questionId)
 
   /*
    * #12: an answer a correction leaves exactly as it was saved. It passed the
@@ -1089,20 +1116,27 @@ export default function FiveSAuditFormPage() {
     answers,
     hasOpenFinding: (questionId) => openFindingsByQuestion.has(questionId),
     needsFinding: (ans) => needsFindingDetails(ans.questionId, ans),
+    needsAnswerPhoto: (ans) =>
+      !isUnchangedStoredAnswer(ans.questionId, ans.rating) &&
+      questions.find((q) => q.id === ans.questionId)?.requirePhoto === true &&
+      openFindingsByQuestion.has(ans.questionId),
   })
   /** The answers that are scored, queued, sent and turned into findings; none while passive. */
   const { passive: auditPassive, answersRequired, answers: recordedAnswers, score: auditScore } = auditRecord
+  // R72: whose photos go up before the save: the new findings' and the open-finding answers' on demanding questions.
+  const auditPhotoItems: readonly AnswerPhotos[] = [...auditRecord.findings, ...auditRecord.answerPhotos]
 
   /*
-   * R72: the questions whose answer raises a new finding on a question that
-   * demands a photo, and has none on the device (_utils/photoRequired.ts).
+   * R72: the questions whose answer is asked for a photo (a new finding, or an
+   * open finding already on the question) and has none on the device
+   * (_utils/photoRequired.ts).
    * Nothing while passive (toValidate is empty) and nothing for an answer a
    * correction leaves as saved.
    */
   const photoGap = questionsMissingPhoto({
     questions: auditRecord.toValidate,
     answers: auditRecord.answers,
-    raisesFinding: (q, ans) => !isUnchangedStoredAnswer(q.id, ans.rating) && needsFindingDetails(q.id, ans),
+    photoAsked: (q, ans) => !isUnchangedStoredAnswer(q.id, ans.rating) && answerPhotoAsked(q.id, ans),
   })
   const photoGapIds = new Set(photoGap.map((q) => q.id))
 
@@ -1121,7 +1155,7 @@ export default function FiveSAuditFormPage() {
       if (isUnchangedStoredAnswer(q.id, ans.rating)) continue
       if (explanationMissing(q, ans, questionHasFinding(q.id, findingsAddedHere, openFindingsByQuestion))) s.add(q.id)
       if (goodWithOpenFinding(ans.rating, openFindingsByQuestion.has(q.id))) s.add(q.id)
-      if (photoMissing(q, ans, needsFindingDetails(q.id, ans))) s.add(q.id)
+      if (photoMissing(q, ans, answerPhotoAsked(q.id, ans))) s.add(q.id)
       if (needsFindingDetails(q.id, ans)) {
         if (!ans.findingType) s.add(q.id)
         if (!ans.actionToTake?.trim()) s.add(q.id)
@@ -1185,7 +1219,13 @@ export default function FiveSAuditFormPage() {
     // A question that already has an open finding needs no second one (nor an
     // answer a correction found already below İyi); the detail panel stays one
     // click away but is not forced open.
-    if (needsFindingDetails(questionId, { rating })) openDetailModal(questionId)
+    const photoQuestion = questions.find((q) => q.id === questionId)
+    if (
+      needsFindingDetails(questionId, { rating }) ||
+      (photoQuestion?.requirePhoto === true && rating !== 'good' && answerPhotoAsked(questionId, { rating }))
+    ) {
+      openDetailModal(questionId)
+    }
   }
 
   const handleExplanationChange = (questionId: string, explanation: string) => {
@@ -1733,7 +1773,7 @@ export default function FiveSAuditFormPage() {
 
     let refusedNow = 0
     let sentNow = 0
-    let answersRefusedNow = 0
+    const answersRefusedLabels: string[] = []
     let skippedPhotosNow = 0
 
     try {
@@ -1747,11 +1787,82 @@ export default function FiveSAuditFormPage() {
         return
       }
 
+      /*
+       * Uploads one queued submission's photos of one question (a finding's or
+       * an answer's), as the replay always did: a photo that reached the server
+       * is remembered in the record and not sent again, one the server refused
+       * for good is skipped and counted, a passing failure stops the replay.
+       */
+      const uploadQueuedPhotos = async (
+        s: OfflineAuditSubmission,
+        relatedPhotos: readonly SubmissionPhotoRow[]
+      ): Promise<{ uploaded: UploadedFileInfo[]; skippedHere: number }> => {
+        const uploaded: UploadedFileInfo[] = []
+        /*
+         * A refusal that retrying cannot fix (413: too large; any 4xx;
+         * an answer with no file id) skips that one photo instead of
+         * stalling the submission forever or setting it aside with
+         * "discard everything" as the only way out. Passing failures (no
+         * connection, 5xx, 401, 408, 429) still stop here and retry.
+         */
+        let skippedHere = 0
+        const skipForGood = async (photoId: string) => {
+          s.skippedPhotoIds = [...new Set([...(s.skippedPhotoIds ?? []), photoId])]
+          await db.submissions.update(s.id, { skippedPhotoIds: s.skippedPhotoIds })
+          skippedPhotosNow += 1
+          skippedHere += 1
+        }
+        for (const p of relatedPhotos) {
+          const done = s.syncedPhotoUploads?.[p.id]
+          if (done) {
+            uploaded.push(done)
+            continue
+          }
+          if (s.skippedPhotoIds?.includes(p.id)) continue
+          const file = new File([p.blob], p.name, { type: p.type, lastModified: p.lastModified })
+          let up: UploadedFileInfo | undefined
+          try {
+            up = await uploadAnswerPhoto({ file })
+          } catch (err) {
+            console.error('Sync upload error', err)
+            const failure = photoUploadError(err)
+            if (failure.status === 413 || isRefusal(failure)) {
+              await skipForGood(p.id)
+              continue
+            }
+            throw failure
+          }
+          if (!up?.fileId && !up?.fileUrl) {
+            await skipForGood(p.id)
+            continue
+          }
+          uploaded.push(up)
+          s.syncedPhotoUploads = { ...(s.syncedPhotoUploads ?? {}), [p.id]: up }
+          await db.submissions.update(s.id, { syncedPhotoUploads: s.syncedPhotoUploads })
+        }
+        return { uploaded, skippedHere }
+      }
+
       const all = (await db.submissions.orderBy('createdAt').toArray()) as OfflineAuditSubmission[]
       for (const s of all) {
         // Refused before: the same request would be refused again.
         if (s.setAsideAt) continue
         try {
+          /*
+           * R72: a record queued before answers carried their photo (no
+           * answerPhotoQuestionIds) may hold an Orta/Kötü answer on a
+           * photo-demanding question with an open finding; the server refuses
+           * its plan stamp after the answers are written. Decided before
+           * anything is posted (legacyAnswerPhoto.ts).
+           */
+          const legacyGaps = legacyAnswerPhotoGaps({
+            rows: s.answers,
+            answerPhotoQuestionIds: s.answerPhotoQuestionIds,
+            syncedQuestionIds: s.syncedAnswerQuestionIds,
+            questions: questionsRef.current,
+          })
+          if (legacyGaps.length > 0) throw apiCallError(legacyAnswerPhotoRefusalText(legacyGaps, steps), 422)
+
           // 1) create audit — unless a previous attempt already did
           //
           // The uuid is minted once and kept, so a retry presents the same
@@ -1835,13 +1946,42 @@ export default function FiveSAuditFormPage() {
            * passing failure stops here and keeps the submission queued.
            */
           const answersSent = new Set(s.syncedAnswerQuestionIds ?? [])
+          const answerPhotoIds = new Set(s.answerPhotoQuestionIds ?? [])
+          const answerPhotoRows: SubmissionPhotoRow[] =
+            answerPhotoIds.size > 0 ? await db.submissionPhotos.where('submissionId').equals(s.id).toArray() : []
           for (const row of answersStillToSend(s.answers, s.syncedAnswerQuestionIds)) {
             if (!startAnswer) throw new Error('Sync: answer action not found')
+            /*
+             * R72: an open-finding answer on a photo-demanding question is not
+             * posted without the photo of today's state; with none on the server
+             * the submission is set aside before the row is written (replayAnswerPhoto.ts).
+             */
+            let answerPhoto: string | undefined
+            if (answerPhotoIds.has(row.question_id)) {
+              const related = answerPhotoRows.filter((p) => String(p.questionId) === row.question_id)
+              const { uploaded, skippedHere } = await uploadQueuedPhotos(s, related)
+              const decision = replayAnswerPhotoDecision({
+                question: questionsRef.current.find((qq) => qq.id === row.question_id),
+                queuedPhotoIds: related.map((p) => p.id),
+                skippedPhotoIds: s.skippedPhotoIds,
+                uploaded: uploaded.length,
+                steps,
+              })
+              if (decision.action === 'set_aside') {
+                s.skippedPhotoIds = (s.skippedPhotoIds ?? []).filter((id) => !decision.releasePhotoIds.includes(id))
+                await db.submissions.update(s.id, { skippedPhotoIds: s.skippedPhotoIds })
+                skippedPhotosNow -= skippedHere
+                throw apiCallError(decision.reason, 422)
+              }
+              answerPhoto = answerPhotoUrl(uploaded)
+            }
             try {
-              await startAsPromise(startAnswer, { payload: { audit_id: auditId, ...row } })
+              await startAsPromise(startAnswer, {
+                payload: { audit_id: auditId, ...row, ...(answerPhoto ? { photo_before_url: answerPhoto } : {}) },
+              })
             } catch (err) {
               if (!isRefusal(err)) throw err
-              answersRefusedNow += 1
+              answersRefusedLabels.push(refusedAnswerLabel(row.question_id, questionsRef.current, steps))
               console.error('Sync: answer refused', s.id, row.question_id, describeApiError(err))
             }
             answersSent.add(row.question_id)
@@ -1881,49 +2021,7 @@ export default function FiveSAuditFormPage() {
              * — photos that did get through are not uploaded again, findings
              * already created are not created again.
              */
-            const uploaded: UploadedFileInfo[] = []
-            /*
-             * A refusal that retrying cannot fix (413: too large; any 4xx;
-             * an answer with no file id) skips that one photo instead of
-             * stalling the submission forever or setting it aside with
-             * "discard everything" as the only way out. Passing failures (no
-             * connection, 5xx, 401, 408, 429) still stop here and retry.
-             */
-            let skippedHere = 0
-            const skipForGood = async (photoId: string) => {
-              s.skippedPhotoIds = [...new Set([...(s.skippedPhotoIds ?? []), photoId])]
-              await db.submissions.update(s.id, { skippedPhotoIds: s.skippedPhotoIds })
-              skippedPhotosNow += 1
-              skippedHere += 1
-            }
-            for (const p of relatedPhotos) {
-              const done = s.syncedPhotoUploads?.[p.id]
-              if (done) {
-                uploaded.push(done)
-                continue
-              }
-              if (s.skippedPhotoIds?.includes(p.id)) continue
-              const file = new File([p.blob], p.name, { type: p.type, lastModified: p.lastModified })
-              let up: UploadedFileInfo | undefined
-              try {
-                up = await uploadAnswerPhoto({ file })
-              } catch (err) {
-                console.error('Sync upload error', err)
-                const failure = photoUploadError(err)
-                if (failure.status === 413 || isRefusal(failure)) {
-                  await skipForGood(p.id)
-                  continue
-                }
-                throw failure
-              }
-              if (!up?.fileId && !up?.fileUrl) {
-                await skipForGood(p.id)
-                continue
-              }
-              uploaded.push(up)
-              s.syncedPhotoUploads = { ...(s.syncedPhotoUploads ?? {}), [p.id]: up }
-              await db.submissions.update(s.id, { syncedPhotoUploads: s.syncedPhotoUploads })
-            }
+            const { uploaded, skippedHere } = await uploadQueuedPhotos(s, relatedPhotos)
 
             /*
              * R72: a finding on a question that demands a photo is never
@@ -2077,10 +2175,8 @@ export default function FiveSAuditFormPage() {
       )
     }
     // Same words as the online save: the audit itself went through.
-    if (answersRefusedNow > 0) {
-      toast.error(
-        `${answersRefusedNow} soru yanıtı kaydedilemedi. Denetim kaydedildi, ayrıntı için yöneticinize bildirin.`
-      )
+    if (answersRefusedLabels.length > 0) {
+      toast.error(refusedAnswersNotice(answersRefusedLabels))
     }
     if (skippedPhotosNow > 0) {
       toast.error(
@@ -2092,7 +2188,7 @@ export default function FiveSAuditFormPage() {
   }
 
   /** One location's open findings; the panel's list, and the single-finding modal's check (R3). */
-  const readOpenFindings = async (locationName: string): Promise<FiveSFindingLite[]> => {
+  const readOpenFindings = async (locationName: string, onFailed?: () => void): Promise<FiveSFindingLite[]> => {
     const loc = (locationName ?? '').trim()
     if (!loc) return []
     // Per user and location, like the assignment snapshot.
@@ -2138,19 +2234,21 @@ export default function FiveSAuditFormPage() {
       const snap = snapshotKey && isPassingFailure(e) ? await loadSnapshot<FiveSFindingLite[]>(snapshotKey) : null
       if (snap) return snap
       console.error('fetchFindings error', e)
+      onFailed?.()
       return []
     }
   }
 
   const fetchFindings = async (locationName: string) => {
     const loc = (locationName ?? '').trim()
+    setFindingsReadFailed(false)
     if (!loc) {
       setFindings([])
       return
     }
     try {
       setFindingsLoading(true)
-      setFindings(await readOpenFindings(loc))
+      setFindings(await readOpenFindings(loc, () => setFindingsReadFailed(true)))
     } finally {
       setFindingsLoading(false)
     }
@@ -2908,6 +3006,10 @@ export default function FiveSAuditFormPage() {
         </div>
       </div>
 
+      {showsEditNote(!!editAudit, auditFindings.canDelete) ? (
+        <p className="mt-3 text-[11px] text-slate-600 dark:text-slate-400">{FINDINGS_EDITED_BY_CENTER_NOTE}</p>
+      ) : null}
+
       {findingsLoading || auditFindings.loading ? (
         <div className="mt-3 text-xs text-slate-600 dark:text-slate-400">Bulgular yükleniyor...</div>
       ) : panelFindings.length === 0 ? (
@@ -2982,6 +3084,9 @@ export default function FiveSAuditFormPage() {
           onSaved={(saved) => {
             auditFindings.replace(saved)
             setFindings((prev) => prev.map((row) => (row.id === saved.id ? { ...row, ...saved } : row)))
+            // The question's detail and the "Gör" window read these copies too (findingEditSync.ts).
+            setAnswers((prev) => answersWithEditedFinding(prev, saved, (id) => editAudit?.originalRatingByQuestion.get(id)))
+            setActiveFinding((prev) => activeFindingAfterEdit(prev, saved))
             setEditingFinding(null)
           }}
         />
@@ -3122,6 +3227,22 @@ export default function FiveSAuditFormPage() {
       }
     }
 
+    // R72: the photos of an open-finding answer wait in the queue under its question; the replay posts them with the answer.
+    for (const ans of auditRecord.answerPhotos) {
+      for (const f of ans.photos ?? []) {
+        photoRows.push({
+          id: makeUid('p'),
+          submissionId,
+          questionId: ans.questionId,
+          name: f.name,
+          type: f.type,
+          size: f.size,
+          lastModified: f.lastModified,
+          blob: f,
+        })
+      }
+    }
+
     const submission: OfflineAuditSubmission = {
       id: submissionId,
       createdAt: Date.now(),
@@ -3132,6 +3253,7 @@ export default function FiveSAuditFormPage() {
       // The same rows the online save writes, decided now, against the open
       // findings the form knows about now.
       answers: auditRecord.answerRows(new Date().toISOString()),
+      answerPhotoQuestionIds: auditRecord.answerPhotos.map((a) => a.questionId),
       fieldManagerAttended: auditRecord.attendanceStamp,
       lastError: null,
       clientSubmissionId: isUuid(clientSubmissionId) ? clientSubmissionId : undefined,
@@ -3400,7 +3522,7 @@ export default function FiveSAuditFormPage() {
   const submitAuditEdit = async (target: NonNullable<typeof editAudit>): Promise<boolean> => {
     const A = actions as any
     // R72: nothing is written until the photos of the new findings on demanding questions are on the server.
-    const uploadedFirst = await uploadRequiredPhotos(auditRecord.findings, 'audit')
+    const uploadedFirst = await uploadRequiredPhotos(auditPhotoItems, 'audit')
     if (!uploadedFirst) return false
     try {
       await startAsPromise(A[AUDIT_KEYS.PATCH]?.start, {
@@ -3441,6 +3563,7 @@ export default function FiveSAuditFormPage() {
      * team reopens the audit, and the audit then went on without the finding.
      */
     const needsFinding = new Set(auditRecord.findings.map((a) => a.questionId))
+    const answerPhotoUrlOf = answerPhotoUrls(uploadedFirst, auditRecord.answerPhotos.map((a) => a.questionId))
     const writes = await Promise.all(
       auditRecord.answered.map(({ question: q, answer: ans }) =>
         writeQuestion({
@@ -3454,6 +3577,8 @@ export default function FiveSAuditFormPage() {
               finding_type: ans.findingType || null,
               has_open_finding:
                 ans.rating !== 'good' && (!!ans.findingType || openFindingsByQuestion.has(q.id)),
+              // R72: the photo of an open-finding answer travels on its own row.
+              ...(answerPhotoUrlOf.get(q.id) ? { photo_before_url: answerPhotoUrlOf.get(q.id) } : {}),
             }
             const existing = target.answerIdByQuestion.get(q.id)
             const written = existing
@@ -3588,7 +3713,7 @@ export default function FiveSAuditFormPage() {
 
       if (explanationMissing(q, ans, questionHasFinding(q.id, findingsAddedHere, openFindingsByQuestion))) missing.add(q.id)
       if (goodWithOpenFinding(ans.rating, openFindingsByQuestion.has(q.id))) goodBlocked.push(q)
-      if (photoMissing(q, ans, needsFindingDetails(q.id, ans))) missing.add(q.id)
+      if (photoMissing(q, ans, answerPhotoAsked(q.id, ans))) missing.add(q.id)
 
       if (needsFindingDetails(q.id, ans)) {
         if (!ans.findingType) missing.add(q.id)
@@ -3636,7 +3761,7 @@ export default function FiveSAuditFormPage() {
      * demanding questions are on the server. When one is not, nothing has been
      * written and the form stays as it is (photoFirst.ts).
      */
-    const uploadedFirst = await uploadRequiredPhotos(auditRecord.findings, 'audit')
+    const uploadedFirst = await uploadRequiredPhotos(auditPhotoItems, 'audit')
     if (!uploadedFirst) return false
 
     /*
@@ -3724,7 +3849,9 @@ export default function FiveSAuditFormPage() {
      * the ones the offline queue stores and replays (auditRecord.answerRows).
      */
     const answeredAt = new Date().toISOString()
-    const answerJobs = auditRecord.answerRows(answeredAt).map(
+    const answerPhotoUrlOf = answerPhotoUrls(uploadedFirst, auditRecord.answerPhotos.map((a) => a.questionId))
+    const answerRowsToPost = auditRecord.answerRows(answeredAt, (id) => answerPhotoUrlOf.get(id))
+    const answerJobs = answerRowsToPost.map(
       (row) =>
         startAsPromise((actions as any).ADD_FIVE_S_AUDIT_ANSWER?.start, {
           payload: { audit_id: auditId, ...row },
@@ -3735,9 +3862,10 @@ export default function FiveSAuditFormPage() {
     const failedAnswers = answerResults.filter((r) => r.status === 'rejected')
     if (failedAnswers.length > 0) {
       console.error('Soru yanıtları kaydedilemedi', failedAnswers)
-      toast.error(
-        `${failedAnswers.length} soru yanıtı kaydedilemedi. Denetim kaydedildi, ayrıntı için yöneticinize bildirin.`
+      const failedLabels = answerRowsToPost.flatMap((row, i) =>
+        answerResults[i]?.status === 'rejected' ? [refusedAnswerLabel(row.question_id, questions, steps)] : []
       )
+      toast.error(refusedAnswersNotice(failedLabels))
     }
 
     if (auditRecord.nonGood.length === 0) {
@@ -4704,12 +4832,14 @@ export default function FiveSAuditFormPage() {
         })
       : null
   const detailsLocked = detailsLock !== null
-  // R72: the photo is asked where this answer writes a new finding on a question that demands one.
+  // R72: the photo is asked of an Orta/Kötü answer (not one a correction leaves as saved) that writes a new finding, or whose question already has an open finding, on a question that demands one. An unanswered or İyi question is asked for nothing.
   const photoRequiredHere =
     !!activeQuestion &&
     !!activeAnswer &&
     activeQuestion.requirePhoto === true &&
-    needsFindingDetails(activeQuestion.id, activeAnswer)
+    notGood(activeAnswer.rating) &&
+    !isUnchangedStoredAnswer(activeQuestion.id, activeAnswer.rating) &&
+    answerPhotoAsked(activeQuestion.id, activeAnswer)
   // The explanation follows explanationMissing: waived only by a finding added in this audit.
   const explanationRequired =
     !!activeQuestion &&
@@ -4779,6 +4909,7 @@ export default function FiveSAuditFormPage() {
                 ) : null}
               </p>
               {RefusedQueueNotice}
+              <PlanNotice message={findingsReadFailed ? FINDINGS_READ_FAILED_TEXT : null} />
             </div>
 
             <div className="flex flex-col gap-2 items-stretch md:items-end">
@@ -5061,6 +5192,7 @@ export default function FiveSAuditFormPage() {
                                 <OpenFindingNotice
                                   labels={openFindingsByQuestion.get(q.id) ?? []}
                                   rating={recordedAnswers[q.id]?.rating}
+                                  photoRequired={q.requirePhoto === true}
                                 />
                                 <PhotoRowHint missing={hasAttempted && photoGapIds.has(q.id)} />
                               </td>
@@ -5163,6 +5295,7 @@ export default function FiveSAuditFormPage() {
                               <OpenFindingNotice
                                 labels={openFindingsByQuestion.get(q.id) ?? []}
                                 rating={recordedAnswers[q.id]?.rating}
+                                photoRequired={q.requirePhoto === true}
                               />
                               <PhotoRowHint missing={hasAttempted && photoGapIds.has(q.id)} />
                             </div>
@@ -5376,6 +5509,7 @@ export default function FiveSAuditFormPage() {
                   <OpenFindingNotice
                     labels={openFindingsByQuestion.get(activeQuestion.id) ?? []}
                     rating={activeAnswer.rating}
+                    photoRequired={activeQuestion.requirePhoto === true}
                   />
                 </div>
                 <button type="button" onClick={closeDetailModal} className="text-sm text-slate-600 dark:text-slate-400 hover:text-slate-800 hover:dark:text-slate-200">
@@ -5384,7 +5518,7 @@ export default function FiveSAuditFormPage() {
               </div>
 
               <div className="mt-4 space-y-4 text-xs">
-                <FindingDetailsLocked lock={detailsLock} />
+                <FindingDetailsLocked lock={detailsLock} photoStays={photoRequiredHere} />
                 <div hidden={detailsLocked}>
                   <label className="mb-1 block font-medium text-slate-700 dark:text-slate-300">
                     Bulgu Tipi {detailsMark}
@@ -5430,7 +5564,7 @@ export default function FiveSAuditFormPage() {
                   />
                 </div>
 
-                <div hidden={detailsLocked}>
+                <div hidden={detailsLocked && !photoRequiredHere}>
                   <label className="mb-1 block font-medium text-slate-700 dark:text-slate-300">
                     Fotoğraflar <PhotoLabelMark required={photoRequiredHere} hasPhoto={(activeAnswer.photos?.length ?? 0) > 0} />
                   </label>

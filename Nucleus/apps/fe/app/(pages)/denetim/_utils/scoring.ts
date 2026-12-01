@@ -184,6 +184,8 @@ export type AnswerRowPayload = {
   explanation?: string;
   finding_type?: string;
   has_open_finding: boolean;
+  /** The photo of today's state, on an Orta/Kötü answer whose question already has an open finding and demands a photo (no new finding carries it). */
+  photo_before_url?: string;
   answered_at: string;
 };
 
@@ -199,6 +201,7 @@ export function answerRowsFor(
   answers: Readonly<Record<string, AnswerRowSource | undefined>>,
   hasOpenFinding: (questionId: string) => boolean,
   answeredAt: string,
+  photoUrlOf?: (questionId: string) => string | undefined,
 ): AnswerRowPayload[] {
   const rows: AnswerRowPayload[] = [];
   for (const q of questions) {
@@ -211,6 +214,7 @@ export function answerRowsFor(
       explanation: ans.explanation?.trim() || undefined,
       finding_type: ans.findingType || undefined,
       has_open_finding: ans.rating !== "good" && (!!ans.findingType || hasOpenFinding(q.id)),
+      ...(photoUrlOf?.(q.id) ? { photo_before_url: photoUrlOf(q.id) } : {}),
       answered_at: answeredAt,
     });
   }

@@ -54,7 +54,7 @@ describe("photoMissing — one answer (R72)", () => {
     expect(photoMissing({ requirePhoto: undefined }, answer("q", "medium"), true)).toBe(false);
   });
 
-  it("asks nothing when no new finding is raised", () => {
+  it("asks nothing when the answer is not asked for a photo", () => {
     expect(photoMissing(demands, answer("q", "bad"), false)).toBe(false);
   });
 
@@ -81,30 +81,41 @@ describe("questionsMissingPhoto — the form (R72)", () => {
       "S2-Q1": answer("S2-Q1", "medium", [photo]),
       "S2-Q2": answer("S2-Q2", "medium"),
     };
-    const gap = questionsMissingPhoto({ questions, answers, raisesFinding: raisesNow });
+    const gap = questionsMissingPhoto({ questions, answers, photoAsked: raisesNow });
     expect(gap.map((q) => q.id)).toEqual(["S1-Q1", "S2-Q2"]);
   });
 
-  it("does not ask for a photo on a question that already has an open finding", () => {
+  it("also asks for a photo on a question that already has an open finding (Notlar 30.11, satır 72)", () => {
     const answers = { "S1-Q1": answer("S1-Q1", "bad"), "S2-Q1": answer("S2-Q1", "bad") };
-    const open = (q: Question, ans: Answer) =>
-      requiresNewFinding(ans.rating, { hasOpenFinding: q.id === "S1-Q1" });
-    const gap = questionsMissingPhoto({ questions, answers, raisesFinding: open });
-    expect(gap.map((q) => q.id)).toEqual(["S2-Q1"]);
+    const openIds = new Set(["S1-Q1"]);
+    const asked = (q: Question, ans: Answer) =>
+      requiresNewFinding(ans.rating, { hasOpenFinding: openIds.has(q.id) }) || openIds.has(q.id);
+    const gap = questionsMissingPhoto({ questions, answers, photoAsked: asked });
+    expect(gap.map((q) => q.id)).toEqual(["S1-Q1", "S2-Q1"]);
+  });
+
+  it("a photo held for the open-finding question satisfies it", () => {
+    const answers = { "S1-Q1": answer("S1-Q1", "medium", [photo]) };
+    expect(questionsMissingPhoto({ questions, answers, photoAsked: () => true })).toEqual([]);
+  });
+
+  it("an İyi answer on an open-finding question is not asked for a photo", () => {
+    const answers = { "S1-Q1": answer("S1-Q1", "good") };
+    expect(questionsMissingPhoto({ questions, answers, photoAsked: () => true })).toEqual([]);
   });
 
   it("leaves an answer a correction did not change alone, and an old audit's answers with it", () => {
     const answers = { "S1-Q1": answer("S1-Q1", "bad") };
     const stored = (_q: Question, ans: Answer) => requiresNewFinding(ans.rating, { hasOpenFinding: false, storedRating: "bad" });
-    expect(questionsMissingPhoto({ questions, answers, raisesFinding: stored })).toEqual([]);
+    expect(questionsMissingPhoto({ questions, answers, photoAsked: stored })).toEqual([]);
     const wasGood = (_q: Question, ans: Answer) => requiresNewFinding(ans.rating, { hasOpenFinding: false, storedRating: "good" });
-    expect(questionsMissingPhoto({ questions, answers, raisesFinding: wasGood }).map((q) => q.id)).toEqual(["S1-Q1"]);
+    expect(questionsMissingPhoto({ questions, answers, photoAsked: wasGood }).map((q) => q.id)).toEqual(["S1-Q1"]);
   });
 
   it("finds nothing when no question demands a photo", () => {
     const plain = [question("S1-Q1", "S1", 1), question("S1-Q2", "S1", 2, false)];
     const answers = { "S1-Q1": answer("S1-Q1", "bad"), "S1-Q2": answer("S1-Q2", "bad") };
-    expect(questionsMissingPhoto({ questions: plain, answers, raisesFinding: raisesNow })).toEqual([]);
+    expect(questionsMissingPhoto({ questions: plain, answers, photoAsked: raisesNow })).toEqual([]);
   });
 
   it("finds nothing for a passive audit, whose record validates no question", () => {
@@ -118,7 +129,7 @@ describe("questionsMissingPhoto — the form (R72)", () => {
       needsFinding: () => true,
     });
     expect(record.passive).toBe(true);
-    const gap = questionsMissingPhoto({ questions: record.toValidate, answers: record.answers, raisesFinding: raisesNow });
+    const gap = questionsMissingPhoto({ questions: record.toValidate, answers: record.answers, photoAsked: raisesNow });
     expect(gap).toEqual([]);
   });
 
@@ -132,7 +143,7 @@ describe("questionsMissingPhoto — the form (R72)", () => {
       hasOpenFinding: () => false,
       needsFinding: () => true,
     });
-    const gap = questionsMissingPhoto({ questions: record.toValidate, answers: record.answers, raisesFinding: raisesNow });
+    const gap = questionsMissingPhoto({ questions: record.toValidate, answers: record.answers, photoAsked: raisesNow });
     expect(gap.map((q) => q.id)).toEqual(["S1-Q1"]);
   });
 });

@@ -3,6 +3,8 @@ import type { DetailsLock } from "../../_utils/findingDetailsLock";
 type FindingDetailsLockedProps = {
   /** Why no new finding is written from this form (findingDetailsLock.ts); null shows nothing. */
   lock: DetailsLock;
+  /** The photo field stays (the question demands one of today's state, stored on the answer): only the other fields are hidden. */
+  photoStays?: boolean;
 };
 
 const REASONS: Record<NonNullable<DetailsLock>, string> = {
@@ -18,15 +20,17 @@ const REASONS: Record<NonNullable<DetailsLock>, string> = {
  * İyi. Nothing typed there is saved, so the fields are hidden rather than
  * labelled "isteğe bağlı". The explanation stays: it is written to the answer.
  */
-export function FindingDetailsLocked({ lock }: FindingDetailsLockedProps) {
+export function FindingDetailsLocked({ lock, photoStays = false }: FindingDetailsLockedProps) {
   if (!lock) return null;
   return (
     <p
       role="note"
       className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
     >
-      {REASONS[lock]} Bulgu tipi, fotoğraf, alınacak faaliyet, termin ve yer kaydedilmeyeceği için gizlendi; gerekçenizi
-      Açıklama alanına yazabilirsiniz.
+      {REASONS[lock]}{" "}
+      {photoStays
+        ? "Bulgu tipi, alınacak faaliyet, termin ve yer kaydedilmeyeceği için gizlendi. Bu soruda fotoğraf zorunlu: bugünkü durumu gösteren fotoğraf cevabınıza kaydedilir; gerekçenizi Açıklama alanına yazabilirsiniz."
+        : "Bulgu tipi, fotoğraf, alınacak faaliyet, termin ve yer kaydedilmeyeceği için gizlendi; gerekçenizi Açıklama alanına yazabilirsiniz."}
     </p>
   );
 }

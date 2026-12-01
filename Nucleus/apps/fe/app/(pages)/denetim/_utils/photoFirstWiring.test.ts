@@ -14,7 +14,7 @@ describe("the photos of demanding questions go up before any row is written (onl
   it("submitForm uploads them after the offline branch and before the audit row, and stops the save when one fails", () => {
     const body = bodyOf("submitForm");
     const offline = body.indexOf("if (!isOnline) {");
-    const upload = body.indexOf("const uploadedFirst = await uploadRequiredPhotos(auditRecord.findings, 'audit')");
+    const upload = body.indexOf("const uploadedFirst = await uploadRequiredPhotos(auditPhotoItems, 'audit')");
     const stop = body.indexOf("if (!uploadedFirst) return false");
     const auditRow = body.indexOf("ADD_FIVE_S_AUDIT?.start");
     expect(offline).toBeGreaterThan(0);
@@ -43,7 +43,7 @@ describe("the photos of demanding questions go up before any row is written (onl
 
   it("the correction uploads them before its first write too", () => {
     const body = bodyOf("submitAuditEdit");
-    const upload = body.indexOf("const uploadedFirst = await uploadRequiredPhotos(auditRecord.findings, 'audit')");
+    const upload = body.indexOf("const uploadedFirst = await uploadRequiredPhotos(auditPhotoItems, 'audit')");
     const stop = body.indexOf("if (!uploadedFirst) return false");
     expect(upload).toBeGreaterThan(0);
     expect(stop).toBeGreaterThan(upload);
@@ -137,7 +137,7 @@ describe("the offline queue carries the flag and the replay decides before it cr
 
   it("replayFindingPhotoDecision runs after the photo uploads and before the finding is posted", () => {
     const code = findings();
-    const uploads = code.indexOf("up = await uploadAnswerPhoto({ file })");
+    const uploads = code.indexOf("await uploadQueuedPhotos(s, relatedPhotos)");
     const decision = code.indexOf("replayFindingPhotoDecision({");
     const post = code.indexOf("await startAsPromise(startFinding");
     expect(uploads).toBeGreaterThan(0);
@@ -159,7 +159,9 @@ describe("the offline queue carries the flag and the replay decides before it cr
     const code = findings();
     expect(code).toContain("!photoDecision.releasePhotoIds.includes(id)");
     expect(code).toContain("skippedPhotosNow -= skippedHere");
-    expect(code).toContain("skippedHere += 1");
+    // The upload loop (and its count of what was skipped) is one helper shared with the answers' photos.
+    expect(pageSource).toContain("skippedHere += 1");
+    expect(pageSource).toContain("const uploadQueuedPhotos = async (");
   });
 
   it("reads the question as it is now, through a ref, and the flag the form queued", () => {

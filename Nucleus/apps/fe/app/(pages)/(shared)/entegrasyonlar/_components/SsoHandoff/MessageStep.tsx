@@ -10,9 +10,9 @@ import { PRIMARY, SECONDARY } from "../../_utils/ssoHandoffText";
  * opens the reader's own mail program with the text filled in; the site sends
  * nothing.
  */
-export function MessageStep({ plan, screenUrl }: { plan: HandoffPlan; screenUrl: string }) {
+export function MessageStep({ plan }: { plan: HandoffPlan }) {
   if (plan.verdict === "invalid") return null;
-  const message = handoffMessage(plan, screenUrl);
+  const message = handoffMessage(plan);
 
   const copy = async () => {
     const copied = await copyText(`${message.subject}\n\n${message.body}`);

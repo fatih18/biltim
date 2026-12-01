@@ -91,8 +91,8 @@ function prerequisite(plan: HandoffPlan): string[] {
   return [];
 }
 
-/** The message for the identity team; `screenUrl` is where the values can be entered directly. */
-export function handoffMessage(plan: HandoffPlan, screenUrl: string): HandoffMessage {
+/** The message for the identity team. The screen address is left out on purpose: it is only reachable through the jump server. */
+export function handoffMessage(plan: HandoffPlan): HandoffMessage {
   const body = [
     "Merhaba,",
     "",
@@ -106,15 +106,15 @@ export function handoffMessage(plan: HandoffPlan, screenUrl: string): HandoffMes
     `     ${plan.redirectUri}`,
     "2. Authentication: başka platform, implicit grant ya da ID token gerekmez (authorization code akışı kullanılır).",
     "3. Certificates & secrets > New client secret (öneri: 24 ay).",
-    "4. API permissions: Microsoft Graph > User.Read (Delegated). Uygulama openid, email, profile ve User.Read ister; yönetici onayı gerekmez.",
+    "4. API permissions: Microsoft Graph > User.Read (Delegated). Uygulama openid, email, profile ve User.Read ister.",
+    '   User.Read (Delegated) normalde yönetici onayı gerektirmez. Ancak kiracınızda kullanıcı onayı kapalıysa aynı sayfada "Grant admin consent for <kiracı adı>" düğmesine basılmalıdır; basılmazsa ilk girişte "Need admin approval" uyarısı çıkar.',
     "",
     "Bize dönmeniz gereken üç değer (Overview ekranından):",
     "- Directory (tenant) ID",
     "- Application (client) ID",
     "- Client secret Value (Secret ID değil)",
     "",
-    "Client secret'ı e-postayla göndermek istemezseniz üç değeri godmin hesabıyla doğrudan şu ekrana girebilirsiniz; değerler sunucuda şifreli saklanır:",
-    screenUrl,
+    "Üç değeri bu mesajı size gönderen, uygulamayı yöneten sistem yöneticisine iletin. Client secret'ı lütfen düz e-postayla değil güvenli bir kanaldan iletin; isterseniz değerleri sistem yöneticisi kendisi uygulamadaki ekrana girer.",
     "",
     "Sunucunun login.microsoftonline.com ve graph.microsoft.com adreslerine 443 portundan çıkışı açık olmalıdır.",
     "Yalnız uygulamada hesabı açılmış kişiler girebilir; eşleşme e-posta adresiyledir.",

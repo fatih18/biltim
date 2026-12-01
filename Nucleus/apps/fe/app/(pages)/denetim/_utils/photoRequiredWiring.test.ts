@@ -14,7 +14,7 @@ import { bodyOf, pageCode } from "./pageSource";
 describe("the photo rule is asked wherever the form blocks a save", () => {
   it("submitForm blocks on a missing photo like on a missing explanation, and says which questions", () => {
     const body = bodyOf("submitForm");
-    expect(body).toContain("photoMissing(q, ans, needsFindingDetails(q.id, ans))");
+    expect(body).toContain("photoMissing(q, ans, answerPhotoAsked(q.id, ans))");
     expect(body).toContain("missing.add(q.id)");
     expect(body).toContain("photoGapToast(photoGap, steps)");
   });
@@ -23,7 +23,7 @@ describe("the photo rule is asked wherever the form blocks a save", () => {
     const code = pageCode;
     const live = code.slice(code.indexOf("const liveUnanswered"), code.indexOf("const [hasAttempted"));
     expect(live.length).toBeGreaterThan(200);
-    expect(live).toContain("photoMissing(q, ans, needsFindingDetails(q.id, ans))");
+    expect(live).toContain("photoMissing(q, ans, answerPhotoAsked(q.id, ans))");
     expect(live).toContain("if (!answersRequired) return s");
   });
 

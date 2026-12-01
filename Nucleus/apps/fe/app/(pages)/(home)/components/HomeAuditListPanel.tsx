@@ -17,6 +17,9 @@ import { PlanRowCells } from "../_components/PlanRowCells";
 import { PlanDateCell } from "../_components/PlanDateCell";
 import { listByDay } from "../_utils/listByDay";
 import { TAB_SORT_DIRECTION } from "../_utils/tabStatus";
+import { FOCUS_ROW_CLASS } from "../_utils/homeFocus";
+import { useFocusedPlan } from "../_hooks/useFocusedPlan";
+import { PlanFocusNote } from "../_components/PlanFocusNote";
 
 type AuditTeamLite = { id: string; name?: string | null; isActive: boolean };
 
@@ -124,6 +127,11 @@ export function HomeAuditListPanel(props: {
     dateEditRule: (plan: AuditPlanRow) => DateEditRule;
     onUpdatePlanDate: (planId: string, dateYYYYMMDD: string, newCount: number) => void;
     loadDateConflicts?: DayConflictLoader;
+    /** The plan the address names (bell notification), and a counter that changes with each such address. */
+    focusPlanId?: string | null;
+    focusKey?: number;
+    /** Which tab `plans` was loaded for; the list is only searched once it is the tab on screen. */
+    listTab?: HomeTab;
 }) {
     const {
         auditDateById,
@@ -155,6 +163,9 @@ export function HomeAuditListPanel(props: {
         dateEditRule,
         onUpdatePlanDate,
         loadDateConflicts,
+        focusPlanId = null,
+        focusKey = 0,
+        listTab,
     } = props;
 
 
@@ -165,6 +176,12 @@ export function HomeAuditListPanel(props: {
 
     // One row per audit, under the day it was done when that is not the planned day (R43).
     const entries = listByDay(plans, auditDateById ?? {}, TAB_SORT_DIRECTION[tab]);
+    const { highlightedId, missing } = useFocusedPlan({
+        planId: focusPlanId,
+        focusKey,
+        ready: !loading && listTab === tab,
+        found: entries.some((e) => e.plan.id === focusPlanId),
+    });
 
     const startEdit = (p: AuditPlanRow) => {
         setEditingId(p.id);
@@ -224,7 +241,7 @@ export function HomeAuditListPanel(props: {
                     />
 
                     <button
-                        className="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/60 px-3 py-2 text-xs hover:bg-slate-100 hover:dark:bg-slate-950 disabled:opacity-50"
+                        className="min-h-11 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/60 px-3 py-2 text-xs hover:bg-slate-100 hover:dark:bg-slate-950 disabled:opacity-50 sm:min-h-9"
                         onClick={onRefresh}
                         disabled={!onRefresh || loading}
                     >
@@ -234,6 +251,7 @@ export function HomeAuditListPanel(props: {
             </div>
 
             <div className="p-4">
+                {missing && <PlanFocusNote />}
                 <div className="overflow-hidden rounded-lg border border-slate-300 dark:border-slate-800">
                     {/*
                       Six column labels do not fit a phone: measured at 375px they
@@ -271,7 +289,12 @@ export function HomeAuditListPanel(props: {
                                 (editDate < parentRange.start || editDate > parentRange.end));
 
                             return (
-                                <div key={entry.key} className="grid grid-cols-2 items-start gap-x-3 gap-y-2 border-t border-slate-300 dark:border-slate-800/80 px-3 py-2 sm:grid-cols-3 md:grid-cols-12 md:gap-2">
+                                <div
+                                    key={entry.key}
+                                    data-plan-row={p.id}
+                                    tabIndex={-1}
+                                    className={`grid grid-cols-2 items-start gap-x-3 gap-y-2 border-t border-slate-300 dark:border-slate-800/80 px-3 py-2 outline-none motion-safe:transition-colors motion-safe:duration-500 sm:grid-cols-3 md:grid-cols-12 md:gap-2 ${highlightedId === p.id ? FOCUS_ROW_CLASS : ""}`}
+                                >
                                     {/* Tarih; while the date is being edited it takes the whole line of a card */}
                                     <div className={isEditing ? "col-span-2 sm:col-span-3 md:col-span-2" : "col-span-1 md:col-span-2"}>
                                         <MobileCellLabel>Tarih</MobileCellLabel>
@@ -301,7 +324,7 @@ export function HomeAuditListPanel(props: {
                                                 <ChosenDayConflicts load={loadDateConflicts} planId={p.id} day={editDate} />
                                                 <div className="flex gap-1">
                                                     <button
-                                                        className="rounded-md border border-emerald-800/60 bg-emerald-100 dark:bg-emerald-950/30 px-3 py-1 text-xs text-emerald-700 dark:text-emerald-200 hover:bg-emerald-950/50 disabled:opacity-50"
+                                                        className="min-h-11 sm:min-h-7 rounded-md border border-emerald-800/60 bg-emerald-100 dark:bg-emerald-950/30 px-3 py-1 text-xs text-emerald-700 dark:text-emerald-200 hover:bg-emerald-950/50 disabled:opacity-50"
                                                         onClick={() => saveEdit(p)}
                                                         disabled={!editDate || outOfRange}
                                                     >
@@ -372,7 +395,7 @@ export function HomeAuditListPanel(props: {
                                             <button
                                                 type="button"
                                                 onClick={() => onEditCompletedAudit(p)}
-                                                className="rounded-md border border-indigo-800/60 bg-indigo-100 dark:bg-indigo-950/30 px-2 py-1 text-[11px] font-semibold text-indigo-700 dark:text-indigo-200 hover:bg-indigo-200 hover:dark:bg-indigo-950/60"
+                                                className="min-h-11 sm:min-h-7 rounded-md border border-indigo-800/60 bg-indigo-100 dark:bg-indigo-950/30 px-2 py-1 text-[11px] font-semibold text-indigo-700 dark:text-indigo-200 hover:bg-indigo-200 hover:dark:bg-indigo-950/60"
                                                 title="Denetimi soru-cevap ekranında düzenle (Merkez Ekip)"
                                             >
                                                 Düzenle
@@ -382,7 +405,7 @@ export function HomeAuditListPanel(props: {
                                             <button
                                                 type="button"
                                                 onClick={() => onRejectPlan(p)}
-                                                className="rounded-md border border-rose-300 bg-rose-100 px-2 py-1 text-[11px] font-semibold text-rose-800 hover:bg-rose-200 dark:border-rose-800/60 dark:bg-rose-950/30 dark:text-rose-200 dark:hover:bg-rose-950/60"
+                                                className="min-h-11 sm:min-h-7 rounded-md border border-rose-300 bg-rose-100 px-2 py-1 text-[11px] font-semibold text-rose-800 hover:bg-rose-200 dark:border-rose-800/60 dark:bg-rose-950/30 dark:text-rose-200 dark:hover:bg-rose-950/60"
                                                 title="Denetimi sebebiyle birlikte ekibine düzeltme için geri gönder"
                                             >
                                                 Reddet
@@ -392,7 +415,7 @@ export function HomeAuditListPanel(props: {
                                             <button
                                                 type="button"
                                                 onClick={() => onEditScores(p)}
-                                                className="text-[11px] text-indigo-700 dark:text-indigo-300 hover:underline"
+                                                className="inline-flex min-h-11 min-w-11 items-center text-[11px] text-indigo-700 dark:text-indigo-300 hover:underline sm:min-h-6"
                                                 title="Yalnız puanları düzelt"
                                             >
                                                 Puanlar

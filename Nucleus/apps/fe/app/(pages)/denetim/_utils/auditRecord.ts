@@ -70,6 +70,11 @@ export type AuditRecordInput<A extends RecordableAnswer> = {
   hasOpenFinding: (questionId: string) => boolean;
   /** The answer has to carry a NEW finding, so saving writes one (scoring.ts → requiresNewFinding). */
   needsFinding: (answer: A) => boolean;
+  /**
+   * The answer carries a photo of today's state although it writes no finding: Orta/Kötü on a
+   * question that demands a photo and already has an open finding (photoRequired.ts). Default: none.
+   */
+  needsAnswerPhoto?: (answer: A) => boolean;
 };
 
 export type AuditRecord<A extends RecordableAnswer> = {
@@ -92,14 +97,16 @@ export type AuditRecord<A extends RecordableAnswer> = {
   nonGood: readonly A[];
   /** The non-good answers that write a new finding: a type was picked and a new one is due. */
   findings: readonly A[];
+  /** The recorded non-good answers whose photo goes on the answer row (no finding of their own); empty while passive. */
+  answerPhotos: readonly A[];
   /** Every recorded answer with its question, in question order (a correction patches or adds each). */
   answered: readonly { question: Question; answer: A }[];
   /** One five_s_audit_answers row per recorded answer; the queue stores and the save posts the same rows. */
-  answerRows: (answeredAt: string) => AnswerRowPayload[];
+  answerRows: (answeredAt: string, photoUrlOf?: (questionId: string) => string | undefined) => AnswerRowPayload[];
 };
 
 export function buildAuditRecord<A extends RecordableAnswer>(input: AuditRecordInput<A>): AuditRecord<A> {
-  const { attendance, steps, questions, hasOpenFinding, needsFinding } = input;
+  const { attendance, steps, questions, hasOpenFinding, needsFinding, needsAnswerPhoto } = input;
   const answers = answersToStore(attendance, input.answers);
   const passive = isAuditPassive(attendance);
   const answersRequired = areAnswersRequired(attendance);
@@ -125,8 +132,9 @@ export function buildAuditRecord<A extends RecordableAnswer>(input: AuditRecordI
     attendanceStamp: attendanceToRecord(attendance),
     nonGood,
     findings: nonGood.filter((a) => !!a.findingType && needsFinding(a)),
+    answerPhotos: needsAnswerPhoto ? nonGood.filter((a) => !needsFinding(a) && needsAnswerPhoto(a)) : [],
     answered,
-    answerRows: (answeredAt) => answerRowsFor(questions, answers, hasOpenFinding, answeredAt),
+    answerRows: (answeredAt, photoUrlOf) => answerRowsFor(questions, answers, hasOpenFinding, answeredAt, photoUrlOf),
   };
 }
 

@@ -7,7 +7,7 @@
 
 const ROLE_LABELS: Record<string, string> = {
   godmin: 'godmin',
-  'super admin': 'Super Admin',
+  'super admin': 'Süper Yönetici',
   'content manager core team': 'Merkez Ekip',
   manager: 'Müdür',
   'field manager': 'Saha Sorumlusu',
@@ -18,7 +18,7 @@ const ROLE_DESCRIPTIONS: Record<string, string> = {
   godmin: 'Sistem hesabı: her şey.',
   'super admin': 'Yönetici.',
   'content manager core team':
-    'Anahtar kullanıcı: planlama, onay, düzeltme, kullanıcı ve ana veri yönetimi dahil tüm yetkiler.',
+    'Denetimleri planlar, onaylar ve düzeltir; kullanıcıları ve ana verileri yönetir.',
   manager: 'Denetim planlar ve her şeyi görür; onaylayamaz.',
   'field manager': 'Kendi lokasyonunun bulgularını görür ve sonrası fotoğrafıyla kapatır.',
   auditor: 'Kendi ekibinin denetimlerini yapar, bulgu ekler; bulgu değiştiremez.',
@@ -43,9 +43,17 @@ export function roleLabel(role: RoleLike): string {
   return ROLE_LABELS[key(role.name)] ?? clean(role.name)
 }
 
-/** Sistem rolleri için sabit Türkçe açıklama; bilinmeyen rolde `fallback`. */
+/**
+ * Yalnız bilinen altı sistem rolü sabit haritadan açıklama alır; haritada
+ * olmayan rol, veritabanı açıklaması (`fallback`) doluysa onu gösterir.
+ */
 export function roleDescription(role: RoleLike, fallback: string | null = null): string | null {
-  return ROLE_DESCRIPTIONS[key(role.name)] ?? fallback
+  const fixed = ROLE_DESCRIPTIONS[key(role.name)]
+  if (fixed) {
+    return fixed
+  }
+  const stored = clean(fallback)
+  return stored || null
 }
 
 /** Rol rozeti: sistem rolü mü, yönetici tarafından eklenmiş mi. */

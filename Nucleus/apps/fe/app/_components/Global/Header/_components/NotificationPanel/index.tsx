@@ -2,7 +2,7 @@
 
 import { useGenericApiActions } from '@/app/_hooks/UseNucleusApi'
 import { useGetUserRole } from '@/app/_hooks/user/useGetUserRole'
-import { targetAccessFor } from '@/app/_utils/notificationTarget'
+import { targetAccessFor, withOpenNonce } from '@/app/_utils/notificationTarget'
 import { Bell } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import type React from 'react'
@@ -40,7 +40,8 @@ export function NotificationPanel(): React.JSX.Element {
 
   function go(href: string): undefined {
     store.isOpen = false
-    router.push(href)
+    // A fresh address per click, so opening the same notification again still moves the home page (homeFocus ignores `n`).
+    router.push(withOpenNonce(href, Date.now()))
     return undefined
   }
 

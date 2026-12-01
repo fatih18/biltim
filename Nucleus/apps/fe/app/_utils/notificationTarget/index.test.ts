@@ -2,7 +2,8 @@ import { describe, expect, test } from 'bun:test'
 import { notificationRecordId, notificationTarget, targetAccessFor } from './index'
 
 const ID = '0b9f3c1e-2a4d-4e6f-8a1b-123456789abc'
-const ALL = { canStartAudit: true, canSeeFindings: true }
+const ALL = { opensAuditDirectly: false, canSeeFindings: true }
+const auditorOnly = targetAccessFor(['Auditor'], false)
 
 describe('notificationRecordId', () => {
   test('reads the id out of each source prefix', () => {
@@ -17,24 +18,43 @@ describe('notificationRecordId', () => {
 })
 
 describe('notificationTarget', () => {
-  test('plan_created opens the audit of that plan for those who may start it', () => {
-    expect(notificationTarget({ type: 'plan_created', source: `plan-created:${ID}` }, ALL)?.href).toBe(
-      `/denetim?planId=${ID}`
-    )
+  test('plan_created opens the audit form only for an auditor-only account', () => {
+    expect(notificationTarget({ type: 'plan_created', source: `plan-created:${ID}` }, auditorOnly)).toEqual({
+      href: `/denetim?planId=${ID}`,
+      label: 'Denetimi aç',
+    })
   })
-  test('plan_created sends a field manager to the home page', () => {
-    const access = targetAccessFor(['field manager'], false)
-    expect(notificationTarget({ type: 'plan_created', source: `plan-created:${ID}` }, access)?.href).toBe('/')
+  test('plan_created shows the plan on the home page for everyone else', () => {
+    const item = { type: 'plan_created', source: `plan-created:${ID}` }
+    for (const roles of [['field manager'], ['content manager core team'], ['auditor', 'field manager'], ['manager']]) {
+      expect(notificationTarget(item, targetAccessFor(roles, false))).toEqual({
+        href: `/?tab=upcoming&planId=${ID}`,
+        label: 'Ana sayfada göster',
+      })
+    }
+    expect(notificationTarget(item, targetAccessFor(['auditor'], true))?.href).toBe(`/?tab=upcoming&planId=${ID}`)
   })
-  test('plan types lead to the home page', () => {
-    for (const type of ['plan_completed', 'audit_rejected', 'plan_date_changed', 'audit_edited', 'audit_submitted']) {
-      expect(notificationTarget({ type, source: `plan:${ID}` }, ALL)?.href).toBe('/')
+  test('plan_created without a plan id still opens the upcoming tab', () => {
+    expect(notificationTarget({ type: 'plan_created' }, auditorOnly)?.href).toBe('/?tab=upcoming')
+  })
+  test('each plan event leads to the tab its plan sits on, with the plan id', () => {
+    const expected: Record<string, [string, string]> = {
+      audit_submitted: ['approval', 'Onay bekleyenlerde göster'],
+      audit_edited: ['approval', 'Onay bekleyenlerde göster'],
+      plan_completed: ['completed', 'Tamamlananlarda göster'],
+      audit_rejected: ['upcoming', 'Planlarda göster'],
+      plan_date_changed: ['upcoming', 'Planlarda göster'],
+    }
+    for (const [type, [tab, label]] of Object.entries(expected)) {
+      expect(notificationTarget({ type, source: `plan:${ID}` }, ALL)).toEqual({
+        href: `/?tab=${tab}&planId=${ID}`,
+        label,
+      })
     }
   })
   test('a finding notice leads to bulgular, unless the account cannot open it', () => {
     expect(notificationTarget({ type: 'single_finding_created' }, ALL)?.href).toBe('/bulgular')
-    const auditor = targetAccessFor(['Auditor'], false)
-    expect(notificationTarget({ type: 'single_finding_created' }, auditor)).toBeNull()
+    expect(notificationTarget({ type: 'single_finding_created' }, auditorOnly)).toBeNull()
   })
   test('an unknown type has no button', () => {
     expect(notificationTarget({ type: 'system', source: `plan:${ID}` }, ALL)).toBeNull()
@@ -43,9 +63,24 @@ describe('notificationTarget', () => {
 })
 
 describe('targetAccessFor', () => {
-  test('godmin may do both, a dual auditor + field manager sees findings', () => {
+  test('godmin, a dual auditor + field manager and a manager are not auditor-only', () => {
     expect(targetAccessFor([], true)).toEqual(ALL)
-    expect(targetAccessFor(['auditor', 'field manager'], false)).toEqual({ canStartAudit: true, canSeeFindings: true })
-    expect(targetAccessFor(['manager'], false).canStartAudit).toBe(false)
+    expect(targetAccessFor(['auditor', 'field manager'], false)).toEqual(ALL)
+    expect(targetAccessFor(['manager'], false)).toEqual(ALL)
+  })
+  test('an auditor-only account opens audits directly and cannot see findings', () => {
+    expect(auditorOnly).toEqual({ opensAuditDirectly: true, canSeeFindings: false })
+    expect(targetAccessFor(['denetçi'], false).opensAuditDirectly).toBe(true)
   })
 })
+
+describe("opening the same notification twice", () => {
+  test("adds a per-click marker to home addresses only, which the home page ignores", async () => {
+    const { withOpenNonce } = await import("./index");
+    const { parseHomeFocus } = await import("@/app/(pages)/(home)/_utils/homeFocus");
+    const href = "/?tab=approval&planId=0b5d3b2e-6f1a-4c3e-9d2a-1f2e3d4c5b6a";
+    expect(withOpenNonce(href, 1)).not.toBe(withOpenNonce(href, 2));
+    expect(parseHomeFocus(withOpenNonce(href, 7).slice(2))).toEqual(parseHomeFocus(href.slice(2)));
+    expect(withOpenNonce("/bulgular", 3)).toBe("/bulgular");
+  });
+});

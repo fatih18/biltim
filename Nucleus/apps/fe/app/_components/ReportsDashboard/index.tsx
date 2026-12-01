@@ -86,7 +86,7 @@ function Card(props: {
             type="button"
             onClick={props.onExport}
             disabled={props.exporting}
-            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-emerald-700/50 bg-white dark:bg-slate-950/60 px-2 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 hover:dark:bg-emerald-950/30 disabled:opacity-50"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md border border-emerald-700/50 sm:min-h-7 bg-white dark:bg-slate-950/60 px-2 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 hover:dark:bg-emerald-950/30 disabled:opacity-50"
             title="Bu raporu Excel olarak indir"
           >
             {props.exporting ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
@@ -536,7 +536,7 @@ export function ReportsDashboard({ compact = false }: { compact?: boolean }) {
             id={fromId}
             value={dateFrom}
             onChange={setDateFrom}
-            className="date-dark rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 px-3 py-2 text-xs outline-none ring-sky-500/40 focus:border-sky-400 focus:ring-2"
+            className="date-dark min-h-11 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 px-3 py-2 text-xs outline-none ring-sky-500/40 focus:border-sky-400 focus:ring-2"
           />
         </div>
         <div className="space-y-1">
@@ -545,14 +545,14 @@ export function ReportsDashboard({ compact = false }: { compact?: boolean }) {
             id={toId}
             value={dateTo}
             onChange={setDateTo}
-            className="date-dark rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 px-3 py-2 text-xs outline-none ring-sky-500/40 focus:border-sky-400 focus:ring-2"
+            className="date-dark min-h-11 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 px-3 py-2 text-xs outline-none ring-sky-500/40 focus:border-sky-400 focus:ring-2"
           />
         </div>
         <button
           type="button"
           onClick={fetchData}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/60 px-3 py-2 text-xs hover:bg-slate-100 hover:dark:bg-slate-950 disabled:opacity-50"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/60 px-3 py-2 text-xs hover:bg-slate-100 sm:min-h-9 hover:dark:bg-slate-950 disabled:opacity-50"
         >
           {loading ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
           Yenile
@@ -561,7 +561,7 @@ export function ReportsDashboard({ compact = false }: { compact?: boolean }) {
           type="button"
           onClick={() => exportSection('all')}
           disabled={exporting === 'all'}
-          className="inline-flex items-center gap-1.5 rounded-md border border-emerald-700/50 bg-white dark:bg-slate-950/60 px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 hover:dark:bg-emerald-950/30 disabled:opacity-50"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-emerald-700/50 bg-white dark:bg-slate-950/60 px-3 py-2 text-xs font-medium sm:min-h-9 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 hover:dark:bg-emerald-950/30 disabled:opacity-50"
           title="Tüm raporlar, her biri ayrı sayfada"
         >
           {exporting === 'all' ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}

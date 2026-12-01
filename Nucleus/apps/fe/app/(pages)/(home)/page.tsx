@@ -2,7 +2,7 @@
 
 import { atUtcMidnight } from "@/app/_utils/auditDate";
 import { loadDayConflicts } from "@/app/_utils/dateConflicts/dayWorld";
-import React from "react";
+import React, { Suspense } from "react";
 import { useRouter } from "next/navigation";
 import { useGenericApiActions } from "@/app/_hooks/UseNucleusApi";
 import { useGetUserRole } from "@/app/_hooks/user/useGetUserRole";
@@ -16,6 +16,8 @@ import { TAB_SORT_DIRECTION, TAB_STATUS_FILTERS } from "./_utils/tabStatus";
 import type { TabCondition } from "./_utils/tabCondition";
 import { planDates } from "./_utils/planRow";
 import { RejectPlanDialog } from "./_components/RejectPlanDialog";
+import { HomeUrlFocus } from "./_components/HomeUrlFocus";
+import { focusNeedsRefetch, PLAN_PAGE_LIMIT, type HomeFocus } from "./_utils/homeFocus";
 import { isCarriedOutPlan, rowActionsFor } from "@/app/_utils/planReview";
 
 import { HomeAuditListPanel } from "./components/HomeAuditListPanel";
@@ -232,6 +234,18 @@ export default function Page() {
   const benRef = React.useRef<string>("");
   const [tab, setTab] = React.useState<HomeTab>("upcoming");
   const tabRef = React.useRef(tab);
+  // True once a list read has finished (set by fetchAll); false while the first load is still pending.
+  const firstLoadSettledRef = React.useRef(false);
+  // The tab `plans` was loaded for, and what the address asks to bring into view (bell notifications).
+  const [loadedTab, setLoadedTab] = React.useState<HomeTab | null>(null);
+  const [focus, setFocus] = React.useState<{ planId: string | null; key: number }>({ planId: null, key: 0 });
+  const applyUrlFocus = (next: HomeFocus) => {
+    if (next.tab) setTab(next.tab);
+    // Already on that tab: the list may predate the plan the notification is about.
+    // (Not while the first load is still pending: it brings the list anyway.)
+    if (focusNeedsRefetch({ planId: next.planId, sameTab: !next.tab || next.tab === tabRef.current, firstLoadSettled: firstLoadSettledRef.current })) fetchAll();
+    setFocus((prev) => ({ planId: next.planId, key: prev.key + 1 }));
+  };
   const [counts, setCounts] = React.useState<Record<HomeTab, number | null>>({
     upcoming: null,
     approval: null,
@@ -292,7 +306,10 @@ export default function Page() {
     };
     const end = () => {
       pending -= 1;
-      if (pending <= 0) setLoading(false);
+      if (pending <= 0) {
+        firstLoadSettledRef.current = true;
+        setLoading(false);
+      }
     };
 
     const run = (starter: any, args: any) => {
@@ -355,7 +372,7 @@ export default function Page() {
     run(startPlans, {
       payload: {
         page: 1,
-        limit: 50,
+        limit: PLAN_PAGE_LIMIT,
         sort: [{ field: "planned_date", direction: TAB_SORT_DIRECTION[currentTab] }],
         filters,
       },
@@ -369,6 +386,7 @@ export default function Page() {
           title: p?.title ?? null,
         }));
         setPlans(mapped as AuditPlanRow[]);
+        setLoadedTab(currentTab);
         okuIlgili(mapped);
         okuDenetimTarihleri(mapped);
         const meta = (res?.pagination ?? res?.meta ?? res?.data?.meta) as
@@ -1045,6 +1063,10 @@ export default function Page() {
 
   return (
     <main className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-50 px-4 py-6 md:px-8">
+      {/* useSearchParams needs a Suspense boundary on a prerendered page. */}
+      <Suspense fallback={null}>
+        <HomeUrlFocus onChange={applyUrlFocus} />
+      </Suspense>
       <div className="mx-auto max-w-7xl space-y-6">
         <HomeAuditListPanel
           plans={plans}
@@ -1076,6 +1098,9 @@ export default function Page() {
           auditReportBusyId={auditReport.busyId}
           tab={tab}
           onTabChange={setTab}
+          focusPlanId={focus.planId}
+          focusKey={focus.key}
+          listTab={loadedTab ?? undefined}
           counts={counts}
           auditDateById={auditDateById}
         />

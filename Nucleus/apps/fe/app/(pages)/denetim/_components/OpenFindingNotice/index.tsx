@@ -4,6 +4,8 @@ type OpenFindingNoticeProps = {
   /** The question's open findings by number ("#7"), see singleFinding.ts → openFindingsFor. */
   labels: readonly string[];
   rating: Rating | null | undefined;
+  /** The question demands a photo: an Orta/Kötü answer on it carries one of today's state (answerPhoto.ts). */
+  photoRequired?: boolean;
 };
 
 /*
@@ -13,17 +15,19 @@ type OpenFindingNoticeProps = {
  * one is the finding); İyi is refused while the finding is open (Notlar 30.11,
  * Sayfa 4 and 8).
  */
-function hintFor(rating: Rating | null | undefined): string {
+function hintFor(rating: Rating | null | undefined, photoRequired: boolean): string {
   if (rating === "good") {
     return "Bu soruda kapanmamış bulgu var; İyi seçilemez. Orta ya da Kötü seçin. Sorun giderildiyse bulgu önce Bulgular ekranında kapatılmalı.";
   }
   if (rating === "medium" || rating === "bad") {
-    return "Bu soru zaten açık bir bulguya bağlı: bulgu detayı ve açıklama istenmez, ikinci bir bulgu açılmaz.";
+    return photoRequired
+      ? "Bu soru zaten açık bir bulguya bağlı: bulgu detayı ve açıklama istenmez, ikinci bir bulgu açılmaz. Bu soruda fotoğraf zorunlu: bugünkü durumu gösteren en az bir fotoğraf ekleyin."
+      : "Bu soru zaten açık bir bulguya bağlı: bulgu detayı ve açıklama istenmez, ikinci bir bulgu açılmaz.";
   }
   return "Bu soruya bağlı açık bir bulgu var: İyi seçilemez. Orta ya da Kötü seçerseniz bulgu detayı ve açıklama gerekmez.";
 }
 
-export function OpenFindingNotice({ labels, rating }: OpenFindingNoticeProps) {
+export function OpenFindingNotice({ labels, rating, photoRequired = false }: OpenFindingNoticeProps) {
   if (labels.length === 0) return null;
   return (
     <span className="mt-1 block">
@@ -33,7 +37,7 @@ export function OpenFindingNotice({ labels, rating }: OpenFindingNoticeProps) {
       >
         ⚠ Açık bulgu {labels.join(", ")}
       </span>
-      <span className="mt-1 block text-[11px] text-slate-700 dark:text-slate-300">{hintFor(rating)}</span>
+      <span className="mt-1 block text-[11px] text-slate-700 dark:text-slate-300">{hintFor(rating, photoRequired)}</span>
     </span>
   );
 }

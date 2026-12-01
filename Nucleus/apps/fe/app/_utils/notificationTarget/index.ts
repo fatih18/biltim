@@ -14,11 +14,15 @@ export type NotificationLike = {
 
 export type NotificationTarget = { href: string; label: string }
 
-/** What the signed-in account may open, so a button never leads to a refusal. */
-export type TargetAccess = { canStartAudit: boolean; canSeeFindings: boolean }
+/**
+ * What the signed-in account may open, so a button never leads to a refusal.
+ * `opensAuditDirectly`: an auditor-only account starts audits from the home
+ * list anyway, so a new plan opens its audit form; everyone else is shown the
+ * plan on the home page (the bell does not know whose team the plan is).
+ */
+export type TargetAccess = { opensAuditDirectly: boolean; canSeeFindings: boolean }
 
 const SOURCE_ID = /^[a-z][a-z0-9_-]*:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i
-const AUDIT_ROLES = ['auditor', 'denetçi', 'super admin', 'content manager core team']
 
 /** The record id a notification names, or null. */
 export function notificationRecordId(item: NotificationLike): string | null {
@@ -28,36 +32,57 @@ export function notificationRecordId(item: NotificationLike): string | null {
   return entityId ? entityId : null
 }
 
-/** Field managers and managers read plans; auditors and the central team start audits. */
+/** An auditor-only account starts audits from home; field managers and managers read plans and findings. */
 export function targetAccessFor(roleNames: readonly string[], isGod: boolean): TargetAccess {
   const names = roleNames.map(normalizeRoleName)
   const isAuditorOnly =
     names.some((n) => n === 'auditor' || n === 'denetçi') &&
     !names.some((n) => n === 'super admin' || n === 'godmin' || n === 'manager' || n === 'field manager' || n.includes('core team'))
-  return {
-    canStartAudit: isGod || names.some((n) => AUDIT_ROLES.includes(n) || n.includes('core team')),
-    canSeeFindings: isGod || !isAuditorOnly,
-  }
+  return { opensAuditDirectly: isAuditorOnly && !isGod, canSeeFindings: isGod || !isAuditorOnly }
 }
 
-const HOME: NotificationTarget = { href: '/', label: 'Ana sayfada aç' }
+type HomeTabKey = 'upcoming' | 'approval' | 'completed'
 
-/** The button for a notification, or null when it has none (unknown type, or nothing to open). */
+const HOME_TAB_LABEL: Record<HomeTabKey, string> = {
+  upcoming: 'Planlarda göster',
+  approval: 'Onay bekleyenlerde göster',
+  completed: 'Tamamlananlarda göster',
+}
+
+/** The home page on `tab`, with the plan to scroll to and highlight when the notification names one. */
+/** The target address with a per-click marker, so the same notification opened twice is two navigations. In-app paths only. */
+export function withOpenNonce(href: string, nonce: number): string {
+  if (!href.startsWith("/?")) return href;
+  return `${href}&n=${nonce}`;
+}
+
+function homeTarget(tab: HomeTabKey, id: string | null, label: string = HOME_TAB_LABEL[tab]): NotificationTarget {
+  const params = new URLSearchParams({ tab })
+  if (id) params.set('planId', id)
+  return { href: `/?${params.toString()}`, label }
+}
+
+/**
+ * The button for a notification, or null when it has none (unknown type, or nothing to open).
+ * The tab is the one the plan sits on when the event happens: a new, moved or rejected plan is
+ * still open (upcoming), a submitted or edited audit waits for approval, an approved one is completed.
+ */
 export function notificationTarget(item: NotificationLike, access: TargetAccess): NotificationTarget | null {
   const id = notificationRecordId(item)
   switch (item.type) {
     case 'plan_created':
-      if (id && access.canStartAudit) {
+      if (id && access.opensAuditDirectly) {
         return { href: `/denetim?planId=${encodeURIComponent(id)}`, label: 'Denetimi aç' }
       }
-      return HOME
+      return homeTarget('upcoming', id, 'Ana sayfada göster')
     case 'audit_submitted':
-      return { href: '/', label: 'Onay bekleyenleri aç' }
+    case 'audit_edited':
+      return homeTarget('approval', id)
     case 'plan_completed':
+      return homeTarget('completed', id)
     case 'audit_rejected':
     case 'plan_date_changed':
-    case 'audit_edited':
-      return HOME
+      return homeTarget('upcoming', id)
     case 'single_finding_created':
       return access.canSeeFindings ? { href: '/bulgular', label: 'Bulgulara git' } : null
     default:

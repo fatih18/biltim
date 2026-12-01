@@ -48,22 +48,26 @@ describe("site address", () => {
 });
 
 describe("message for the identity team", () => {
-  const screen = "http://172.26.16.27:3000/entegrasyonlar";
-
   test("lists the Entra settings, the redirect URI and the three values to send back", () => {
-    const { subject, body } = handoffMessage(handoffPlan("https://5s.firma.com.tr"), screen);
+    const { subject, body } = handoffMessage(handoffPlan("https://5s.firma.com.tr"));
     expect(subject).toContain("Entra ID");
     expect(body).toContain("Single tenant");
     expect(body).toContain('platform "Web"');
     expect(body).toContain("https://5s.firma.com.tr/auth/oauth/microsoft/callback");
     expect(body).toContain("User.Read");
     for (const value of ["Directory (tenant) ID", "Application (client) ID", "Client secret Value"]) expect(body).toContain(value);
-    expect(body).toContain(screen);
+    expect(body).not.toContain("yönetici onayı gerekmez");
+    expect(body).toContain("Grant admin consent for");
+    expect(body).toContain("Need admin approval");
+    expect(body).not.toContain("godmin");
+    expect(body).not.toContain("/entegrasyonlar");
+    expect(body).toContain("sistem yöneticisine");
+    expect(body).toContain("güvenli bir kanaldan");
     expect(body).not.toContain("Ön koşul");
   });
 
   test("on a plain-http IP it asks for a name and a certificate first", () => {
-    const { body } = handoffMessage(handoffPlan("http://172.26.16.27:3000"), screen);
+    const { body } = handoffMessage(handoffPlan("http://172.26.16.27:3000"));
     expect(body).toContain("0. Ön koşul");
     expect(body).toContain("443 -> http://172.26.16.27:3000");
     expect(body).toContain("<alan-adi>");

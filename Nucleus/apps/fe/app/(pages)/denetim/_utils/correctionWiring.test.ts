@@ -100,7 +100,7 @@ describe("a standalone single finding is no part of the audit that opens later",
 describe("the finding fields are hidden where no new finding is written", () => {
   it("the lock comes from detailsLockOf with the save's own rule, and the note says which", () => {
     expect(pageCode).toContain("needsDetails: needsFindingDetails(activeQuestion.id, activeAnswer)");
-    expect(pageCode).toContain("<FindingDetailsLocked lock={detailsLock} />");
+    expect(pageCode).toContain("<FindingDetailsLocked lock={detailsLock} photoStays={photoRequiredHere} />");
     expect(pageCode).toContain("const detailsLocked = detailsLock !== null");
   });
 });

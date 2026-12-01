@@ -6,11 +6,14 @@
  * the audit form does not let an answer that raises a NEW finding be saved
  * without at least one photo, and says which questions lack one.
  *
- * "Raises a finding" is the form's own rule (scoring.ts → requiresNewFinding):
- * the answer is Orta or Kötü and the question has no open finding yet. A
- * question that already has an open finding (or got a single finding in this
- * audit) writes no new finding, so it is not asked for a photo; the single
- * finding form asks for it itself (singleFindingPhotoRefusal). An answer a
+ * The photo is asked in two cases, both for an Orta/Kötü answer: the answer
+ * raises a NEW finding (the form's own rule, scoring.ts → requiresNewFinding:
+ * the question has no open finding yet), or the question ALREADY has an open
+ * finding (or got a single finding in this audit). The second case writes no
+ * finding, so the photo documents today's state and is stored on the answer
+ * row (answerPhoto.ts); it was left out before and an audit was saved without
+ * the photo the question demands (Notlar 30.11, satır 72). The single finding
+ * form asks for its own photo itself (singleFindingPhotoRefusal). An answer a
  * correction leaves as it was saved is never re-checked, so audits already sent
  * are untouched, and a passive audit (attendance box not ticked) validates no
  * question at all.
@@ -27,15 +30,15 @@ export type PhotoRuleAnswer = { rating: Rating | null; photos?: readonly File[] 
 
 /**
  * Whether one answer still needs a photo: its question demands one, the answer
- * raises a new finding (`raisesFinding`, decided by the caller with the form's
- * own rule) and no photo is on the device for it.
+ * is asked for it (`photoAsked`, decided by the caller: it raises a new finding
+ * or its question already has an open finding) and no photo is on the device.
  */
 export function photoMissing(
   question: Pick<Question, "requirePhoto">,
   answer: PhotoRuleAnswer | undefined,
-  raisesFinding: boolean,
+  photoAsked: boolean,
 ): boolean {
-  if (question.requirePhoto !== true || !raisesFinding) return false;
+  if (question.requirePhoto !== true || !photoAsked) return false;
   if (!answer || !notGood(answer.rating)) return false;
   return (answer.photos?.length ?? 0) === 0;
 }
@@ -47,11 +50,11 @@ export function photoMissing(
 export function questionsMissingPhoto<A extends PhotoRuleAnswer>(input: {
   questions: readonly Question[];
   answers: Readonly<Record<string, A | undefined>>;
-  raisesFinding: (question: Question, answer: A) => boolean;
+  photoAsked: (question: Question, answer: A) => boolean;
 }): Question[] {
   return input.questions.filter((question) => {
     const answer = input.answers[question.id];
-    return !!answer && photoMissing(question, answer, input.raisesFinding(question, answer));
+    return !!answer && photoMissing(question, answer, input.photoAsked(question, answer));
   });
 }
 
@@ -69,7 +72,7 @@ export function photoGapLabel(question: Question, steps: readonly Step[]): strin
 
 /** The inline message on a question that lacks its photo: what is missing, what to do. */
 export const PHOTO_ROW_HINT =
-  "Fotoğraf eksik: bu soruda bulgu fotoğrafı zorunlu. \"Detay Gir\" düğmesinden en az bir fotoğraf ekleyin.";
+  "Fotoğraf eksik: bu soruda fotoğraf zorunlu. \"Detay Gir\" düğmesinden en az bir fotoğraf ekleyin.";
 
 /** What the list near the save button says about its questions. */
 export const PHOTO_GAP_EXPLANATION =
