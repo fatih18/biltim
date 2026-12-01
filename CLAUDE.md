@@ -119,6 +119,10 @@ yeter. Bu yol 10.11.2026'da boş bir veritabanında baştan sona denendi.
 
 `update.sh` sırasıyla şunları yapar:
 - Sunucuda elle değiştirilmiş takipli dosya varsa durur.
+- Veritabanı yedeği alır (`Nucleus/deploy/backup.sh`, kısayol `bash yedek.sh`; `pg_dump` özel
+  biçim, `/root/biltim-deploy/yedek/`, en yeni 5). Yedek alınamazsa hiçbir şeye dokunmadan
+  durur; bilerek yedeksiz güncellemek için `bash update.sh yedeksiz`. (01.12.2026'dan beri;
+  `update.sh` kendini pull'dan önce okuduğu için bu adım sunucudaki ilk çalıştırmada yoktu.)
 - `git pull --ff-only` yapar (120 sn zaman aşımı).
 - Paketler değiştiyse `bun install --frozen-lockfile` çalıştırır.
 - Ön yüzü `.next-build`'e derler.
@@ -130,7 +134,7 @@ yeter. Bu yol 10.11.2026'da boş bir veritabanında baştan sona denendi.
   `bun install` yarıda kalırsa `node_modules` karışık kalabilir.
 
 Sonunda `TAMAM. Calisan surum: <sha> <mesaj>` yazar. Diğer kipler:
-`bash update.sh status`, `nopull`, `geri`. Kayıt dosyası:
+`bash update.sh status`, `nopull`, `geri`, `yedeksiz`. Kayıt dosyası:
 `/root/biltim-deploy/update.log`.
 
 Sunucu: `172.26.16.27`, düz HTTP. systemd servisleri `biltim-be` (1001) ve

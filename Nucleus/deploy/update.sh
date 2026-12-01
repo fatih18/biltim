@@ -10,6 +10,11 @@
 #   bash update.sh status       sadece durum; hicbir seye dokunmaz
 #   bash update.sh nopull       git pull yapmadan derle + yeniden baslat
 #   bash update.sh geri         yalniz on yuz: onceki derlemeyle yer degistir
+#   bash update.sh yedeksiz     veritabani yedegi almadan guncelle (bilerek)
+#
+# Her guncellemeden once veritabani yedegi alinir (Nucleus/deploy/backup.sh,
+# /root/biltim-deploy/yedek, en yeni 5). Yedek alinamazsa hicbir seye
+# dokunulmadan durulur.
 #
 # Neyi garanti eder:
 # - Derleme canli .next'e degil .next-build'e yapilir. `next build` hedef
@@ -51,8 +56,8 @@ main() {
 
   local cmd=${1:-}
   case "$cmd" in
-    '' | nopull | geri | status | --inner) ;;
-    *) die "bilinmeyen komut: $cmd  (gecerli: status, nopull, geri)" ;;
+    '' | nopull | geri | status | yedeksiz | --inner) ;;
+    *) die "bilinmeyen komut: $cmd  (gecerli: status, nopull, geri, yedeksiz)" ;;
   esac
 
   [ "$(id -u)" = 0 ] || die "root olarak calistir (sudo su -)."
@@ -114,6 +119,16 @@ inner() {
   if [ -n "$dirty" ]; then
     echo "$dirty"
     die "makinede git disi degisiklik var (yukarida). Bilerek yapilmadiysa geri almak icin: git checkout -- <dosya>"
+  fi
+
+  # 0) Veritabani yedegi. Arka uc acilista semayi itiyor; geri donulmesi
+  #    gerekirse elde bir onceki hal olsun.
+  if [ "$mode" = yedeksiz ]; then
+    echo "[0/5] veritabani yedegi atlandi (yedeksiz)."
+  else
+    echo "[0/5] veritabani yedegi"
+    bash "$NUCLEUS/deploy/backup.sh" ||
+      die "veritabani yedegi alinamadi (yukarida neden yaziyor); hicbir seye dokunulmadi. Yedeksiz devam etmek icin: bash update.sh yedeksiz"
   fi
 
   # 1) Kod
