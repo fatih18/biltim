@@ -14,12 +14,13 @@ export function DateInput({ value, onChange, className = '', ...rest }: DateInpu
   const openPicker = () => {
     const el = ref.current
     if (!el) return
-    ;(el as any).showPicker?.()
+    el.showPicker?.()
     el.focus()
   }
 
   return (
-    <div onClick={openPicker} className="cursor-pointer">
+    // 44 px of hit area on touch screens (Kadraj: the wrapper was 34 px high).
+    <div onClick={openPicker} className="flex min-h-11 cursor-pointer items-center">
       <input
         {...rest}
         ref={ref}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { sessionFindingsOfReplay } from "./replayedFindings";
-import { explanationMissing, openFindingsFor, questionsAddedHere } from "./singleFinding";
+import { explanationMissing, openFindingsFor, questionHasFinding, questionsAddedHere } from "./singleFinding";
 
 const needsText = { requireExplanation: true };
 const bad = { rating: "bad" as const, explanation: "" };
@@ -86,9 +86,12 @@ describe("questionsAddedHere — findings added during THIS audit only (R2/R17)"
       session: [],
     });
     expect(open.get("S1-1")).toEqual(["#7"]);
-    // ... but it was not added in this audit, so it waives no explanation.
+    // ... it was not added in this audit ...
     const added = questionsAddedHere("Bölge 3", { queued: [], session: [] }, PLAN);
-    expect(explanationMissing(needsText, bad, added.has("S1-1"))).toBe(true);
+    expect(added.has("S1-1")).toBe(false);
+    // ... yet it is the question's finding, so Orta/Kötü needs no explanation (Notlar 30.11, Sayfa 8).
+    expect(explanationMissing(needsText, bad, questionHasFinding("S1-1", added, open))).toBe(false);
+    expect(explanationMissing(needsText, bad, questionHasFinding("S1-2", added, open))).toBe(true);
   });
 
   it("waives the explanation for the question just given a finding, and only for it", () => {

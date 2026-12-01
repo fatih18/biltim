@@ -92,8 +92,6 @@ export type AuditRecord<A extends RecordableAnswer> = {
   nonGood: readonly A[];
   /** The non-good answers that write a new finding: a type was picked and a new one is due. */
   findings: readonly A[];
-  /** Questions rated İyi although an open finding exists: Kaydet warns first. */
-  goodButOpen: readonly Question[];
   /** Every recorded answer with its question, in question order (a correction patches or adds each). */
   answered: readonly { question: Question; answer: A }[];
   /** One five_s_audit_answers row per recorded answer; the queue stores and the save posts the same rows. */
@@ -127,7 +125,6 @@ export function buildAuditRecord<A extends RecordableAnswer>(input: AuditRecordI
     attendanceStamp: attendanceToRecord(attendance),
     nonGood,
     findings: nonGood.filter((a) => !!a.findingType && needsFinding(a)),
-    goodButOpen: questions.filter((q) => hasOpenFinding(q.id) && answers[q.id]?.rating === "good"),
     answered,
     answerRows: (answeredAt) => answerRowsFor(questions, answers, hasOpenFinding, answeredAt),
   };

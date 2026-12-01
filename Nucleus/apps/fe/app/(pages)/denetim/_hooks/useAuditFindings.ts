@@ -101,9 +101,15 @@ export function useAuditFindings(props: {
     })
   }
 
+  /** A finding edited from the list (FindingEditModal): the row shows the saved values. */
+  const replace = (finding: FiveSFindingLite) => {
+    setItems((prev) => prev.map((row) => (row.id === finding.id ? { ...row, ...finding } : row)))
+  }
+
   return {
     items,
     loading,
+    replace,
     deletingId,
     canDelete: props.canDelete,
     /** The audit's own findings and its in-audit single findings are deleted from here, not other audits' at the same place. */

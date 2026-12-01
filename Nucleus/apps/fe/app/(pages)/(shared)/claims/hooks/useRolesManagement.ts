@@ -1,4 +1,5 @@
 import { confirmDialog } from '@/app/_components/Global/ConfirmDialog'
+import { roleLabel } from '@/app/_utils/roleLabel'
 import type {
   Create as RoleCreate,
   RoleJSON,
@@ -204,7 +205,7 @@ export function useRolesManagement(actions: GenericApiActions, isGod: boolean) {
     if (!isGod) return
     const confirmed = await confirmDialog({
       title: 'Rol silinsin mi?',
-      message: `"${role.name}" kalıcı olarak silinecek; bu işlem geri alınamaz. Bu role sahip kullanıcılar rolün açtığı ekranları kaybeder.`,
+      message: `"${roleLabel(role)}" kalıcı olarak silinecek; bu işlem geri alınamaz. Bu role sahip kullanıcılar rolün açtığı ekranları kaybeder.`,
       confirmLabel: 'Sil',
       cancelLabel: 'Vazgeç',
       tone: 'danger',

@@ -167,21 +167,42 @@ export function questionsAddedHere(
   return added;
 }
 
+/** Whether the question already carries a finding: added in this audit, or open from before. */
+export function questionHasFinding(
+  questionId: string,
+  addedHere: ReadonlySet<string>,
+  open: ReadonlyMap<string, readonly string[]>,
+): boolean {
+  return addedHere.has(questionId) || open.has(questionId);
+}
+
+/*
+ * "İyi" on a question with an open finding is not a valid answer (Notlar
+ * 30.11, Sayfa 4: "bulgu varken kesinlikle iyi seçilip rapor kaydedilmesin").
+ * The form used to ask "Yine de kaydet"; now the answer is refused until the
+ * finding is closed or the rating is Orta/Kötü. A correction that leaves an
+ * answer as it was saved is not re-checked (the caller skips those).
+ */
+export function goodWithOpenFinding(rating: Rating | null | undefined, hasOpenFinding: boolean): boolean {
+  return rating === "good" && hasOpenFinding;
+}
+
 /*
  * Whether an answer is still waiting for its explanation (Orta/Kötü).
  *
- * Not when a single finding was added to the question during this audit: that
- * finding is the record, and choosing Orta or Kötü there must be enough to
- * close the audit (R2/R17). An open finding from an EARLIER audit at the same
- * location waives nothing: the customer asked only that the finding just
- * written stops the second-finding demand, so the explanation is still asked.
+ * Not when the question already has a finding: one added during this audit or
+ * one still open from before at the same location. That finding is the
+ * record, and choosing Orta or Kötü there must be enough to close the audit
+ * (R2/R17). Notlar 30.11 satır 4/17 (Sayfa 8): the form warned, and the
+ * warning only went away once an explanation was typed; "açıklama yazmaya
+ * gerek olmasın".
  */
 export function explanationMissing(
   question: Pick<Question, "requireExplanation">,
   answer: { rating: Rating | null; explanation: string },
-  findingAddedInThisAudit: boolean,
+  questionHasFinding: boolean,
 ): boolean {
-  if (findingAddedInThisAudit) return false;
+  if (questionHasFinding) return false;
   return isExplanationRequired(question, answer) && !answer.explanation.trim();
 }
 

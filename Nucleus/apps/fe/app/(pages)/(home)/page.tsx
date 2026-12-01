@@ -13,9 +13,8 @@ import { useAuditReport } from "./_hooks/useAuditReport";
 import type { DayConflictLoader } from "./_hooks/useDayConflicts";
 import { canOpenAuditReport, isFieldManagerOnly } from "./_utils/auditReport";
 import { TAB_SORT_DIRECTION, TAB_STATUS_FILTERS } from "./_utils/tabStatus";
+import type { TabCondition } from "./_utils/tabCondition";
 import { planDates } from "./_utils/planRow";
-import { repeatReadRange, type TabCondition } from "./_utils/repeatSources";
-import { useRepeatSources } from "./_hooks/useRepeatSources";
 import { RejectPlanDialog } from "./_components/RejectPlanDialog";
 import { isCarriedOutPlan, rowActionsFor } from "@/app/_utils/planReview";
 
@@ -220,8 +219,6 @@ export default function Page() {
 
   const [plans, setPlans] = React.useState<AuditPlanRow[]>([]);
   const [auditDateById, setAuditDateById] = React.useState<Record<string, string>>({});
-  // Plans outside this page, read only to be repeated under the day they were done (R43).
-  const repeats = useRepeatSources();
   const [parentPlans, setParentPlans] = React.useState<AuditPlanRow[]>([]);
   /*
    * Which tab is showing, and what the server says each one holds.
@@ -289,11 +286,9 @@ export default function Page() {
     const startUsers = safeStart(A, GET_USERS_KEY);
 
     let pending = 0;
-    // Tekrar satırlarının ilgili okumaları listeyi iskelete döndürmez (R43).
-    let tekrarAsamasi = false;
     const begin = () => {
       pending += 1;
-      if (!tekrarAsamasi) setLoading(true);
+      setLoading(true);
     };
     const end = () => {
       pending -= 1;
@@ -352,7 +347,6 @@ export default function Page() {
     const currentTab = tabRef.current;
     const filters = planFilters(currentTab, access);
     if (!filters) {
-      repeats.clear();
       setPlans([]);
       setCounts({ upcoming: 0, approval: 0, completed: 0 });
       setLoading(false);
@@ -382,31 +376,6 @@ export default function Page() {
           | undefined;
         const toplam = meta?.totalItems ?? meta?.total ?? null;
         setCounts((prev) => ({ ...prev, [currentTab]: toplam }));
-
-        /*
-         * Bu sayfada olmayan, ama sayfadaki günlerde yapılmış denetimlerin
-         * planları: yapıldıkları günde tekrar gösterilmek için okunur, sekmenin
-         * satırı ya da sayısı olmaz (R43). Sayfa sekmenin tamamını tutuyorsa
-         * okunacak bir şey yoktur.
-         */
-        const aralik = repeatReadRange(mapped, toplam);
-        if (!aralik) {
-          repeats.clear();
-        } else {
-          repeats.load({
-            startAudits: safeStart(A, AUDIT_KEYS.GET),
-            startPlans,
-            tabFilters: filters,
-            range: aralik,
-            knownAuditIds: mapped.map((p) => p?.audit_id).filter(Boolean).map(String),
-            onFound: (digerleri, denetimGunleri) => {
-              tekrarAsamasi = true;
-              setAuditDateById((prev) => ({ ...prev, ...denetimGunleri }));
-              // Kendi lokasyon / ekip / dönem bilgileri de okunsun.
-              if (digerleri.length > 0) okuIlgili([...mapped, ...digerleri]);
-            },
-          });
-        }
       },
       onErrorHandle: (e: any) => reportReadFailure(`${PLAN_KEYS.GET}`, e),
     });
@@ -1075,7 +1044,7 @@ export default function Page() {
     );
 
   return (
-    <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-50 px-4 py-6 md:px-8">
+    <main className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-50 px-4 py-6 md:px-8">
       <div className="mx-auto max-w-7xl space-y-6">
         <HomeAuditListPanel
           plans={plans}
@@ -1109,15 +1078,13 @@ export default function Page() {
           onTabChange={setTab}
           counts={counts}
           auditDateById={auditDateById}
-          repeatSources={repeats.plans}
-          repeatsUnavailable={repeats.unavailable}
         />
 
         {isPrivilegedUser && (
           <section className="mt-8">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">5S Rapor Özeti</h2>
-              <a href="/raporlar" className="text-xs text-sky-700 dark:text-sky-300 hover:text-sky-700 hover:dark:text-sky-200 underline">
+              <a href="/raporlar" className="inline-flex min-h-11 items-center text-xs text-sky-700 dark:text-sky-300 hover:text-sky-700 hover:dark:text-sky-200 underline sm:min-h-6">
                 Tüm raporlar →
               </a>
             </div>
@@ -1148,6 +1115,6 @@ export default function Page() {
           onStale={fetchAll}
         />
       )}
-    </div>
+    </main>
   );
 }

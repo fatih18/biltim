@@ -4,7 +4,9 @@ import { type Rating, requiresNewFinding } from "./scoring";
 import {
   explanationMissing,
   findingNoOf,
+  goodWithOpenFinding,
   openFindingsFor,
+  questionHasFinding,
   queuedSubmissionLabel,
   singleFindingHeading,
   singleFindingMode,
@@ -178,5 +180,23 @@ describe("explanationMissing — Orta/Kötü on a question just given a finding 
     expect(explanationMissing(needsText, { rating: "good", explanation: "" }, false)).toBe(false);
     expect(explanationMissing(needsText, { rating: null, explanation: "" }, false)).toBe(false);
     expect(explanationMissing(noText, { rating: "bad", explanation: "" }, false)).toBe(false);
+  });
+});
+
+describe("an open finding on the question (Notlar 30.11, Sayfa 4 and 8)", () => {
+  const open = new Map<string, readonly string[]>([["S1-1", ["#22"]]]);
+
+  it("counts as the question's finding whether added now or open from before", () => {
+    expect(questionHasFinding("S1-1", new Set(), open)).toBe(true);
+    expect(questionHasFinding("S1-2", new Set(["S1-2"]), open)).toBe(true);
+    expect(questionHasFinding("S1-3", new Set(), open)).toBe(false);
+  });
+
+  it("refuses İyi while the finding is open, and only İyi", () => {
+    expect(goodWithOpenFinding("good", true)).toBe(true);
+    expect(goodWithOpenFinding("medium", true)).toBe(false);
+    expect(goodWithOpenFinding("bad", true)).toBe(false);
+    expect(goodWithOpenFinding("good", false)).toBe(false);
+    expect(goodWithOpenFinding(null, true)).toBe(false);
   });
 });

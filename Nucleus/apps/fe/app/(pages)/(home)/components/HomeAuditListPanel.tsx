@@ -10,14 +10,12 @@ import { DateInput } from "@/app/_components/DateInput";
 import { ChosenDayConflicts } from "./ChosenDayConflicts";
 import type { DayConflictLoader } from "../_hooks/useDayConflicts";
 import { isPlanRejected } from "@/app/_utils/planReview";
-import { RejectedPlanRow } from "../_components/RejectedPlanRow";
+import { RejectedStatusCell } from "../_components/RejectedStatusCell";
 import { MobileCellLabel } from "../_components/MobileCellLabel";
 import { StatusPill } from "../_components/StatusPill";
 import { PlanRowCells } from "../_components/PlanRowCells";
 import { PlanDateCell } from "../_components/PlanDateCell";
-import { DoneDayRow } from "../_components/DoneDayRow";
-import { DoneDayListNote } from "../_components/DoneDayListNote";
-import { countAudits, countOutsideRepeats, countRepeats, placeByDay } from "../_utils/doneDayPlacement";
+import { listByDay } from "../_utils/listByDay";
 import { TAB_SORT_DIRECTION } from "../_utils/tabStatus";
 
 type AuditTeamLite = { id: string; name?: string | null; isActive: boolean };
@@ -46,10 +44,12 @@ function SegTabs({
                 return (
                     <button
                         key={it.value}
+                        type="button"
+                        aria-pressed={active}
                         onClick={() => onChange(it.value)}
                         className={[
-                            "rounded-md px-3 py-1.5 text-xs font-semibold",
-                            active ? "bg-slate-200 text-slate-950" : "text-slate-700 dark:text-slate-300 hover:bg-white hover:dark:bg-slate-950/50",
+                            "min-h-11 rounded-md px-3 py-1.5 text-xs font-semibold sm:min-h-8",
+                            active ? "bg-slate-200 text-slate-950 dark:bg-slate-700 dark:text-slate-50" : "text-slate-700 dark:text-slate-300 hover:bg-white hover:dark:bg-slate-950/50",
                         ].join(" ")}
                     >
                         {it.label}
@@ -121,18 +121,12 @@ export function HomeAuditListPanel(props: {
     counts: Record<HomeTab, number | null>;
     /** Denetimin yapıldığı gün, denetim kimliğine göre (onay bekleyen ve tamamlanan sekmeleri). */
     auditDateById?: Record<string, string>;
-    /** Plans outside this page, read only to be repeated under the day they were done (R43). Never rows of the tab. */
-    repeatSources?: AuditPlanRow[];
-    /** The read of those plans failed: the list says earlier-planned audits may be missing under their done day. */
-    repeatsUnavailable?: boolean;
     dateEditRule: (plan: AuditPlanRow) => DateEditRule;
     onUpdatePlanDate: (planId: string, dateYYYYMMDD: string, newCount: number) => void;
     loadDateConflicts?: DayConflictLoader;
 }) {
     const {
         auditDateById,
-        repeatSources,
-        repeatsUnavailable,
         plans,
         locInfoById,
         parentPlanRangeById,
@@ -169,9 +163,8 @@ export function HomeAuditListPanel(props: {
     const [editingId, setEditingId] = React.useState<string | null>(null);
     const [editDate, setEditDate] = React.useState<string>("");
 
-    // The rows, in the order the server sent them; an audit done on another day than
-    // planned is listed a second time under the day it was done (R43).
-    const entries = placeByDay(plans, auditDateById ?? {}, TAB_SORT_DIRECTION[tab], repeatSources ?? []);
+    // One row per audit, under the day it was done when that is not the planned day (R43).
+    const entries = listByDay(plans, auditDateById ?? {}, TAB_SORT_DIRECTION[tab]);
 
     const startEdit = (p: AuditPlanRow) => {
         setEditingId(p.id);
@@ -203,7 +196,7 @@ export function HomeAuditListPanel(props: {
         <section className="rounded-xl border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900/40">
             <div className="flex flex-col gap-3 border-b border-slate-300 dark:border-slate-800 px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                    <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">Denetimler</div>
+                    <h1 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Denetimler</h1>
                     <div className="mt-1 text-xs text-slate-600 dark:text-slate-400">Planlanan / yaklaşan ve tamamlanan denetimler.</div>
                 </div>
 
@@ -268,17 +261,6 @@ export function HomeAuditListPanel(props: {
                         />
                     ) : (
                         entries.map((entry) => {
-                            if (entry.kind === "done") {
-                                return (
-                                    <DoneDayRow
-                                        key={entry.key}
-                                        entry={entry}
-                                        locInfoById={locInfoById}
-                                        parentPlanRangeById={parentPlanRangeById}
-                                        teamInfoById={teamInfoById}
-                                    />
-                                );
-                            }
                             const p = entry.plan;
                             const rule = dateEditRule(p);
                             const isEditing = editingId === p.id;
@@ -296,6 +278,7 @@ export function HomeAuditListPanel(props: {
                                         {isEditing ? (
                                             <div className="flex flex-col gap-1">
                                                 <DateInput
+                                                    aria-label="Planlanan tarih"
                                                     value={editDate}
                                                     onChange={(value) => setEditDate(value)}
                                                     className={[
@@ -334,8 +317,8 @@ export function HomeAuditListPanel(props: {
                                             </div>
                                         ) : (
                                             <PlanDateCell
-                                                plannedDate={normalizeDateYYYYMMDD(p.planned_date)}
-                                                doneDay={entry.doneDay}
+                                                day={entry.day}
+                                                plannedDay={entry.plannedDay}
                                                 rule={rule}
                                                 onEdit={() => startEdit(p)}
                                             />
@@ -353,6 +336,13 @@ export function HomeAuditListPanel(props: {
                                     <div className="col-span-1 flex flex-col items-start gap-1 text-left md:col-span-2 md:items-center md:text-center">
                                         <MobileCellLabel>Durum</MobileCellLabel>
                                         <StatusPill status={p.status} />
+                                        {isPlanRejected(p.status) && (
+                                            <RejectedStatusCell
+                                                reason={p.rejection_reason}
+                                                rejectedAt={p.rejected_at}
+                                                onCorrect={onCorrectRejected && canCorrectRejected?.(p) ? () => onCorrectRejected(p) : undefined}
+                                            />
+                                        )}
                                         {onStartAudit && tab === "upcoming" && p.status === "planned" && (canStartPlan?.(p) ?? true) && (
                                             <button
                                                 type="button"
@@ -418,27 +408,18 @@ export function HomeAuditListPanel(props: {
                                             <button
                                                 type="button"
                                                 onClick={() => onDeletePlan(p)}
-                                                className="text-[11px] text-rose-700 dark:text-rose-300 hover:underline"
+                                                className="inline-flex min-h-11 min-w-11 items-center justify-center text-[11px] text-rose-700 dark:text-rose-300 hover:underline sm:min-h-6 sm:min-w-6"
                                                 title="Planı sil (Merkez Ekip)"
                                             >
                                                 Sil
                                             </button>
                                         )}
                                     </div>
-                                    {isPlanRejected(p.status) && (
-                                        <RejectedPlanRow
-                                            reason={p.rejection_reason}
-                                            rejectedAt={p.rejected_at}
-                                            onCorrect={onCorrectRejected && canCorrectRejected?.(p) ? () => onCorrectRejected(p) : undefined}
-                                        />
-                                    )}
                                 </div>
                             );
                         })
                     )}
                 </div>
-
-                {!loading && <DoneDayListNote audits={countAudits(entries)} repeats={countRepeats(entries)} outside={countOutsideRepeats(entries)} unavailable={repeatsUnavailable ?? false} />}
 
                 {/* küçük not */}
                 <div className="mt-3 text-[11px] text-slate-500 dark:text-slate-400">

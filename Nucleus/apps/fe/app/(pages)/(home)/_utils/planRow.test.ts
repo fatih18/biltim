@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from 'bun:test'
 import type { ListRow } from '@/app/_utils/readAllPages'
-import { placeByDay } from './doneDayPlacement'
+import { listByDay } from './listByDay'
 import { planDates, toPlanRow } from './planRow'
 
 /** Turkey, a zone behind UTC, and two far from it: the day must not move in any of them. */
@@ -60,20 +60,20 @@ describe('the planned day and the done day of the same audit', () => {
   const instant = '2026-10-08T23:30:00.000Z'
   const done = { a: instant }
 
-  it('never disagree: an audit done at the planned instant is listed once, in every zone', () => {
+  it('never disagree: an audit done at the planned instant is listed with no Plan note, in every zone', () => {
     for (const zone of ZONES) {
       process.env.TZ = zone
       const plan = { id: 'p', audit_id: 'a', planned_date: planDates({ planned_date: instant }).planned_date }
-      const entries = placeByDay([plan], done, 'desc')
-      expect(entries.map((entry) => entry.kind)).toEqual(['planned'])
-      expect(entries[0]).toMatchObject({ day: '2026-10-08', doneDay: null })
+      const entries = listByDay([plan], done, 'desc')
+      expect(entries).toHaveLength(1)
+      expect(entries[0]).toMatchObject({ day: '2026-10-08', plannedDay: null })
     }
   })
 
-  it('would have listed it twice in Turkey, with the planned day read in the browser zone', () => {
+  it('would have shown a wrong Plan note in Turkey, with the planned day read in the browser zone', () => {
     process.env.TZ = 'Europe/Istanbul'
     const plan = { id: 'p', audit_id: 'a', planned_date: localDay(instant) }
-    expect(placeByDay([plan], done, 'desc').map((entry) => entry.kind)).toEqual(['planned', 'done'])
+    expect(listByDay([plan], done, 'desc')[0]?.plannedDay).not.toBeNull()
   })
 })
 

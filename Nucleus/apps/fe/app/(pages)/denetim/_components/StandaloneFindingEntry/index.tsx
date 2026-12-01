@@ -13,9 +13,9 @@ export function StandaloneFindingEntry({ onOpen }: StandaloneFindingEntryProps) 
       aria-labelledby="standalone-finding-title"
       className="mt-6 border-t border-slate-300 pt-4 dark:border-slate-800"
     >
-      <h3 id="standalone-finding-title" className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+      <h2 id="standalone-finding-title" className="text-sm font-semibold text-slate-900 dark:text-slate-100">
         Denetim yapmadan bulgu girin
-      </h3>
+      </h2>
       <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-400">
         Tekil bulgu yukarıdaki denetimlerden bağımsız kaydedilir: bir soruya bağlamak isteğe bağlıdır ve lokasyonu
         formda seçersiniz. Saha sorumlusu lokasyondan gelir.

@@ -93,7 +93,7 @@ export function MailSwitch({ def, activeProvider, missing }: MailSwitchProps) {
         type="button"
         onClick={turnOn}
         disabled={busy || missing.length > 0}
-        className="h-11 w-full rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400 xs:w-fit"
+        className="h-11 w-full rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400 xs:w-fit"
       >
         {busy ? "Açılıyor..." : `Gönderimi ${MAIL_PROVIDER_LABEL[def.key]} ile aç`}
       </button>

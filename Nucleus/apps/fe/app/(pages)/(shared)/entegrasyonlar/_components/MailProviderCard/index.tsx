@@ -24,7 +24,7 @@ export function MailProviderCard({ def, active, expanded, onToggle }: MailProvid
       ? "border-sky-400 bg-sky-50 dark:border-sky-600 dark:bg-sky-950/30"
       : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700 dark:hover:bg-slate-800/60";
   const mark = active
-    ? "bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950"
+    ? "bg-emerald-700 text-white dark:bg-emerald-500 dark:text-slate-950"
     : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200";
 
   return (

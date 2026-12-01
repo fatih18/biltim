@@ -6,8 +6,7 @@ export type ParentRange = { start: string; end: string; quarter: string | null; 
 
 /**
  * The four middle cells of a plan row: Dönem, Lokasyon, Müdür / Saha Sor. and
- * Ekip / Lider. A plan's row and the repeat of its audit under the day it was
- * done (R43) show the same four, so they are drawn in one place. The cells are
+ * Ekip / Lider of an audit's row. They are drawn in one place; the cells are
  * children of the row's grid and take the same column spans at every width.
  */
 export function PlanRowCells(props: {

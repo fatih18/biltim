@@ -100,8 +100,7 @@ describe("buildAuditRecord, box ticked", () => {
     expect(ids(record.findings)).toEqual(["S2-Q1"]);
   });
 
-  it("warns about an İyi over an open finding, and hands a correction every answered question in order", () => {
-    expect(record.goodButOpen.map((q) => q.id)).toEqual(["S1-Q1"]);
+  it("hands a correction every answered question in order", () => {
     expect(record.answered.map((a) => a.question.id)).toEqual(questions.map((q) => q.id));
     expect(record.answered[1]?.answer).toBe(typed["S2-Q1"]);
   });
@@ -123,7 +122,6 @@ describe("buildAuditRecord, passive (box not ticked)", () => {
       expect(record.answered).toEqual([]);
       expect(record.nonGood).toEqual([]);
       expect(record.findings).toEqual([]);
-      expect(record.goodButOpen).toEqual([]);
       expect(record.answerRows("2026-11-10T10:00:00.000Z")).toEqual([]);
       expect(Object.values(record.scoreBody)).toEqual(["0.00", "0.00", "0.00", "0.00", "0.00", "0.00"]);
       expect(record.attendanceStamp).toBe(false);

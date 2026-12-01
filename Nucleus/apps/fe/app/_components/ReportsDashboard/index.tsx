@@ -25,6 +25,8 @@ import { toast } from 'sonner'
 import { LocationFormExport } from './_components/LocationFormExport'
 import { downloadFile } from '@/app/_utils/downloadFile'
 import { reportDownloadFailureMessage } from './_utils/downloadFailureMessage'
+import { FindingTypeChart } from './_components/FindingTypeChart'
+import type { FindingTypeRow } from './_utils/findingTypeRows'
 
 /* ───────────── Types ───────────── */
 
@@ -32,6 +34,7 @@ type Row = Record<string, unknown>
 
 type DashboardData = {
   byLocationType: Row[]
+  byFindingType: FindingTypeRow[]
   statusCounts: Row[]
   overdueActions: Row[]
   scoresByDepartment: Row[]
@@ -56,6 +59,9 @@ const str = (v: unknown) => String(v ?? '')
 
 /* ───────────── Small UI helpers ───────────── */
 
+/** Card heading level: h2 under the /raporlar h1, h3 under the home page's "5S Rapor Özeti" h2. */
+const CardHeadingLevel = React.createContext<'h2' | 'h3'>('h2')
+
 function Card(props: {
   title: string
   subtitle?: string
@@ -65,13 +71,14 @@ function Card(props: {
   onExport?: () => void
   exporting?: boolean
 }) {
+  const Heading = React.useContext(CardHeadingLevel)
   return (
     // min-w-0: a grid item otherwise cannot shrink below its content, and the chart's wrapper
     // (recharts) kept the card wider than a 320 px phone.
     <section className={`min-w-0 rounded-xl border border-slate-300 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 p-4 ${props.className ??''}`}>
       <div className="mb-3 flex items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{props.title}</h3>
+          <Heading className="text-sm font-semibold text-slate-900 dark:text-slate-100">{props.title}</Heading>
           {props.subtitle && <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">{props.subtitle}</p>}
         </div>
         {props.onExport && (
@@ -360,6 +367,8 @@ export function ReportsDashboard({ compact = false }: { compact?: boolean }) {
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [dateFrom, setDateFrom] = React.useState('')
+  const fromId = React.useId()
+  const toId = React.useId()
   const [dateTo, setDateTo] = React.useState('')
   const [exporting, setExporting] = React.useState<string | null>(null)
 
@@ -517,20 +526,23 @@ export function ReportsDashboard({ compact = false }: { compact?: boolean }) {
   }
 
   return (
+    <CardHeadingLevel.Provider value={compact ? 'h3' : 'h2'}>
     <div className="space-y-4">
       {/* Filtre çubuğu */}
       <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-300 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 p-3">
         <div className="space-y-1">
-          <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300">Başlangıç</label>
+          <label htmlFor={fromId} className="block text-[11px] font-medium text-slate-700 dark:text-slate-300">Başlangıç</label>
           <DateInput
+            id={fromId}
             value={dateFrom}
             onChange={setDateFrom}
             className="date-dark rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 px-3 py-2 text-xs outline-none ring-sky-500/40 focus:border-sky-400 focus:ring-2"
           />
         </div>
         <div className="space-y-1">
-          <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300">Bitiş</label>
+          <label htmlFor={toId} className="block text-[11px] font-medium text-slate-700 dark:text-slate-300">Bitiş</label>
           <DateInput
+            id={toId}
             value={dateTo}
             onChange={setDateTo}
             className="date-dark rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 px-3 py-2 text-xs outline-none ring-sky-500/40 focus:border-sky-400 focus:ring-2"
@@ -604,6 +616,10 @@ export function ReportsDashboard({ compact = false }: { compact?: boolean }) {
             <Line type="monotone" dataKey="avg_target" name="Hedef" stroke="#f59e0b" strokeWidth={1} strokeDasharray="4 4" dot={false} />
           </LineChart>
         </ResponsiveContainer>
+      </Card>
+
+      <Card title="Bulgu Tipine Göre Dağılım" subtitle="Her bulgu tipinde kaç bulgu var, durumlarına göre" {...exp('byFindingType')}>
+        <FindingTypeChart rows={data?.byFindingType ?? []} loading={loading} />
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -710,7 +726,7 @@ export function ReportsDashboard({ compact = false }: { compact?: boolean }) {
 
         {/* Rapor 8: Denetim planına uyum */}
         <Card title="Denetim Planına Uyum" subtitle="Plan durumları ve katılım bilgisi" {...exp('planCompliance')}>
-          <div className="overflow-x-auto">
+          <div tabIndex={0} role="region" aria-label="Denetim planına uyum tablosu" className="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500">
             <table className="min-w-full text-left text-xs text-slate-800 dark:text-slate-200">
               <thead className="text-[11px] uppercase tracking-wide text-slate-600 dark:text-slate-400">
                 <tr>
@@ -746,7 +762,7 @@ export function ReportsDashboard({ compact = false }: { compact?: boolean }) {
 
       {/* Rapor 10: Müdürlük bazlı özet */}
       <Card title="Müdürlük Bazlı Özet" subtitle="Denetim sayısı, ortalama puan ve bulgu durumları (müdürlük eşlemesi Ana Veri Yönetimi'ndeki lokasyonlardan gelir)" {...exp('departmentSummary')}>
-        <div className="overflow-x-auto">
+        <div tabIndex={0} role="region" aria-label="Müdürlük bazlı özet tablosu" className="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500">
           <table className="min-w-full text-left text-xs text-slate-800 dark:text-slate-200">
             <thead className="text-[11px] uppercase tracking-wide text-slate-600 dark:text-slate-400">
               <tr>
@@ -783,7 +799,7 @@ export function ReportsDashboard({ compact = false }: { compact?: boolean }) {
 
       {/* Rapor 4: Termin geçmiş aksiyonlar */}
       <Card title="Termin Tarihi Geçmiş Aksiyonlar" subtitle="Termini geçmiş, hâlâ açık bulgular" {...exp('overdueActions')}>
-        <div className="max-h-80 overflow-auto">
+        <div tabIndex={0} role="region" aria-label="Termini geçmiş aksiyonlar tablosu" className="max-h-80 overflow-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500">
           <table className="min-w-full text-left text-xs text-slate-800 dark:text-slate-200">
             <thead className="sticky top-0 bg-white dark:bg-slate-900 text-[11px] uppercase tracking-wide text-slate-600 dark:text-slate-400">
               <tr>
@@ -851,5 +867,6 @@ export function ReportsDashboard({ compact = false }: { compact?: boolean }) {
         </>
       )}
     </div>
+    </CardHeadingLevel.Provider>
   )
 }

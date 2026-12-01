@@ -780,9 +780,9 @@ export default function FiveSFindingsListPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-50 px-4 py-6 md:px-8">
+    <main className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-50 px-4 py-6 md:px-8">
       <div className="mx-auto max-w-7xl space-y-6">
-        <header className="flex flex-col gap-3 rounded-2xl p-4 border-b border-slate-300 dark:border-slate-800 pb-4 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-3 rounded-2xl p-4 border-b border-slate-300 dark:border-slate-800 pb-4 md:flex-row md:items-center md:justify-between">
           <div>
             <h1 className="text-xl font-semibold md:text-2xl">5S Bulguları</h1>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
@@ -805,15 +805,15 @@ export default function FiveSFindingsListPage() {
               {findings.length} kayıt yüklendi
             </span>
           </div>
-        </header>
+        </div>
 
         {/* Filtreler */}
         <section className="rounded-2xl bg-slate-50 dark:bg-slate-900/60 p-4 shadow-lg shadow-slate-950/50 space-y-4">
           <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 flex-1">
               <div className="space-y-1">
-                <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300">Lokasyon</label>
-                <select
+                <label htmlFor="bulgular-filter-location" className="block text-[11px] font-medium text-slate-700 dark:text-slate-300">Lokasyon</label>
+                <select id="bulgular-filter-location"
                   value={locationFilter}
                   onChange={(e) => setLocationFilter(e.target.value)}
                   className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 px-3 py-2 text-xs outline-none ring-sky-500/40 focus:border-sky-400 focus:ring-2"
@@ -834,8 +834,8 @@ export default function FiveSFindingsListPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300">Kaynak</label>
-                <select
+                <label htmlFor="bulgular-filter-source" className="block text-[11px] font-medium text-slate-700 dark:text-slate-300">Kaynak</label>
+                <select id="bulgular-filter-source"
                   value={sourceFilter}
                   onChange={(e) => setSourceFilter(toSourceFilter(e.target.value))}
                   className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 px-3 py-2 text-xs outline-none ring-sky-500/40 focus:border-sky-400 focus:ring-2"
@@ -847,8 +847,8 @@ export default function FiveSFindingsListPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300">Durum</label>
-                <select
+                <label htmlFor="bulgular-filter-status" className="block text-[11px] font-medium text-slate-700 dark:text-slate-300">Durum</label>
+                <select id="bulgular-filter-status"
                   value={statusFilter}
                   onChange={(e) => changeStatus(toPageStatus(e.target.value))}
                   className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 px-3 py-2 text-xs outline-none ring-sky-500/40 focus:border-sky-400 focus:ring-2"
@@ -861,10 +861,10 @@ export default function FiveSFindingsListPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300">
+                <label htmlFor="bulgular-filter-from" className="block text-[11px] font-medium text-slate-700 dark:text-slate-300">
                   Tespit Tarihi (Başlangıç)
                 </label>
-                <DateInput
+                <DateInput id="bulgular-filter-from"
                   value={dateFrom}
                   onChange={(value) => setDateFrom(value)}
                   className="date-dark w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 px-3 py-2 text-xs outline-none ring-sky-500/40 focus:border-sky-400 focus:ring-2"
@@ -872,10 +872,10 @@ export default function FiveSFindingsListPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300">
+                <label htmlFor="bulgular-filter-to" className="block text-[11px] font-medium text-slate-700 dark:text-slate-300">
                   Tespit Tarihi (Bitiş)
                 </label>
-                <DateInput
+                <DateInput id="bulgular-filter-to"
                   value={dateTo}
                   onChange={(value) => setDateTo(value)}
                   className="date-dark w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 px-3 py-2 text-xs outline-none ring-sky-500/40 focus:border-sky-400 focus:ring-2"
@@ -935,22 +935,22 @@ export default function FiveSFindingsListPage() {
               <thead className="bg-slate-50 dark:bg-slate-950/80 text-[11px] uppercase tracking-wide text-slate-600 dark:text-slate-400">
                 <tr>
                   <th className="px-4 py-2">
-                    <button type="button" onClick={() => toggleSort("finding_no")} className="uppercase hover:underline">No{sortMark("finding_no")}</button>
+                    <button type="button" onClick={() => toggleSort("finding_no")} className="inline-flex min-h-11 min-w-11 items-center uppercase hover:underline sm:min-h-6">No{sortMark("finding_no")}</button>
                   </th>
                   <th className="px-4 py-2">Ana Denetim</th>
                   <th className="px-4 py-2">
-                    <button type="button" onClick={() => toggleSort("detected_date")} className="uppercase hover:underline">Tespit Tarihi{sortMark("detected_date")}</button>
+                    <button type="button" onClick={() => toggleSort("detected_date")} className="inline-flex min-h-11 min-w-11 items-center uppercase hover:underline sm:min-h-6">Tespit Tarihi{sortMark("detected_date")}</button>
                   </th>
                   <th className="px-4 py-2">
-                    <button type="button" onClick={() => toggleSort("location_name")} className="uppercase hover:underline">Lokasyon{sortMark("location_name")}</button>
+                    <button type="button" onClick={() => toggleSort("location_name")} className="inline-flex min-h-11 min-w-11 items-center uppercase hover:underline sm:min-h-6">Lokasyon{sortMark("location_name")}</button>
                   </th>
                   <th className="px-4 py-2">Tip</th>
                   <th className="px-4 py-2">
-                    <button type="button" onClick={() => toggleSort("status")} className="uppercase hover:underline">Durum{sortMark("status")}</button>
+                    <button type="button" onClick={() => toggleSort("status")} className="inline-flex min-h-11 min-w-11 items-center uppercase hover:underline sm:min-h-6">Durum{sortMark("status")}</button>
                   </th>
                   <th className="px-4 py-2">Faaliyet</th>
                   <th className="px-4 py-2">
-                    <button type="button" onClick={() => toggleSort("due_date")} className="uppercase hover:underline">Termin{sortMark("due_date")}</button>
+                    <button type="button" onClick={() => toggleSort("due_date")} className="inline-flex min-h-11 min-w-11 items-center uppercase hover:underline sm:min-h-6">Termin{sortMark("due_date")}</button>
                   </th>
                   <th className="px-4 py-2">Sorumlu</th>
                   <th className="px-4 py-2">Denetçi</th>
@@ -1054,6 +1054,7 @@ export default function FiveSFindingsListPage() {
                       <td className="px-4 py-2 min-w-[9.5rem] align-top">
                         <div className="flex flex-col gap-1">
                           <select
+                            aria-label="Bulgu durumu"
                             value={f.status || "open"}
                             onChange={(e) => handleStatusChange(f, e.target.value)}
                             disabled={savingStatusForId === f.id || isAuditor || reopenLocked}
@@ -1322,6 +1323,6 @@ export default function FiveSFindingsListPage() {
         </section>
       </div>
 
-    </div>
+    </main>
   );
 }

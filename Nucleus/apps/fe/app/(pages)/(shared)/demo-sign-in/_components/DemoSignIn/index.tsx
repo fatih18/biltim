@@ -6,6 +6,7 @@ import { DemoSignInPage, TR_DEMO_SIGN_IN_LABELS } from "nucleus-core-ts/fe";
 import { useState } from "react";
 import { useGenericApiActions } from "@/app/_hooks/UseNucleusApi";
 import { rememberSignedInUser } from "@/app/_utils/offlineIdentity";
+import { envelopedSignInAction } from "./envelopedAction";
 
 /*
  * Signs a @demo.test account in from a `?token=` link (development and screen
@@ -22,8 +23,9 @@ export function DemoSignIn({ token }: { token: string | null }) {
   const [firstToken] = useState(token);
   const leave = () => router.replace("/login");
 
-  const signInAction = actions.DEMO_SIGN_IN;
-  if (!signInAction) return null;
+  const rawSignIn = actions.DEMO_SIGN_IN;
+  if (!rawSignIn) return null;
+  const signInAction = envelopedSignInAction(rawSignIn);
 
   return (
     <DemoSignInPage

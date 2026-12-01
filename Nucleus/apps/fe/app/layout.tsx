@@ -4,6 +4,7 @@ import './globals.css'
 import { Toaster } from 'sonner'
 import { ConfirmHost, Header, LoginChecker } from './_components'
 import { ServiceWorkerRegistrar } from './_components/Global/ServiceWorker'
+import { ThemeBoot } from './_components/Global/ThemeBoot'
 
 /*
  * Fonts ship with the repo instead of coming from next/font/google. The
@@ -55,7 +56,11 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="tr">
+    // suppressHydrationWarning: ThemeBoot sets the dark class before React hydrates.
+    <html lang="tr" suppressHydrationWarning>
+      <head>
+        <ThemeBoot />
+      </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <Header />
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { roleLabel } from '@/app/_utils/roleLabel'
 import { useModal } from '@/app/_hooks/UseModal'
 import type { ClaimJSON } from '@monorepo/db-entities/schemas/default/claim'
 import type { RoleJSON } from '@monorepo/db-entities/schemas/default/role'
@@ -281,7 +282,7 @@ export function RoleClaimsModal({ isOpen, role, onClose }: RoleClaimsModalProps)
           <header className="flex flex-col gap-4 border-b border-slate-300 dark:border-white/10 px-8 py-6">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-2xl font-bold">{role.name} — Yetkileri Yönet</h2>
+                <h2 className="text-2xl font-bold">{roleLabel(role)} — Yetkileri Yönet</h2>
                 <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
                   Bu rolün kullanıcılara sağladığı yetkileri ekleyin veya kaldırın.
                 </p>

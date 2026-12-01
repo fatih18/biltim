@@ -1,4 +1,5 @@
 import type { RoleJSON } from '@monorepo/db-entities/schemas/default/role'
+import { roleDescription, roleLabel } from '@/app/_utils/roleLabel'
 import { Edit3, Loader2, Shield, Trash2 } from 'lucide-react'
 
 type RolesTableProps = {
@@ -56,9 +57,9 @@ export function RolesTable({
           ) : (
             roles.map((role) => (
               <tr key={role.id} className="hover:bg-slate-50/80 hover:dark:bg-slate-800/60">
-                <td className="px-4 py-3 text-sm font-medium text-slate-900 dark:text-slate-100">{role.name}</td>
+                <td className="px-4 py-3 text-sm font-medium text-slate-900 dark:text-slate-100">{roleLabel(role)}</td>
                 <td className="px-4 py-3 text-xs text-slate-700 dark:text-slate-300">
-                  {role.description || <span className="text-slate-600 dark:text-slate-400">—</span>}
+                  {roleDescription(role, role.description) || <span className="text-slate-600 dark:text-slate-400">—</span>}
                 </td>
                 <td className="px-4 py-3">
                   {role.is_system ? (

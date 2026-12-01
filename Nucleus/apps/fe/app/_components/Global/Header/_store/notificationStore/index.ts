@@ -9,6 +9,7 @@ const initialStore: NotificationStoreProps = {
   items: [],
   isLoading: false,
   unreadCount: 0,
+  openId: null,
 }
 
 function createReset(store: NotificationStoreProps) {
@@ -17,6 +18,7 @@ function createReset(store: NotificationStoreProps) {
     store.items = []
     store.isLoading = false
     store.unreadCount = 0
+    store.openId = null
     return undefined
   }
   return reset

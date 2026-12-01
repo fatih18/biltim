@@ -1,5 +1,6 @@
 'use client'
 
+import { roleDescription, roleKindLabel, roleLabel } from '@/app/_utils/roleLabel'
 import { useModal } from '@/app/_hooks/UseModal'
 import { containsTr } from '@/app/_utils/textSearch'
 import { Check, Loader2, Search, Shield, X } from 'lucide-react'
@@ -116,7 +117,10 @@ export function UsersManageRolesModal({ isOpen, userId, onClose }: UsersManageRo
       return roles
     }
     return roles.filter(
-      (role) => containsTr(role.name, term) || containsTr(role.description, term)
+      (role) =>
+        containsTr(roleLabel(role), term) ||
+        containsTr(role.name, term) ||
+        containsTr(roleDescription(role, role.description), term)
     )
   })()
 
@@ -144,8 +148,8 @@ export function UsersManageRolesModal({ isOpen, userId, onClose }: UsersManageRo
         title: 'Rol kaldırılsın mı?',
         message: `${
           isLastRole
-            ? `"${role.name}" bu kullanıcının tek rolü. Kaldırılırsa uygulamada hiçbir ekranı açamaz.`
-            : `"${role.name}" rolünün açtığı ekranlar ve yetkiler bu kullanıcıdan alınır.`
+            ? `"${roleLabel(role)}" bu kullanıcının tek rolü. Kaldırılırsa uygulamada hiçbir ekranı açamaz.`
+            : `"${roleLabel(role)}" rolünün açtığı ekranlar ve yetkiler bu kullanıcıdan alınır.`
         } Kullanıcının açık oturumları kapatılır.`,
         confirmLabel: 'Rolü kaldır',
         cancelLabel: 'Vazgeç',
@@ -169,8 +173,8 @@ export function UsersManageRolesModal({ isOpen, userId, onClose }: UsersManageRo
         setRoles((prev) => prev.map((r) => (r.id === roleId ? { ...r, assigned, claims: assigned ? r.claims : [] } : r)))
         toast.success(
           assigned
-            ? `"${role.name}" rolü verildi; yeni ekranlar kullanıcının sayfayı yenilemesiyle görünür.`
-            : `"${role.name}" rolü kaldırıldı; kullanıcının açık oturumları kapatıldı.`
+            ? `"${roleLabel(role)}" rolü verildi; yeni ekranlar kullanıcının sayfayı yenilemesiyle görünür.`
+            : `"${roleLabel(role)}" rolü kaldırıldı; kullanıcının açık oturumları kapatıldı.`
         )
       },
       onErrorHandle: (error: unknown) => {
@@ -274,11 +278,13 @@ export function UsersManageRolesModal({ isOpen, userId, onClose }: UsersManageRo
                         <div className="space-y-2">
                           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-700 dark:text-slate-300">
                             <Shield size={16} />
-                            {role.is_system ? 'Sistem Rolü' : 'Özel Rol'}
+                            {roleKindLabel(role.is_system)}
                           </div>
-                          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{role.name}</h3>
-                          {role.description ? (
-                            <p className="text-sm text-slate-600 dark:text-slate-300">{role.description}</p>
+                          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{roleLabel(role)}</h3>
+                          {roleDescription(role, role.description) ? (
+                            <p className="text-sm text-slate-600 dark:text-slate-300">
+                              {roleDescription(role, role.description)}
+                            </p>
                           ) : null}
                         </div>
 
@@ -289,15 +295,15 @@ export function UsersManageRolesModal({ isOpen, userId, onClose }: UsersManageRo
                             disabled={isBusy || !role.assignable}
                             aria-label={
                               isAssigned
-                                ? `${role.name} rolünü kaldır`
-                                : `${role.name} rolünü ata`
+                                ? `${roleLabel(role)} rolünü kaldır`
+                                : `${roleLabel(role)} rolünü ata`
                             }
                             title={
                               !role.assignable
                                 ? 'Bu rolü bu hesapta değiştirme yetkiniz yok'
                                 : isAssigned
-                                  ? `${role.name} rolünü kaldır`
-                                  : `${role.name} rolünü ata`
+                                  ? `${roleLabel(role)} rolünü kaldır`
+                                  : `${roleLabel(role)} rolünü ata`
                             }
                             className={`group inline-flex w-32 cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                               isAssigned

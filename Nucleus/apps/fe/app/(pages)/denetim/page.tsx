@@ -118,10 +118,13 @@ import { PhotoPreviewOverlay } from './_components/PhotoPreviewOverlay'
 import { StandaloneFindingEntry } from './_components/StandaloneFindingEntry'
 import { FindingDetailsLocked } from './_components/FindingDetailsLocked'
 import { SingleFindingTeamField } from './_components/SingleFindingTeamField'
+import { GOOD_WITH_OPEN_FINDING_REFUSED, goodWithOpenFindingToast } from './_utils/goodWithOpenFindingText'
 import {
   carrierPlanId,
   explanationMissing,
   findingNoOf,
+  goodWithOpenFinding,
+  questionHasFinding,
   openFindingsFor,
   type QueuedSingleFinding,
   queuedSubmissionLabel,
@@ -134,6 +137,7 @@ import {
 import { sessionFindingsOfReplay } from './_utils/replayedFindings'
 import { singleFindingTeam, teamDescriptionLines, teamNamesOfUser, withoutRoleAsTeam } from './_utils/userTeams'
 import { FindingDeleteButton } from './_components/FindingDeleteButton'
+import { FindingEditModal } from './_components/FindingEditModal'
 import { useAuditFindings } from './_hooks/useAuditFindings'
 import {
   canDeleteAuditFindings,
@@ -840,6 +844,8 @@ export default function FiveSAuditFormPage() {
   /** Queued submissions the server refused (setAsideAt), shown with the reason. */
   const [refusedSubmissions, setRefusedSubmissions] = useState<Array<{ id: string; label: string; error: string }>>([])
   const [activeFinding, setActiveFinding] = useState<FiveSFindingLite | null>(null)
+  // Sayfa 7 (Notlar 30.11): the finding being edited from the correction screen's list.
+  const [editingFinding, setEditingFinding] = useState<FiveSFindingLite | null>(null)
   /*
    * R73: while Merkez Ekip corrects a sent or approved audit, its findings —
    * closed ones too — are listed beside the location's open ones and each can
@@ -1113,7 +1119,8 @@ export default function FiveSAuditFormPage() {
       const ans = answers[q.id]
       if (!ans || !ans.rating) { s.add(q.id); continue }
       if (isUnchangedStoredAnswer(q.id, ans.rating)) continue
-      if (explanationMissing(q, ans, findingsAddedHere.has(q.id))) s.add(q.id)
+      if (explanationMissing(q, ans, questionHasFinding(q.id, findingsAddedHere, openFindingsByQuestion))) s.add(q.id)
+      if (goodWithOpenFinding(ans.rating, openFindingsByQuestion.has(q.id))) s.add(q.id)
       if (photoMissing(q, ans, needsFindingDetails(q.id, ans))) s.add(q.id)
       if (needsFindingDetails(q.id, ans)) {
         if (!ans.findingType) s.add(q.id)
@@ -1165,6 +1172,11 @@ export default function FiveSAuditFormPage() {
   }
 
   const handleRatingChange = (questionId: string, rating: Rating) => {
+    // Sayfa 4 (Notlar 30.11): İyi is not an answer while the question has an open finding.
+    if (goodWithOpenFinding(rating, openFindingsByQuestion.has(questionId))) {
+      toast.error(GOOD_WITH_OPEN_FINDING_REFUSED)
+      return
+    }
     setAnswers((prev) => {
       const current = ensureAnswer(prev, questionId)
       const next: AnswersState = { ...prev, [questionId]: { ...current, rating } }
@@ -2912,7 +2924,7 @@ export default function FiveSAuditFormPage() {
                 <th className="px-3 py-2">Termin</th>
                 <th className="px-3 py-2">Sorumlu</th>
                 <th className="px-3 py-2">Detay</th>
-                {auditFindings.canDelete ? <th className="px-3 py-2">Sil</th> : null}
+                {auditFindings.canDelete ? <th className="px-3 py-2">İşlem</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -2936,12 +2948,23 @@ export default function FiveSAuditFormPage() {
                   {auditFindings.canDelete ? (
                     <td className="px-3 py-2">
                       {auditFindings.isDeletable(f.id) ? (
-                        <FindingDeleteButton
-                          label={findingNumberLabel(f)}
-                          busy={auditFindings.deletingId === f.id}
-                          disabled={auditFindings.deletingId !== null}
-                          onDelete={() => void auditFindings.remove(f)}
-                        />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setEditingFinding(f)}
+                            disabled={auditFindings.deletingId !== null}
+                            aria-label={`${findingNumberLabel(f)} düzenle`}
+                            className="inline-flex min-h-8 items-center rounded-md border border-sky-400/70 bg-white px-2 py-1 text-[11px] font-medium text-sky-700 hover:bg-sky-50 disabled:opacity-50 dark:border-sky-500/50 dark:bg-slate-950/60 dark:text-sky-300 dark:hover:bg-sky-950/40"
+                          >
+                            Düzenle
+                          </button>
+                          <FindingDeleteButton
+                            label={findingNumberLabel(f)}
+                            busy={auditFindings.deletingId === f.id}
+                            disabled={auditFindings.deletingId !== null}
+                            onDelete={() => void auditFindings.remove(f)}
+                          />
+                        </div>
                       ) : null}
                     </td>
                   ) : null}
@@ -2951,6 +2974,18 @@ export default function FiveSAuditFormPage() {
           </table>
         </div>
       )}
+      {editingFinding ? (
+        <FindingEditModal
+          finding={editingFinding}
+          typeOptions={findingTypeOptions}
+          onClose={() => setEditingFinding(null)}
+          onSaved={(saved) => {
+            auditFindings.replace(saved)
+            setFindings((prev) => prev.map((row) => (row.id === saved.id ? { ...row, ...saved } : row)))
+            setEditingFinding(null)
+          }}
+        />
+      ) : null}
     </section>
   )
 
@@ -3530,6 +3565,7 @@ export default function FiveSAuditFormPage() {
     setUploadGap(null)
 
     const missing = new Set<string>()
+    const goodBlocked: Question[] = []
 
     // The same check "Kuyruğa al" runs before it stores the form (auditHeaderCheck.ts).
     const headerProblem = auditHeaderProblem(header)
@@ -3550,7 +3586,8 @@ export default function FiveSAuditFormPage() {
       // Same rule as liveUnanswered: an answer a correction did not touch is not re-checked.
       if (isUnchangedStoredAnswer(q.id, ans.rating)) continue
 
-      if (explanationMissing(q, ans, findingsAddedHere.has(q.id))) missing.add(q.id)
+      if (explanationMissing(q, ans, questionHasFinding(q.id, findingsAddedHere, openFindingsByQuestion))) missing.add(q.id)
+      if (goodWithOpenFinding(ans.rating, openFindingsByQuestion.has(q.id))) goodBlocked.push(q)
       if (photoMissing(q, ans, needsFindingDetails(q.id, ans))) missing.add(q.id)
 
       if (needsFindingDetails(q.id, ans)) {
@@ -3562,9 +3599,11 @@ export default function FiveSAuditFormPage() {
       }
     }
 
+    for (const q of goodBlocked) missing.add(q.id)
     if (missing.size > 0) {
       setMissingQuestions(new Set(missing))
       if (photoGap.length > 0) toast.error(photoGapToast(photoGap, steps), { duration: 15000 })
+      if (goodBlocked.length > 0) toast.error(goodWithOpenFindingToast(goodBlocked), { duration: 15000 })
       return false
     }
 
@@ -3578,20 +3617,6 @@ export default function FiveSAuditFormPage() {
         message: NOT_ATTENDED_CONFIRM.message,
         confirmLabel: 'Yine de kaydet',
         cancelLabel: 'Vazgeç',
-        tone: 'danger',
-      })
-      if (!ok) return false
-    }
-
-    // Madde 1: Açık bulgusu olan sorular "İyi" işaretlendiyse denetçiyi uyar
-    const goodButOpen = auditRecord.goodButOpen
-    if (goodButOpen.length > 0) {
-      const ok = await confirmDialog({
-        title: 'Kapanmamış bulgu varken "İyi" seçildi',
-        message:
-          'Aşağıdaki sorularda henüz kapanmamış bulgular var. Yine de denetimi bu haliyle kaydetmek istiyor musunuz?',
-        items: goodButOpen.map((q) => `${q.id}: ${q.text.slice(0, 60)}`),
-        confirmLabel: 'Yine de kaydet',
         tone: 'danger',
       })
       if (!ok) return false
@@ -4445,11 +4470,12 @@ export default function FiveSAuditFormPage() {
   /* ───────────────────────────── Render ───────────────────────────── */
   if (assignmentLoading) {
     return (
-      <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-50 px-4 py-10 md:px-8">
+      <main className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-50 px-4 py-10 md:px-8">
         <div className="mx-auto max-w-3xl rounded-xl border border-slate-300 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 p-6 text-sm text-slate-700 dark:text-slate-300">
+          <h1 className="sr-only">5S Denetim</h1>
           Planlanan denetimler kontrol ediliyor...
         </div>
-      </div>
+      </main>
     )
   }
 
@@ -4458,9 +4484,9 @@ export default function FiveSAuditFormPage() {
 
   if (planSelectionMode && availablePlans.length > 0) {
     return (
-      <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-50 px-4 py-10 md:px-8">
+      <main className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-50 px-4 py-10 md:px-8">
         <div className="mx-auto max-w-2xl rounded-xl border border-slate-300 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 p-6">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Denetim Seç</h2>
+          <h1 className="text-base font-semibold text-slate-900 dark:text-slate-100">Denetim Seç</h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{pickIntro(planPickScope)}</p>
           <PlanNotice message={planNotice} />
 
@@ -4496,7 +4522,7 @@ export default function FiveSAuditFormPage() {
 
         {singleFindingModal}
         <PhotoPreviewOverlay url={previewUrl} onClose={() => setPreviewUrl(null)} />
-      </div>
+      </main>
     )
   }
 
@@ -4504,13 +4530,13 @@ export default function FiveSAuditFormPage() {
   // An audit being edited is shown even when its plan has since been deleted.
   if (!assignedPlan && !editAudit) {
     return (
-      <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-50 px-4 py-10 md:px-8">
+      <main className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-50 px-4 py-10 md:px-8">
         {LocationsDatalist}
 
         <div className="mx-auto max-w-3xl rounded-xl border border-slate-300 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="text-base font-semibold text-slate-900 dark:text-slate-100">Ekibinize planlanan bir denetim yok</div>
+              <h1 className="text-base font-semibold text-slate-900 dark:text-slate-100">Ekibinize planlanan bir denetim yok</h1>
               <div className="mt-2 text-sm text-slate-600 dark:text-slate-400">
                 Ekibinize bir denetim planlandığında denetim kendiliğinden açılmaz. Denetim, ana sayfada Denetimi Başlat düğmesine bastığınızda ya da bu sayfadaki Denetim Seç listesinden planı seçtiğinizde başlar. Plan geldiyse Tekrar Kontrol Et düğmesine basın.
               </div>
@@ -4647,7 +4673,7 @@ export default function FiveSAuditFormPage() {
         )}
 
         <PhotoPreviewOverlay url={previewUrl} onClose={() => setPreviewUrl(null)} />
-      </div>
+      </main>
     )
   }
 
@@ -4686,7 +4712,9 @@ export default function FiveSAuditFormPage() {
     needsFindingDetails(activeQuestion.id, activeAnswer)
   // The explanation follows explanationMissing: waived only by a finding added in this audit.
   const explanationRequired =
-    !!activeQuestion && activeQuestion.requireExplanation && !findingsAddedHere.has(activeQuestion.id)
+    !!activeQuestion &&
+    activeQuestion.requireExplanation &&
+    !questionHasFinding(activeQuestion.id, findingsAddedHere, openFindingsByQuestion)
   const explanationMark = (
     <span className={explanationRequired ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'}>
       {explanationRequired ? '(Orta/Kötü için zorunlu)' : '(isteğe bağlı)'}
@@ -4695,7 +4723,7 @@ export default function FiveSAuditFormPage() {
 
   // Assigned plan flow (full audit form)
   return (
-    <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-50 px-4 py-6 md:px-8">
+    <main className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-50 px-4 py-6 md:px-8">
       {LocationsDatalist}
 
       <div className="mx-auto max-w-5xl space-y-6">
@@ -5616,6 +5644,6 @@ export default function FiveSAuditFormPage() {
 
         {singleFindingModal}
       </div>
-    </div>
+    </main>
   )
 }

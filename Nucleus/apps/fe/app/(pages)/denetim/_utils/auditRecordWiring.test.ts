@@ -85,7 +85,6 @@ describe("each save path takes its body from the record", () => {
         "auditRecord.toValidate",
         "auditRecord.answers[q.id]",
         "auditRecord.confirmNotAttended",
-        "auditRecord.goodButOpen",
         "...auditRecord.scoreBody",
       ],
     ],

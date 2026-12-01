@@ -1,5 +1,6 @@
 'use client'
 
+import { roleDescription, roleLabel } from '@/app/_utils/roleLabel'
 import type { RoleJSON } from '@monorepo/db-entities/schemas/default/role'
 import React, { useEffect, useMemo, useState } from 'react'
 import { useGenericApiActions } from '@/app/_hooks/UseNucleusApi'
@@ -372,9 +373,9 @@ export function UsersCreateModal({
                         <span className="flex-1 min-w-0">
                           <span
                             className="block truncate text-xs font-semibold text-slate-900 dark:text-slate-100"
-                            title={role.alias || role.name || undefined}
+                            title={roleLabel(role) || undefined}
                           >
-                            {role.alias || role.name}
+                            {roleLabel(role)}
                           </span>
                           {/*
                             The description is what tells someone what they are
@@ -383,12 +384,12 @@ export function UsersCreateModal({
                             God mode equivalent for non-…" — with no way to read
                             the rest.
                           */}
-                          {role.description ? (
+                          {roleDescription(role, role.description) ? (
                             <span
                               className="block truncate text-[11px] text-slate-500 dark:text-slate-400"
-                              title={role.description ?? undefined}
+                              title={roleDescription(role, role.description) ?? undefined}
                             >
-                              {role.description}
+                              {roleDescription(role, role.description)}
                             </span>
                           ) : null}
                         </span>

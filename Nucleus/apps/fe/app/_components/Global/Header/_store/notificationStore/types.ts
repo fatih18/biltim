@@ -8,6 +8,8 @@ export type NotificationStoreProps = {
   isLoading: boolean
   /** The server's own unread count, not the length of the 20 rows loaded. */
   unreadCount: number
+  /** The row opened in the panel (full text and button), or null. */
+  openId: string | null
 }
 
 export type NotificationStoreMethods = {

@@ -118,7 +118,7 @@ export function SecretField({ slot, text, kind, deleteMessage, suggestion, rende
           <button
             type="submit"
             disabled={!draft.trim() || saving}
-            className="h-11 min-w-11 flex-1 rounded-lg bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400 sm:flex-none"
+            className="h-11 min-w-11 flex-1 rounded-lg bg-sky-700 px-4 text-sm font-semibold text-white hover:bg-sky-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400 sm:flex-none"
           >
             {saving ? "Kaydediliyor..." : "Kaydet"}
           </button>

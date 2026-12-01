@@ -1,11 +1,14 @@
 'use client'
 
 import { useGenericApiActions } from '@/app/_hooks/UseNucleusApi'
+import { useGetUserRole } from '@/app/_hooks/user/useGetUserRole'
+import { targetAccessFor } from '@/app/_utils/notificationTarget'
 import { Bell } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import type React from 'react'
 import { useNotificationStore } from '../../_store/notificationStore'
 import type { NotificationItem } from '../../_store/notificationStore/types'
+import { normalizeRoleName } from '../../_utils/navAccess'
 import { markAllSeen, markSeen } from '../../_utils/notificationRequests'
 import { NotificationRow } from '../NotificationRow'
 import { NotificationRowSkeleton } from '../NotificationRow/NotificationRowSkeleton'
@@ -23,17 +26,26 @@ export function NotificationPanel(): React.JSX.Element {
   const router = useRouter()
   const unread = store.unreadCount
 
-  function select(item: NotificationItem): undefined {
+  const { roleName, roles, isGod } = useGetUserRole()
+  const roleNames = [roleName ?? '', ...(roles ?? []).map((role) => role?.name ?? '')]
+    .filter(Boolean)
+    .map(normalizeRoleName)
+  const access = targetAccessFor(roleNames, isGod)
+
+  function toggle(item: NotificationItem): undefined {
     if (!item.is_seen) markSeen(actions, store, item.id)
-    if (item.entity_name && item.entity_id) {
-      store.isOpen = false
-      router.push(`/${item.entity_name}s/${item.entity_id}`)
-    }
+    store.openId = store.openId === item.id ? null : item.id
+    return undefined
+  }
+
+  function go(href: string): undefined {
+    store.isOpen = false
+    router.push(href)
     return undefined
   }
 
   return (
-    <div className="fixed inset-x-2 top-[4.5rem] z-50 overflow-hidden rounded-xl bg-white shadow-2xl ring-1 ring-slate-200 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-80 dark:bg-slate-900 dark:shadow-black/40 dark:ring-white/10">
+    <div className="fixed inset-x-2 top-[4.5rem] z-50 overflow-hidden rounded-xl bg-white shadow-2xl ring-1 ring-slate-200 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-96 dark:bg-slate-900 dark:shadow-black/40 dark:ring-white/10">
       <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-1 dark:border-transparent dark:bg-gradient-to-r dark:from-slate-700 dark:to-slate-800">
         <span className="py-2 font-semibold text-slate-900 dark:text-white">Bildirimler</span>
         {unread > 0 && (
@@ -52,7 +64,7 @@ export function NotificationPanel(): React.JSX.Element {
         )}
       </div>
 
-      <div className="max-h-80 overflow-y-auto" aria-busy={store.isLoading}>
+      <div className="max-h-[70vh] overflow-y-auto sm:max-h-96" aria-busy={store.isLoading}>
         {store.isLoading ? (
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {SKELETON_ROWS.map((key) => (
@@ -67,7 +79,14 @@ export function NotificationPanel(): React.JSX.Element {
         ) : (
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {store.items.map((item) => (
-              <NotificationRow key={item.id} item={item} onSelect={select} />
+              <NotificationRow
+                key={item.id}
+                item={item}
+                isOpen={store.openId === item.id}
+                access={access}
+                onToggle={toggle}
+                onGo={go}
+              />
             ))}
           </div>
         )}

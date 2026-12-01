@@ -149,9 +149,13 @@ export function LoginChecker({ children }: { children: React.ReactNode }) {
 
   if (requiresAuth && (!store.isLoginChecked || !store.user)) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-slate-900 dark:via-slate-950 dark:to-slate-900">
-        <Loader message="Loading..." />
-      </div>
+      <main
+        aria-busy="true"
+        className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-slate-900 dark:via-slate-950 dark:to-slate-900"
+      >
+        <h1 className="sr-only">Oturum kontrol ediliyor</h1>
+        <Loader message="Yükleniyor..." />
+      </main>
     )
   }
 

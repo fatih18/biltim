@@ -1,5 +1,6 @@
 'use client'
 
+import { roleLabel } from '@/app/_utils/roleLabel'
 import type { RoleJSON } from '@monorepo/db-entities/schemas/default/role'
 import type { UserJSON } from '@monorepo/db-entities/schemas/default/user'
 import type { Node } from '@xyflow/react'
@@ -377,14 +378,14 @@ function VerifierForm({
                     onClick={() =>
                       onUpdate({
                         verifierId: role.id,
-                        label: role.name,
+                        label: roleLabel(role),
                       })
                     }
                     className={`flex w-full items-start justify-between px-3 py-1.5 text-left text-xs hover:bg-white hover:dark:bg-slate-800 ${ isSelected ?'bg-indigo-50 border-l-2 border-indigo-400' : ''
                     }`}
                   >
                     <span className="flex-1 min-w-0">
-                      <span className="block font-medium text-slate-900 dark:text-slate-100 truncate">{role.name}</span>
+                      <span className="block font-medium text-slate-900 dark:text-slate-100 truncate">{roleLabel(role)}</span>
                       {role.description && (
                         <span className="block text-[11px] text-slate-500 dark:text-slate-400 truncate">
                           {role.description}
@@ -683,7 +684,7 @@ function NotificationForm({
                     }`}
                   >
                     <span className="flex-1 min-w-0">
-                      <span className="block font-medium text-slate-900 dark:text-slate-100 truncate">{role.name}</span>
+                      <span className="block font-medium text-slate-900 dark:text-slate-100 truncate">{roleLabel(role)}</span>
                       {role.description && (
                         <span className="block text-[11px] text-slate-500 dark:text-slate-400 truncate">
                           {role.description}

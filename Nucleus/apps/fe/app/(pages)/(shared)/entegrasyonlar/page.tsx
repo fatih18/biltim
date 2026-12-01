@@ -3,7 +3,7 @@
 import { MailSettingsPanel } from "./_components/MailSettingsPanel";
 import { SettingsLoader } from "./_components/SettingsLoader";
 import { SsoSettingsPanel } from "./_components/SsoSettingsPanel";
-import { SsoSetupGuide } from "./_components/SsoSetupGuide";
+import { SsoHandoff } from "./_components/SsoHandoff";
 
 /*
  * Entegrasyonlar: the customer's own accounts the product uses, entered by the
@@ -37,7 +37,7 @@ export default function EntegrasyonlarPage() {
           </h2>
           <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">Entra ID (Azure AD) ile tek oturum açma.</p>
         </div>
-        <SsoSetupGuide />
+        <SsoHandoff />
         <SsoSettingsPanel />
       </section>
 

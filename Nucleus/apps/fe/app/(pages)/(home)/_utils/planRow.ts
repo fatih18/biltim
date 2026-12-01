@@ -1,6 +1,6 @@
 import type { JsonValue, ListRow } from '@/app/_utils/readAllPages'
 import type { AuditPlanRow } from '../page'
-import { dayKey } from './doneDayPlacement'
+import { dayKey } from './listByDay'
 
 /**
  * A plan row as the home list keeps it, with its three date columns as calendar
@@ -10,9 +10,9 @@ import { dayKey } from './doneDayPlacement'
  * first ten characters either way (`dayKey`, the string rule of the server's
  * `toDateKey`). Building a `Date` out of an ISO value reads it in the browser's
  * zone: `2026-10-08T23:30:00.000Z` became the 9th in Turkey and the 8th is what
- * the server stores. The done-day placement compares days by the string rule, so
+ * the server stores. The list compares days by the string rule, so
  * a planned day read any other way can disagree with the done day of the same
- * audit and list it twice, or not at all.
+ * audit and show a wrong "Plan:" note, or none.
  */
 
 /** The date columns of a plan as a read returns them. */

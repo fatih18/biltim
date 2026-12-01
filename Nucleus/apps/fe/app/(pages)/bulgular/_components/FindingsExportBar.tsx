@@ -39,7 +39,7 @@ export function FindingsExportBar(props: {
                 onChange={() => onScopeChange(item.value)}
                 className="peer sr-only"
               />
-              <span className="inline-flex min-h-8 min-w-16 items-center justify-center rounded px-3 py-1 text-center text-xs font-medium text-slate-700 hover:bg-slate-100 peer-checked:bg-emerald-600 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-sky-500 dark:text-slate-300 dark:hover:bg-slate-800 dark:peer-checked:bg-emerald-700 dark:peer-checked:text-white dark:peer-focus-visible:ring-sky-400">
+              <span className="inline-flex min-h-11 min-w-16 sm:min-h-8 items-center justify-center rounded px-3 py-1 text-center text-xs font-medium text-slate-700 hover:bg-slate-100 peer-checked:bg-emerald-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-sky-500 dark:text-slate-300 dark:hover:bg-slate-800 dark:peer-checked:bg-emerald-700 dark:peer-checked:text-white dark:peer-focus-visible:ring-sky-400">
                 {item.label}
               </span>
             </label>

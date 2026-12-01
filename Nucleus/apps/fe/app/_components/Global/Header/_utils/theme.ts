@@ -1,4 +1,4 @@
-const THEME_STORAGE_KEY = 'nucleus-theme'
+export const THEME_STORAGE_KEY = 'nucleus-theme'
 
 /** Light is the base and dark is the override, so the class marks DARK. */
 export function applyThemeClass(isLight: boolean): undefined {

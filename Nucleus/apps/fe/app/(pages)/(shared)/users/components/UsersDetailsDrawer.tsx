@@ -1,5 +1,6 @@
 'use client'
 
+import { roleDescription, roleLabel } from '@/app/_utils/roleLabel'
 import type { UserJSON } from '@monorepo/db-entities/schemas/default/user'
 import {
   Activity,
@@ -405,9 +406,11 @@ export function UsersDetailsDrawer({ isOpen, user, onClose }: UsersDetailsDrawer
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <h4 className="truncate font-semibold text-slate-900 dark:text-slate-100">{role.name}</h4>
-                        {role.description ? (
-                          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{role.description}</p>
+                        <h4 className="truncate font-semibold text-slate-900 dark:text-slate-100">{roleLabel(role)}</h4>
+                        {roleDescription(role, role.description) ? (
+                          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                            {roleDescription(role, role.description)}
+                          </p>
                         ) : null}
                       </div>
 

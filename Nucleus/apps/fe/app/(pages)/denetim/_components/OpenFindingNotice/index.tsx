@@ -9,17 +9,18 @@ type OpenFindingNoticeProps = {
 /*
  * What the audit form says on a question that already has an open finding:
  * which finding it is, what that means for the answer, and what to do.
- * Orta/Kötü needs no new finding details (the open one is the finding); İyi
- * is allowed, but closing the audit asks for confirmation.
+ * Orta/Kötü needs neither new finding details nor an explanation (the open
+ * one is the finding); İyi is refused while the finding is open (Notlar 30.11,
+ * Sayfa 4 and 8).
  */
 function hintFor(rating: Rating | null | undefined): string {
   if (rating === "good") {
-    return "Kapanmamış bulgu varken İyi seçtiniz; denetimi kapatırken onayınız istenecek. Doğru puan Orta ya da Kötü ise değiştirmeniz yeterli.";
+    return "Bu soruda kapanmamış bulgu var; İyi seçilemez. Orta ya da Kötü seçin. Sorun giderildiyse bulgu önce Bulgular ekranında kapatılmalı.";
   }
   if (rating === "medium" || rating === "bad") {
-    return "Bu soru zaten açık bir bulguya bağlı: bulgu detayı istenmez ve ikinci bir bulgu açılmaz; açıklama zorunluysa onu yazın.";
+    return "Bu soru zaten açık bir bulguya bağlı: bulgu detayı ve açıklama istenmez, ikinci bir bulgu açılmaz.";
   }
-  return "Bu soruya bağlı açık bir bulgu var. Orta ya da Kötü seçerseniz yeni bulgu detayı girmeniz gerekmez.";
+  return "Bu soruya bağlı açık bir bulgu var: İyi seçilemez. Orta ya da Kötü seçerseniz bulgu detayı ve açıklama gerekmez.";
 }
 
 export function OpenFindingNotice({ labels, rating }: OpenFindingNoticeProps) {
