@@ -280,14 +280,18 @@ Kodda: `guards/rejectedPlan.ts`, `routes/planReview.ts`, ön yüzde
   "Düzenle" ile değiştirir (`denetim/_components/FindingEditModal`, `_utils/findingEdit.ts`;
   yer ve fotoğraflar oradan değişmez). Tip değişince açıklamadaki "Bulgu Tipi:" satırı da değişir.
 - Açık bulgusu olan soruda (önceki denetimden de olsa) Orta/Kötü seçilince ne bulgu detayı
-  ne açıklama istenir; "İyi" ise hiç seçilemez, kayıt da reddedilir (`singleFinding.ts`
-  `questionHasFinding`, `goodWithOpenFinding`; 30.11 notları Sayfa 4 ve 8).
+  ne açıklama istenir; "İyi" ise hiç seçilemez (`singleFinding.ts` `questionHasFinding`,
+  `goodWithOpenFinding`; 30.11 notları Sayfa 4 ve 8). Sunucu da aynı lokasyonda o soruya bağlı
+  açık bulgu varken `rating='good'` cevabı 422 ile reddeder (`guards/goodWithOpenFinding.ts`;
+  saklı cevabı zaten İyi olan düzeltme yeniden denetlenmez).
 - Rol adları ekranda Türkçe görünür: `app/_utils/roleLabel` (önce `roles.alias`, sonra sabit
   tablo). DB adları tanımlayıcıdır, değiştirme. `/biltim/users/roles` `alias` döner.
 - Raporlar yalnız "canlı" denetimleri sayar: planı yoksa ya da planı duruyor, aktif ve
   `cancelled` değilse (`routes/reportQueries.ts` `LIVE_AUDIT`). Ana sayfadan plan silmek
   denetim satırını ve bulgularını SİLMEZ (yetim denetim kalır); yeni bir denetim sayan
-  sorgu da `LIVE_AUDIT` kullanmalı. Yetim denetimin bulguları bilerek sayılmaya devam eder.
+  sorgu da `LIVE_AUDIT` kullanmalı. Pano ve rapor Excel'lerinde bulgular da yalnız canlı
+  denetimin bulgusuysa sayılır (`LIVE_FINDING`, `fWhere`; lokasyon formu Excel'i dahil).
+  Bulgular sayfası ve onun Excel'i bu süzgeci kullanmaz (bulgular orada iş listesidir).
   Excel fotoğrafları hücreye iki köşeden bağlıdır (`editAs: 'twoCell'`, `photoPlacement.ts`,
   `photoAnchors.ts`); raporlarda "Bulgu Tipine Göre" grafiği ve Excel'i var.
 
@@ -564,6 +568,15 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
   Ana Veri Yönetimi > Sorular'dan açar); Sayfa1 "özge ekipte görünmemeli": "Denetimi
   Yapan" isimleri taslağa metin olarak kopyalanıp olduğu gibi geri yükleniyordu, artık
   yalnız ekibin güncel üyeleri + oturum açan kişi + elle eklenenler (`planAuditors.ts`).
+- Doğrulama durumu (2026-12-01): plan damga tetikleyicisi, altı olay sorgusu (zil ve posta
+  tekrar önleme, düzenleme olayında bulgu yazımı: kapanış saymaz, yeni/açık bulgu sayar),
+  `LIVE_AUDIT`/`LIVE_FINDING`, fotoğraf kuralı SQL'leri ve "İyi + açık bulgu" SQL'i geliştirme
+  Postgres'inde transaction + ROLLBACK ile denendi (75/75 ve 4/4 geçti). Geliştirme DB'sinin bu
+  makineden erişilen adresi 192.168.1.112 (`.env`'deki .100 erişilemez). Kadraj (üretim derlemesi,
+  godmin + merkez, 6 genişlik, açık + koyu): puan 98, erişilebilirlik 100, konsol hatası 0.
+  Zil: bildirime tıklayınca `/?tab=…&planId=…` ile ilgili sekme açılır ve plan satırı vurgulanır
+  (`(home)/_utils/homeFocus.ts`). Olay 5 (onaydaki denetim düzenlendi) açık bir bulguya saha
+  sorumlusunun yaptığı kapanış dışı yazımı da sayar; bilinen sınır.
 - Doğrulama durumu (2026-11-10): gerçek Postgres'te: boot numara onarımı + indeks +
   tetikleyici, mail taraması (sahte servisle: davet, tamamlanma, 48 saat süpürmesi, tekrar
   göndermeme), saha sorumlusu liste/yazma/okuma sınırı (HTTP), bulgu sayımı = Excel satırı,
@@ -598,10 +611,17 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
     adlandırılırsa eski adla duran bulgu o saha sorumlusuna kapanır (ekran zaten
     gizliyordu; Merkez Ekip görür). Foto dosyaları (`/cdn/<id>`, `/files/<id>`) dosya
     kimliğiyle sunulur ve bulguya bağlı olmadığı için lokasyonla sınırlanamaz.
-  - Fotoğraf zorunluluğu (R72) sunucuda iki kapıdadır: denetim gönderilirken
-    (`guards/photoRequired.ts`) ve her yeni bulgu POST'unda (`guards/findingPhotoRequired.ts`,
-    422; 30.11 satır 72 "fotoğrafsız kayıt yapıldı"). Soru bağlanmamış bağımsız tekil bulgu
-    denetlenmez. Bayrak denetim sürerken açılırsa kuyruktaki kayıt tekrarda 422 ile kenara alınır.
+  - Fotoğraf zorunluluğu (R72): fotoğraf zorunlu soruda Orta/Kötü cevap, soruda zaten açık
+    bulgu olsa da fotoğraf ister (30.11 satır 72'nin kök nedeni buydu: açık bulgulu soruda
+    yeni bulgu yazılmadığı için fotoğraf hiç istenmiyordu). O durumda fotoğraf yeni bulgu
+    yazmaz, cevap satırına (`five_s_audit_answers.photo_before_url`) yazılır; form
+    `denetim/_utils/answerPhoto.ts`, kuyruk `answerPhotoQuestionIds` + `replayAnswerPhoto.ts`
+    (bu alanı taşımayan eski kuyruk kaydı `legacyAnswerPhoto.ts` ile hiçbir şey gönderilmeden
+    kenara alınır). Sunucuda üç kapı: gönderimde bulgular ve açık bulgulu cevaplar
+    (`guards/photoRequired.ts`), her yeni bulgu POST'u (`guards/findingPhotoRequired.ts`, 422).
+    Pasif soru satırı (`is_active=false`) fotoğraf istemez. Soru bağlanmamış bağımsız tekil
+    bulgu denetlenmez. Tuzak: `photoRequiredPlanSend.test.ts`'in sahte okuyucusu SQL'i
+    `from main.five_s_findings f` metniyle ayırır; yeni sorguda bu metni kullanma.
   - Mail: pencere (48 saat) retry'lar arasında kapanan plan hiç gönderilmez.
   - Bir denetimi aynı ekipten başka biri devam ettirirse, ilk kişinin
     çektiği fotoğraflar onun cihazında kalır.
