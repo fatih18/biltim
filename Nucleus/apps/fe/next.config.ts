@@ -38,9 +38,15 @@ const nextConfig: NextConfig = {
 	 *   /cdn/*     file bytes — real Content-Type, Range requests, derivatives
 	 *   /reports/* dashboard aggregates and the Excel export
 	 *   /files/*   the files CRUD, including multipart upload
+	 *   /auth/oauth/* Microsoft sign-in: the browser itself goes to the start and
+	 *              comes back from Microsoft to the callback, so both legs have
+	 *              to be on this host. The API's 302s and Set-Cookie headers
+	 *              pass through untouched, and its relative redirects ("/",
+	 *              "/login?error=...") resolve against this host.
 	 */
 	async rewrites() {
 		return [
+			{ source: "/auth/oauth/:path*", destination: `${API}/auth/oauth/:path*` },
 			{ source: "/cdn/:path*", destination: `${API}/cdn/:path*` },
 			{ source: "/reports/:path*", destination: `${API}/reports/:path*` },
 			{ source: "/files/:path*", destination: `${API}/files/:path*` },

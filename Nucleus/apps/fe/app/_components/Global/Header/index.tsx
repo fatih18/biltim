@@ -1,4 +1,4 @@
-import { Activity, BarChart3, Beaker, Building, Cpu, FileQuestionIcon, Home, InspectIcon, Signature, Table, Users } from 'lucide-react'
+import { Activity, BarChart3, Beaker, Building, Cpu, FileQuestionIcon, Home, InspectIcon, KeyRound, Signature, Table, Users } from 'lucide-react'
 import { ClientSide } from './ClientSide'
 import type { HeaderNavCategory } from './types'
 
@@ -32,6 +32,8 @@ export function Header() {
           href: '/logs',
         },
         { id: 'users', label: 'Kullanıcılar', icon: <Users size={16} />, href: '/users' },
+        // The godmin only (ClientSide filters it with canSeeSsoSettingsMenu).
+        { id: 'giris-ayarlari', label: 'Giriş Ayarları', icon: <KeyRound size={16} />, href: '/giris-ayarlari' },
         {
           id: 'ana-veri-yonetimi',
           label: 'Ana Veri Yönetimi',

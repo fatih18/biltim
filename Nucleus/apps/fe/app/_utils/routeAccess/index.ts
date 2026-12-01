@@ -92,6 +92,16 @@ export const ROUTE_REQUIREMENTS: RouteRequirement[] = [
     allows: isSuperAdmin,
   },
   {
+    /*
+     * Microsoft sign-in credentials: the godmin only, like the server's own
+     * `/secrets` routes. Mirrors the header's `canSeeSsoSettingsMenu`; the god
+     * flag passes in `canAccessRoute` before this is asked.
+     */
+    id: "sso-settings",
+    match: (p) => startsWithAny(p, ["/giris-ayarlari"]),
+    allows: (roles) => roles.includes("godmin"),
+  },
+  {
     /** Roles, claims and verification flows change what everyone else may do. */
     id: "authorization-admin",
     match: (p) => startsWithAny(p, ["/claims", "/verifications"]),

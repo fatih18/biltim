@@ -37,6 +37,7 @@ import type {
 import { useGetUserRole } from '@/app/_hooks/user/useGetUserRole'
 import {
   canSeeMasterMenus as canSeeMasterMenusFor,
+  canSeeSsoSettingsMenu,
   canSeeUsersMenu,
   isAuditorOnlyAccount,
 } from '@/app/_utils/routeAccess/menuAccess'
@@ -434,6 +435,9 @@ export function ClientSide({
 
   const canSeeMasterMenus = !isRoleLoading && canSeeMasterMenusFor(allRoleNames, isGod)
 
+  // Giriş Ayarları (Microsoft sign-in credentials): the godmin only.
+  const canSeeSsoSettings = !isRoleLoading && canSeeSsoSettingsMenu(allRoleNames, isGod)
+
   // Madde 4: Sadece Denetçi rolüne sahip kullanıcılar Bulgular sayfasını göremez
   const isAuditorOnly = !isRoleLoading && isAuditorOnlyAccount(allRoleNames, isGod)
 
@@ -483,6 +487,7 @@ export function ClientSide({
       const nextItems = cat.items.filter((it) => {
         const isUsersItem = it.id === 'kullanicilar' || isUsersHref(it.href)
         if (isUsersItem && !canSeeUsersPage) return false
+        if (it.id === 'giris-ayarlari' && !canSeeSsoSettings) return false
 
         if (!canSeeMasterMenus && (restrictedIds.has(it.id) || isMasterRestrictedHref(it.href))) {
           return false
@@ -493,7 +498,7 @@ export function ClientSide({
 
       return { ...cat, items: nextItems }
     })
-  }, [navCategories, canSeeMasterMenus, canSeeUsersPage, restrictedIds, isAuditorOnly])
+  }, [navCategories, canSeeMasterMenus, canSeeUsersPage, canSeeSsoSettings, restrictedIds, isAuditorOnly])
 
   const visibleNavItems = useMemo(() => {
     return (navItems ?? []).filter((it) => {

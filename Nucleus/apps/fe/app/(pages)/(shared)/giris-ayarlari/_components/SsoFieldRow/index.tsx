@@ -1,0 +1,130 @@
+"use client";
+
+import { type FormEvent, useId, useState } from "react";
+import { toast } from "sonner";
+import { confirmDialog } from "@/app/_components/Global/ConfirmDialog";
+import { useGenericApiActions } from "@/app/_hooks/UseNucleusApi";
+import { serverMessageOf } from "@/app/_utils/planReview";
+import { useSsoSettingsStore } from "../../_store/ssoSettingsStore";
+import { SSO_SCOPE, type SsoSlotView } from "../../_utils/ssoSlots";
+import { FIELD_TEXT, changedText } from "../../_utils/ssoText";
+import { FieldWarnings } from "./FieldWarnings";
+import { SourceBadge } from "./SourceBadge";
+
+/*
+ * One Microsoft value: what is set now (masked for a secret), where it comes
+ * from, and a box to enter a new one. Saving writes it encrypted through
+ * `PUT /secrets/:scope/:key`; nucleus reads it on the next sign-in, no restart.
+ * A value entered here can be removed again, which falls back to the server's
+ * environment variable if there is one.
+ */
+export function SsoFieldRow({ slot, suggestion }: { slot: SsoSlotView; suggestion: string }) {
+  const actions = useGenericApiActions();
+  const store = useSsoSettingsStore();
+  const [draft, setDraft] = useState("");
+  const inputId = useId();
+  const text = FIELD_TEXT[slot.key];
+  const saving = actions.SECRET_SET?.state?.isPending === true;
+  const deleting = actions.SECRET_DELETE?.state?.isPending === true;
+  const current = slot.secret ? slot.preview : slot.value;
+  const changed = changedText(slot.rotatedAt, slot.version);
+
+  const save = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const value = draft.trim();
+    if (!value || saving) return;
+    actions.SECRET_SET?.start({
+      payload: { scope: SSO_SCOPE, key: slot.key, value, kind: slot.secret ? "password" : "text" },
+      onAfterHandle: () => {
+        setDraft("");
+        toast.success(`${text.label} kaydedildi.`);
+        store.requestReload();
+      },
+      onErrorHandle: (error) => {
+        toast.error(serverMessageOf(error) ?? `${text.label} kaydedilemedi. Sayfayı yenileyip tekrar deneyin.`);
+      },
+    });
+  };
+
+  const remove = async () => {
+    const confirmed = await confirmDialog({
+      title: `${text.label} silinsin mi?`,
+      message:
+        "Bu ekrandan girilen değer silinir. Sunucuda aynı değer için ortam değişkeni yoksa Microsoft ile giriş kapanır.",
+      confirmLabel: "Sil",
+      cancelLabel: "Vazgeç",
+      tone: "danger",
+    });
+    if (!confirmed) return;
+    actions.SECRET_DELETE?.start({
+      payload: { scope: SSO_SCOPE, key: slot.key },
+      onAfterHandle: () => {
+        toast.success(`${text.label} silindi.`);
+        store.requestReload();
+      },
+      onErrorHandle: (error) => {
+        toast.error(serverMessageOf(error) ?? `${text.label} silinemedi.`);
+      },
+    });
+  };
+
+  return (
+    <li className="flex flex-col gap-3 border-t border-slate-200 py-4 first:border-t-0 first:pt-0 last:pb-0 dark:border-slate-800">
+      <div className="flex flex-col gap-1 xs:flex-row xs:items-center xs:justify-between xs:gap-3">
+        <label htmlFor={inputId} className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+          {text.label}
+        </label>
+        <SourceBadge source={slot.source} />
+      </div>
+      <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">{text.hint}</p>
+      {current ? (
+        <p className="min-w-0 break-all text-xs text-slate-700 dark:text-slate-300">
+          <span className="font-medium">Şu anki değer: </span>
+          <span className="font-mono">{current}</span>
+          {changed ? <span className="block text-slate-500 dark:text-slate-400 sm:ml-2 sm:inline">{changed}</span> : null}
+        </p>
+      ) : null}
+      <form onSubmit={save} className="flex flex-col gap-2 sm:flex-row sm:items-start">
+        <input
+          id={inputId}
+          type={slot.secret && slot.key === "clientSecret" ? "password" : "text"}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          placeholder={text.placeholder}
+          autoComplete="off"
+          spellCheck={false}
+          className="h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 font-mono text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:ring-sky-400/30 sm:flex-1"
+        />
+        <div className="flex gap-2">
+          {slot.key === "redirectUri" && suggestion && draft !== suggestion ? (
+            <button
+              type="button"
+              onClick={() => setDraft(suggestion)}
+              className="h-11 flex-1 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 sm:flex-none"
+            >
+              Bu sitenin adresi
+            </button>
+          ) : null}
+          <button
+            type="submit"
+            disabled={!draft.trim() || saving}
+            className="h-11 flex-1 rounded-lg bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400 sm:flex-none"
+          >
+            {saving ? "Kaydediliyor..." : "Kaydet"}
+          </button>
+          {slot.source === "db" ? (
+            <button
+              type="button"
+              onClick={remove}
+              disabled={deleting}
+              className="h-11 flex-1 rounded-lg border border-rose-300 bg-white px-3 text-sm font-semibold text-rose-700 hover:bg-rose-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-500 disabled:opacity-50 dark:border-rose-900/70 dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-rose-950/40 sm:flex-none"
+            >
+              Sil
+            </button>
+          ) : null}
+        </div>
+      </form>
+      <FieldWarnings fieldKey={slot.key} draft={draft} current={slot.value} />
+    </li>
+  );
+}

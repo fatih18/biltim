@@ -338,6 +338,32 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
   `factory.nucleus` / `endpoints.nucleus`. Yeni bir host route yazınca onu
   `endpoints.nucleus.ts`'in `custom` bloğuna elle ekle.
 
+## Microsoft ile giriş (Entra ID SSO)
+
+- Akışı nucleus 0.10.115 yürütür: `config.json` `authentication.oauth.providers.microsoft`,
+  rotalar `/auth/oauth/microsoft` ve `/callback`. Ön yüz bunları `next.config.ts`
+  rewrite'ıyla aynı host'tan geçirir (çerezler ve 302'ler olduğu gibi gelir).
+- Dört değer (Tenant ID, Client ID, Client Secret, Redirect URI) godmin'in
+  **Giriş Ayarları** ekranından (`/giris-ayarlari`) girilir; nucleus'un `secrets`
+  deposunda (`main.nucleus_secrets`) AES-256-GCM şifreli durur, yeniden başlatma
+  gerekmez (en geç 30 sn). Yedek katman: sunucu `.env`'inde `AZURE_AD_*`.
+  `/secrets/*` yalnız godmin'e açık (nucleus'un kendi kapısı).
+- Ana anahtar: `.env`'de `NUCLEUS_SECRETS_KEY` varsa o, yoksa `SESSION_TOKEN_SECRET`'tan
+  HMAC ile türetilir (`src/sso/secretsKey.ts`). `SESSION_TOKEN_SECRET` değişirse kayıtlı
+  değerler okunamaz, ekrandan yeniden girilir.
+- Dördü tamam değilse giriş sayfasında düğme görünmez (`GET /biltim/sso`, oturumsuz,
+  `authorization.publicPaths`) ve `src/sso/gate.ts` `/auth/oauth/microsoft*`'ı
+  `/login?error=sso_not_configured`'a çevirir. Sebep: tenant yokken nucleus çok kiracılı
+  "common" adrese düşer.
+- `autoCreateUser: false`: yalnız Kullanıcılar ekranında açılmış hesaplar girer; eşleşme
+  e-postayla (tek kiracıda Microsoft e-postayı doğrulanmış sayar). Rol yine o ekrandan.
+- **Canlıda çalışması için müşteri işi:** Entra, localhost dışında yalnız https Redirect URI
+  kabul eder; site düz http (`172.26.16.27`) olduğu sürece SSO çalışmaz (iPad çevrimdışı
+  konusuyla aynı HTTPS işi). Sunucunun `login.microsoftonline.com` ve `graph.microsoft.com`
+  adreslerine 443 çıkışı açık olmalı.
+- SSO girişinde `deviceHint` gitmez: aynı kişi iki bilgisayarda aynı tarayıcıyla girerse
+  ilki kapanır (kişi başına hesap olduğu için ortak hesap sorunu yok).
+
 ## Çevrimdışı (iPad)
 
 - Site düz HTTP; tarayıcı burada güvenli bağlam (secure context) saymaz.

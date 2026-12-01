@@ -98,6 +98,21 @@
       "requireLowercase": true,
       "requireNumber": true,
       "requireSpecialChar": false
+    },
+    "oauth": {
+      "enabled": true,
+      "successRedirectUrl": "/",
+      "errorRedirectUrl": "/login",
+      "autoCreateUser": false,
+      "allowAccountLinking": false,
+      "providers": {
+        "microsoft": {
+          "clientId": "AZURE_AD_CLIENT_ID",
+          "clientSecret": "AZURE_AD_CLIENT_SECRET",
+          "tenantId": "AZURE_AD_TENANT_ID",
+          "redirectUri": "AZURE_AD_REDIRECT_URI"
+        }
+      }
     }
   },
   "authorization": {
@@ -105,7 +120,12 @@
     "autoSeedClaims": true,
     "godminEmail": "GODMIN_EMAIL",
     "godminPassword": "GODMIN_PASSWORD",
-    "jwtClaimsMode": "resolve"
+    "jwtClaimsMode": "resolve",
+    "publicPaths": ["GET /biltim/sso"]
+  },
+  "secrets": {
+    "enabled": true,
+    "encryptionKey": "NUCLEUS_SECRETS_KEY"
   },
   "audit": {
     "enabled": true

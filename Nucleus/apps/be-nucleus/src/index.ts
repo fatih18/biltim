@@ -6,7 +6,10 @@ import { startMailWorker, stopMailWorker } from './mail/worker'
 import { startNoticeWorker, stopNoticeWorker } from './notices/worker'
 import { BiltimRoutes } from './routes/biltim'
 import { ReportsRoutes } from './routes/reports'
+import { SsoRoutes } from './sso/status'
 import { azureNotice, loadServerOptions } from './serverOptions'
+import { enforceSsoGate } from './sso/gate'
+import { withSecretsKey } from './sso/secretsKey'
 
 /**
  * Biltim 5S backend.
@@ -28,7 +31,8 @@ import { azureNotice, loadServerOptions } from './serverOptions'
  */
 const config: CreateNucleusServerOptions['config'] = {
   // config.json, with the Azure mail on/off switch set from the environment (see serverOptions.ts).
-  options: loadServerOptions('./config.json'),
+  // ...and the master key of the encrypted credential store (Microsoft sign-in values), see sso/secretsKey.ts.
+  options: withSecretsKey(loadServerOptions('./config.json'), process.env),
   schema: './src/drizzle/schema.ts',
   relations: './src/drizzle/relations.ts',
   swagger: { path: '/docs' },
@@ -42,7 +46,7 @@ async function main() {
   await createNucleusServer({
     config,
     port,
-    routes: [ReportsRoutes, BiltimRoutes],
+    routes: [ReportsRoutes, BiltimRoutes, SsoRoutes],
     /*
      * The 5S rules that the screens enforce and the API did not.
      *
@@ -52,7 +56,9 @@ async function main() {
      * two. Nucleus chains this ahead of its own guard, so it reaches the
      * generated CRUD routes a host route could not.
      */
-    onRequest: ({ request, body, query }) => enforceRequestRules({ request, body, query }),
+    // Microsoft sign-in stays closed until its four values are set (sso/gate.ts), then the 5S rules.
+    onRequest: async ({ request, body, query }) =>
+      (await enforceSsoGate(request)) ?? enforceRequestRules({ request, body, query }),
     // Our own pg pool is separate from the framework's; without this it leaked
     // on every restart. `onStop` runs after nucleus's own teardown steps.
     onStop: [stopMailWorker, stopNoticeWorker, closePool],

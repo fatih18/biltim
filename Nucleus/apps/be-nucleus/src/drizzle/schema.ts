@@ -1318,6 +1318,42 @@ export function createApiKeysForSchema(schema: ReturnType<typeof pgSchema>) {
 	]);
 }
 
+export const nucleusSecretsColumns = {
+	id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+	createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
+	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
+	isActive: boolean('is_active').notNull().default(true),
+	createdBy: uuid('created_by'),
+	updatedBy: uuid('updated_by'),
+	scope: varchar('scope', { length: 200 }).notNull(),
+	key: varchar('key', { length: 120 }).notNull(),
+	valueEnc: text('value_enc').notNull(),
+	previousEnc: text('previous_enc'),
+	preview: varchar('preview', { length: 80 }),
+	kind: varchar('kind', { length: 30 }).notNull().default('text'),
+	description: varchar('description', { length: 500 }),
+	version: integer('version').notNull().default(1),
+	rotatedAt: timestamp('rotated_at', { withTimezone: true }),
+	lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+};
+
+export const nucleusSecretsIndexes = (t: { scope: PgColumn; key: PgColumn }) => [
+	uniqueIndex('nucleus_secrets_scope_key_idx').on(t.scope, t.key),
+	index('nucleus_secrets_scope_idx').on(t.scope),
+];
+
+export const nucleusSecrets = pgTable('nucleus_secrets', nucleusSecretsColumns, (t) => [
+	uniqueIndex('nucleus_secrets_scope_key_idx').on(t.scope, t.key),
+	index('nucleus_secrets_scope_idx').on(t.scope),
+]);
+
+export function createNucleusSecretsForSchema(schema: ReturnType<typeof pgSchema>) {
+	return schema.table('nucleus_secrets', nucleusSecretsColumns, (t) => [
+		uniqueIndex('nucleus_secrets_scope_key_idx').on(t.scope, t.key),
+		index('nucleus_secrets_scope_idx').on(t.scope),
+	]);
+}
+
 export const boardMeetingDecisionsColumns = {
 	id: uuid('id').primaryKey().notNull().default(sql`gen_random_uuid()`),
 	isActive: boolean('is_active').notNull().default(true),
@@ -1794,6 +1830,7 @@ export function createAllTablesForSchema(schema: ReturnType<typeof pgSchema>) {
 	tables.monitoringMetrics = createMonitoringMetricsForSchema(schema);
 	tables.oauthAccounts = createOauthAccountsForSchema(schema);
 	tables.apiKeys = createApiKeysForSchema(schema);
+	tables.nucleusSecrets = createNucleusSecretsForSchema(schema);
 	tables.boardMeetingDecisions = createBoardMeetingDecisionsForSchema(schema);
 	tables.companies = createCompaniesForSchema(schema);
 	tables.fiveSActions = createFiveSActionsForSchema(schema);
