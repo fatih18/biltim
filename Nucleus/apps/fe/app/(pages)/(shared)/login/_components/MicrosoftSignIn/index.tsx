@@ -17,7 +17,7 @@ function microsoftReady(body: Json | null | undefined): boolean {
 
 /*
  * "Microsoft ile giriş yap", shown only once the godmin has entered all four
- * Entra values (Giriş Ayarları). It is a plain link: the browser goes to
+ * Entra values (Entegrasyonlar). It is a plain link: the browser goes to
  * /auth/oauth/microsoft (rewritten to the API), on to Microsoft and back to the
  * callback, which sets the same session cookies as the password sign-in and
  * lands on the home page. While the answer is on its way the button's place is

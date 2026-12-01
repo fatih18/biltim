@@ -4,7 +4,7 @@ import type { HeaderNavCategory, HeaderNavItem } from '../types'
 export type NavAccess = {
   canSeeUsers: boolean
   canSeeMaster: boolean
-  canSeeSsoSettings: boolean
+  canSeeIntegrations: boolean
   isAuditorOnly: boolean
 }
 
@@ -25,8 +25,8 @@ function inSection(href: string | undefined, sections: string[]): boolean {
 function isVisibleItem(item: HeaderNavItem, access: NavAccess): boolean {
   const isUsersItem = item.id === 'kullanicilar' || inSection(item.href, USERS_SECTIONS)
   if (isUsersItem && !access.canSeeUsers) return false
-  // Giriş Ayarları (Microsoft sign-in credentials): the godmin only.
-  if (item.id === 'giris-ayarlari' && !access.canSeeSsoSettings) return false
+  // Entegrasyonlar (Microsoft sign-in and mail credentials): the godmin only.
+  if (item.id === 'entegrasyonlar' && !access.canSeeIntegrations) return false
   if (!access.canSeeMaster && (MASTER_IDS.has(item.id) || inSection(item.href, MASTER_SECTIONS))) {
     return false
   }

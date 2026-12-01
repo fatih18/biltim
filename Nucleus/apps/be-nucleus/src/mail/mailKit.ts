@@ -2,7 +2,7 @@ import type { EmailPayload, EmailSendResult } from 'nucleus-core-ts'
 import type { Row, Sql } from '../db'
 import type { QueryParam } from '../guards/caller'
 import { SWEEP_OLD_COMPLETIONS_SQL } from './queries'
-import type { MailKind, MailLog, MailRuntime, PlanMailDeps } from './types'
+import type { MailKind, MailLog, MailProvider, MailRuntime, PlanMailDeps } from './types'
 
 /** A fake database, a fake mail service and a log for the plan mail tests (mail/*.test.ts). */
 
@@ -140,7 +140,7 @@ export function fakeSql(world: World, events: string[]) {
 
 export type RuntimeOptions = {
   available?: boolean
-  provider?: 'azure' | 'gmail' | null
+  provider?: MailProvider | null
   sender?: string
   send?: (payload: EmailPayload) => Promise<EmailSendResult>
 }

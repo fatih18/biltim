@@ -21,7 +21,7 @@ const TEXT: Partial<Record<string, string>> = {
     "Giriş isteğinin süresi doldu ya da tarayıcı çerezi kayboldu. Sayfayı yenileyip Microsoft ile tekrar giriş yapın.",
   missing_code_or_state: "Microsoft'tan eksik bir cevap geldi. Tekrar deneyin.",
   token_exchange_failed:
-    "Microsoft girişi doğrulanamadı. Sorun sürerse yöneticiniz Giriş Ayarları ekranında bilgileri ve bağlantıyı kontrol etmeli.",
+    "Microsoft girişi doğrulanamadı. Sorun sürerse yöneticiniz Entegrasyonlar ekranında bilgileri ve bağlantıyı kontrol etmeli.",
   provider_mismatch: "Giriş isteği eşleşmedi. Tekrar deneyin.",
   server_error: "Sunucuda bir sorun oluştu. Biraz sonra tekrar deneyin.",
 };

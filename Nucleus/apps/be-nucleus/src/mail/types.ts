@@ -18,16 +18,18 @@ export type MailKind = 'invitation' | 'completion'
 export const MAIL_KINDS: readonly MailKind[] = ['invitation', 'completion']
 
 /**
- * The part of nucleus's runtime the worker uses (`nucleus-core-ts` 0.10.115,
+ * The part of nucleus's runtime the worker uses (`nucleus-core-ts` 0.10.322,
  * `NucleusRuntime`). Declared here because the framework's own declaration
  * imports its email types by a path outside the package, which a host cannot
- * resolve; the shape is the same, with `emailProvider` narrowed to the providers
- * Biltim's config.json can declare (Azure; the framework's own union is wider).
+ * resolve; the shape is the same. Every answer is live: the godmin picks the
+ * provider and enters its account on the Entegrasyonlar screen.
  */
+export type MailProvider = 'azure' | 'gmail' | 'smtp'
+
 export type MailRuntime = {
   sendEmail(payload: EmailPayload): Promise<EmailSendResult>
   isEmailAvailable(): boolean
-  emailProvider(): 'azure' | 'gmail' | null
+  emailProvider(): MailProvider | null
   emailSenderAddress(): string
 }
 

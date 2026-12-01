@@ -1,7 +1,7 @@
 import { useGetUserRole } from '@/app/_hooks/user/useGetUserRole'
 import {
   canSeeMasterMenus,
-  canSeeSsoSettingsMenu,
+  canSeeIntegrationsMenu,
   canSeeUsersMenu,
   isAuditorOnlyAccount,
 } from '@/app/_utils/routeAccess/menuAccess'
@@ -31,7 +31,7 @@ export function useVisibleNav(
   const access: NavAccess = {
     canSeeUsers: !isLoading && canSeeUsersMenu(roleNames, isGod),
     canSeeMaster: !isLoading && canSeeMasterMenus(roleNames, isGod),
-    canSeeSsoSettings: !isLoading && canSeeSsoSettingsMenu(roleNames, isGod),
+    canSeeIntegrations: !isLoading && canSeeIntegrationsMenu(roleNames, isGod),
     isAuditorOnly: !isLoading && isAuditorOnlyAccount(roleNames, isGod),
   }
 

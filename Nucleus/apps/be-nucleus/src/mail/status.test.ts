@@ -1,39 +1,11 @@
 import { afterEach, describe, expect, it } from 'bun:test'
 import { BiltimRoutes } from '../routes/biltim'
-import { isMailPackageInstalled } from './mailer'
-import { fakeRuntime, mailWorld, type RuntimeOptions } from './mailKit'
+import { fakeRuntime, mailWorld } from './mailKit'
 import { forgetMailRuntime, latchedMailRuntime } from './runtime'
 import { createMailStatusRoute, mailStatus } from './status'
+import { BACKLOG, CALLERS, status } from './statusKit'
 
 afterEach(() => forgetMailRuntime())
-
-const CALLERS = {
-  'u-ce': { roles: ['Content Manager Core Team'] },
-  'u-sa': { roles: ['Super Admin'] },
-  'u-god': { god: true, roles: [] },
-  'u-mgr': { roles: ['Manager'] },
-  'u-aud': { roles: ['Auditor'] },
-  'u-fm': { roles: ['Field Manager'] },
-}
-
-// The fake database answers every counting statement with this one row: each query reads the columns it asks for.
-const BACKLOG = {
-  pending_invitations: '2',
-  pending_completions: '1',
-  failed_invitations: '1',
-  failed_completions: '0',
-  expired_invitations: '4',
-  expired_completions: '1',
-}
-
-function status(userId: string | null, runtimeOptions: RuntimeOptions | null = { provider: 'azure' }, packageInstalled = true) {
-  const w = mailWorld({ plans: [], callers: CALLERS, backlog: BACKLOG })
-  const runtime = runtimeOptions ? fakeRuntime(runtimeOptions, w.events).runtime : null
-  return mailStatus({ userId, runtime }, { read: w.deps.sql, packageInstalled: () => packageInstalled }).then((outcome) => ({
-    outcome,
-    calls: w.calls,
-  }))
-}
 
 describe('who may read the mail status', () => {
   it('answers 401 for nobody and for an account that does not exist, before reading anything else', async () => {
@@ -71,7 +43,9 @@ describe('what it reports', () => {
       available: true,
       providerConfigured: true,
       packageInstalled: true,
+      packageName: '@azure/communication-email',
       provider: 'azure',
+      activeProvider: 'azure',
       senderAddress: 'denetim@firma.example',
       windowHours: 48,
       maxAttempts: 5,
@@ -110,54 +84,6 @@ describe('what it reports', () => {
   it('reports the same when the worker has not been handed the mail service at all', async () => {
     const { outcome } = await status('u-ce', null)
     expect(outcome.body.data).toMatchObject({ available: false, provider: null, senderAddress: '' })
-  })
-})
-
-describe('the @azure/communication-email package', () => {
-  it('reports it as missing while the Azure values are filled in: a provider is on but cannot start, and none is named', async () => {
-    const { outcome } = await status('u-ce', { available: false, provider: 'azure', sender: '' }, false)
-    expect(outcome.body.data).toMatchObject({
-      available: false,
-      providerConfigured: true,
-      packageInstalled: false,
-      provider: null,
-      senderAddress: '',
-    })
-  })
-
-  it('reports no configured provider when no Azure values are filled in, whether or not the package is there', async () => {
-    for (const installed of [true, false]) {
-      const { outcome } = await status('u-ce', { available: false, provider: null, sender: '' }, installed)
-      expect(outcome.body.data).toMatchObject({ available: false, providerConfigured: false, packageInstalled: installed })
-    }
-  })
-
-  it('reports no configured provider when the worker has not been handed the mail service at all', async () => {
-    const { outcome } = await status('u-ce', null, true)
-    expect(outcome.body.data).toMatchObject({ providerConfigured: false, packageInstalled: true })
-  })
-
-  it('looks the package up on every read, not once at start', async () => {
-    const w = mailWorld({ plans: [], callers: CALLERS, backlog: BACKLOG })
-    const runtime = fakeRuntime({ available: false, provider: 'azure' }, w.events).runtime
-    let installed = false
-    const deps = { read: w.deps.sql, packageInstalled: () => installed }
-    expect((await mailStatus({ userId: 'u-ce', runtime }, deps)).body.data?.packageInstalled).toBe(false)
-    installed = true
-    expect((await mailStatus({ userId: 'u-ce', runtime }, deps)).body.data?.packageInstalled).toBe(true)
-  })
-
-  it('is asked of the real package lookup when no answer of its own is handed in', async () => {
-    const w = mailWorld({ plans: [], callers: CALLERS, backlog: BACKLOG })
-    const runtime = fakeRuntime({}, w.events).runtime
-    const outcome = await mailStatus({ userId: 'u-ce', runtime }, { read: w.deps.sql })
-    expect(outcome.body.data?.packageInstalled).toBe(isMailPackageInstalled())
-  })
-
-  it('is not reported to someone who may not read the status', async () => {
-    const { outcome } = await status('u-aud', { provider: 'azure' }, false)
-    expect(outcome.status).toBe(403)
-    expect(outcome.body.data).toBeUndefined()
   })
 })
 

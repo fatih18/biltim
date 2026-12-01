@@ -40,7 +40,7 @@ import type { BaseErrorResponse, EndpointDefinition } from 'nucleus-core-ts/clie
 type TranslatedEndpoint = EndpointDefinition<any, any, BaseErrorResponse>
 import nucleusConfig from '../../../be-nucleus/config.json'
 import { DEMO_SIGN_IN_ENDPOINTS } from './demoSignInEndpoints'
-import { SSO_ENDPOINTS } from './ssoEndpoints'
+import { INTEGRATION_ENDPOINTS } from './integrationEndpoints'
 
 // biome-ignore lint/suspicious/noExplicitAny: config.json is a plain JSON import
 const generated = generateAllEndpoints(nucleusConfig as any) as Record<string, TranslatedEndpoint>
@@ -179,11 +179,12 @@ const custom = {
   /*
    * Plan e-postalarının (R70, R63) durumu: sağlayıcı kurulu mu, gönderen adres,
    * bekleyen, vazgeçilen ve süresi geçen plan sayıları. Yalnız okuma; Merkez
-   * Ekip, Super Admin ve godmin. Ekranı: Ana Veri Yönetimi'nin başlığı altındaki
-   * `MailStatusLine`.
+   * Ekip, Super Admin ve godmin. Ekranları: Ana Veri Yönetimi'nin başlığı
+   * altındaki `MailStatusLine` ve Entegrasyonlar'ın e-posta bölümü (açık
+   * sağlayıcı, `activeProvider`).
    */
   BILTIM_MAIL_STATUS: { method: 'GET', path: '/biltim/mail/status' },
-  ...SSO_ENDPOINTS,
+  ...INTEGRATION_ENDPOINTS,
   ...DEMO_SIGN_IN_ENDPOINTS,
 } as unknown as Record<string, TranslatedEndpoint>
 

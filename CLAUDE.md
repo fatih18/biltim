@@ -347,7 +347,7 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
   rotalar `/auth/oauth/microsoft` ve `/callback`. Ön yüz bunları `next.config.ts`
   rewrite'ıyla aynı host'tan geçirir (çerezler ve 302'ler olduğu gibi gelir).
 - Dört değer (Tenant ID, Client ID, Client Secret, Redirect URI) godmin'in
-  **Giriş Ayarları** ekranından (`/giris-ayarlari`) girilir; nucleus'un `secrets`
+  **Entegrasyonlar** ekranından (`/entegrasyonlar`, eski adı Giriş Ayarları) girilir; nucleus'un `secrets`
   deposunda (`main.nucleus_secrets`) AES-256-GCM şifreli durur, yeniden başlatma
   gerekmez (en geç 30 sn). Yedek katman: sunucu `.env`'inde `AZURE_AD_*`.
   `/secrets/*` yalnız godmin'e açık (nucleus'un kendi kapısı).
@@ -444,26 +444,31 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
   tetikleyicisi (`five_s_findings_closed_at`) de her açılışta kurulur
   (`findingClosedAt.ts`).
 - Mail (R63/R70): `src/mail/*` arka plan çalışanı, framework'ün `nucleus.sendEmail`'i
-  üstünde (Azure Communication Services sağlayıcısı). Azure bilgisi girilene kadar hiçbir şey gönderilmez ve hiçbir şey bozulmaz;
-  tanımlanınca plan açılınca ekip + saha sorumluları, plan tamamlanınca (onayda)
+  üstünde. Gönderim açılana kadar hiçbir şey gönderilmez ve hiçbir şey bozulmaz;
+  açılınca plan açılınca ekip + saha sorumluları, plan tamamlanınca (onayda)
   saha sorumlusu mail alır. Yalnız son 48 saatteki planlar (eski planlara toplu mail
   gitmesin). Çalışan, `nucleus` servisini `/biltim/me/scope` isteğinden tutar
-  (0.10.115 servisi yalnız handler bağlamında verir): yeniden başlatmadan sonra ilk
-  sayfa yüklenene kadar mail beklemede kalır. Durum: `GET /biltim/mail/status`, Ana
-  Veri Yönetimi'nin üstündeki durum satırı (yöneticiler) bunu gösterir.
-  AÇMAK İÇİN: sunucu `.env`'ine `AZURE_EMAIL_CONNECTION_STRING` ve
-  `AZURE_EMAIL_SENDER_ADDRESS` (isteğe bağlı `AZURE_EMAIL_FROM_NAME`, `APP_BASE_URL`;
-  bkz. `.env.docker`, `config.json` `email.azure`) yazıp servisi yeniden başlat; ikisi
-  de doluysa sağlayıcı açılır (`serverOptions.ts`), yarım ya da boşsa hiç kurulmaz ve
-  log'a bir şey yazılmaz. Yeni paket GEREKMEZ: `@azure/communication-email`
-  nucleus-core-ts'in isteğe bağlı bağımlılığı olarak `bun.lock`'ta ve sunucuda hazır
-  (SMTP/nodemailer ve Gmail bilerek kullanılmıyor: paketleri kurulu değil, `update.sh`
-  paket değişince npm ister). Azure kaynağı müşterinin tenant'ında bir "Communication
-  Services + Email" kaynağı olmalı; gönderen adres onun doğrulanmış MailFrom adresi.
-  Durum satırı üç hâli ayırt eder: değer yok, değer var ama istemci reddetti, paket yok.
-  Tuzak: `config.json`'da `provider: "azure"` sabit kalırsa nucleus 0.10.115 değerler
-  boşken de Azure servisini kurar ve her soruda uyarı basar; bu yüzden `serverOptions.ts`
-  değerler boşsa `provider` anahtarını siler.
+  (0.10.322'de de servis yalnız handler bağlamında verilir): yeniden başlatmadan sonra ilk
+  sayfa yüklenene kadar mail beklemede kalır. Durum: `GET /biltim/mail/status`
+  (`activeProvider`, `packageName` dahil); Ana Veri Yönetimi'nin üstündeki durum satırı
+  (yöneticiler) ve Entegrasyonlar'ın e-posta bölümü bunu gösterir.
+  AÇMAK İÇİN (0.10.322'den beri): godmin **Entegrasyonlar** ekranında (`/entegrasyonlar`)
+  sağlayıcıyı seçer (Microsoft 365 / Exchange SMTP ya da Azure Communication Services),
+  bilgileri girer, "Gönderimi … ile aç" der ve "Test e-postası gönder" ile dener. Değerler
+  `main.nucleus_secrets`'ta şifreli; nucleus `email.provider` ve `email.<sağlayıcı>.enabled`'ı
+  her gönderimde canlı okur, yeniden başlatma gerekmez. Yedek katman: sunucu `.env`'inde
+  `AZURE_EMAIL_CONNECTION_STRING` + `AZURE_EMAIL_SENDER_ADDRESS` (ikisi doluysa Azure'un
+  varsayılan anahtarı açık; ekrandan kapatılabilir). Gönderen adı varsayılanı "Biltim 5S".
+  Paketler: Azure `@azure/communication-email` (nucleus-core-ts'in isteğe bağlı bağımlılığı,
+  `bun.lock`'ta hazır); SMTP `nodemailer` ister ve be-nucleus `package.json`'ında olmalı
+  (yoksa durum satırı "SMTP seçili ama 'nodemailer' paketi kurulu değil" der); Gmail
+  `googleapis` ister ve ekranda bilerek sunulmuyor. Paket değişikliği `update.sh`'te npm erişimi ister.
+  Azure kaynağı müşterinin tenant'ında bir "Communication Services + Email" kaynağı olmalı;
+  gönderen adres onun doğrulanmış MailFrom adresi. Microsoft 365 SMTP'de Exchange Online
+  SMTP AUTH posta kutusu için açılmalı (varsayılan kapalı).
+  Tuzak: `config.json`'a `email.provider` YAZMA. nucleus literal adı verilen sağlayıcıyı anahtarı
+  kapalıyken de kullanır: ekrandaki "Gönderimi kapat" çalışmaz ve değer yokken her soruda
+  istemci kurulup uyarı basılır. `serverOptions.ts` (`withMailDefaults`) bu yüzden onu siler.
 - Zil bildirimleri (R70/R63): `src/notices/*` mailden BAĞIMSIZ çalışır, e-posta sağlayıcısı
   olmasa da her dakika bakar. Plan açılınca (son 48 saat) ekip + saha sorumlularına,
   plan tamamlanınca (son 48 saat, denetim tarihi son 14 gün) saha sorumlularına
@@ -489,7 +494,7 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
   `GODMIN_PASSWORD`'ü değiştirmek bir şey yapmaz. 5 yanlış şifre hesabı 30
   dakika kilitler. Kurtarma kullanıcı ekranındaki şifre/kilit düğmeleriyle
   yapılır.
-- Azure e-posta değişkenleri boşsa mail bildirimleri çalışmaz; "şifremi unuttum" ve
+- E-posta gönderimi açılmadıysa mail bildirimleri çalışmaz; "şifremi unuttum" ve
   magic link de config'de kapalı, mail açılınca kendiliğinden açılmaz (bkz. Mail maddesi
   ve `.env.docker`).
 - Excel'e yalnız PNG/JPEG/GIF fotoğraf gömülebilir; HEIC/WEBP için hücreye
@@ -515,7 +520,7 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
   numaralar canlıda doluydu); satır 43 ve 48 vaadimiz olduğu gibi yapıldı (planlanandan
   farklı günde yapılan denetim yapıldığı günde de görünür; bulgu Excel'inde Açık ve devam
   eden / Kapalı / Tümü seçimi, ekrandaki süzgeçlerle kesişir); satır 63/70 mail çalışanı
-  (Azure bilgisi girilince açılır); satır 72 soru başına `require_photo` (varsayılan KAPALI: yönetici
+  (godmin Entegrasyonlar ekranından açar); satır 72 soru başına `require_photo` (varsayılan KAPALI: yönetici
   Ana Veri Yönetimi > Sorular'dan açar); Sayfa1 "özge ekipte görünmemeli": "Denetimi
   Yapan" isimleri taslağa metin olarak kopyalanıp olduğu gibi geri yükleniyordu, artık
   yalnız ekibin güncel üyeleri + oturum açan kişi + elle eklenenler (`planAuditors.ts`).

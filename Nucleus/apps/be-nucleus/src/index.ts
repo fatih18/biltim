@@ -31,7 +31,7 @@ import { withSecretsKey } from './sso/secretsKey'
  * list, so it stays behind that chain.
  */
 const config: CreateNucleusServerOptions['config'] = {
-  // config.json, with the Azure mail on/off switch set from the environment (see serverOptions.ts).
+  // config.json, with the mail defaults (no fixed provider, the AZURE_EMAIL_* fallback switch) set (see serverOptions.ts).
   // ...and the master key of the encrypted credential store (Microsoft sign-in values), see sso/secretsKey.ts.
   // ...and the demo sign-in for screen tests, on only where DEMO_SIGN_IN_SECRET is set (never live), see auth/demoSignIn.ts.
   options: withDemoSignIn(withSecretsKey(loadServerOptions('./config.json'), process.env), process.env),

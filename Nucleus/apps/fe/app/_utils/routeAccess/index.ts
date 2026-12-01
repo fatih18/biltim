@@ -93,12 +93,12 @@ export const ROUTE_REQUIREMENTS: RouteRequirement[] = [
   },
   {
     /*
-     * Microsoft sign-in credentials: the godmin only, like the server's own
-     * `/secrets` routes. Mirrors the header's `canSeeSsoSettingsMenu`; the god
+     * Microsoft sign-in and mail credentials: the godmin only, like the server's own
+     * `/secrets` routes. Mirrors the header's `canSeeIntegrationsMenu`; the god
      * flag passes in `canAccessRoute` before this is asked.
      */
-    id: "sso-settings",
-    match: (p) => startsWithAny(p, ["/giris-ayarlari"]),
+    id: "integrations",
+    match: (p) => startsWithAny(p, ["/entegrasyonlar"]),
     allows: (roles) => roles.includes("godmin"),
   },
   {

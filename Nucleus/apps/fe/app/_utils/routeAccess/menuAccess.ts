@@ -27,8 +27,8 @@ export function canSeeMasterMenus(roleNames: readonly string[], isGod: boolean):
   return isSuperAdmin(names) || isContentManagerCoreTeam(names) || names.includes("manager");
 }
 
-/** "Giriş Ayarları" (Microsoft sign-in credentials): the godmin only, as the server's `/secrets` routes. */
-export function canSeeSsoSettingsMenu(roleNames: readonly string[], isGod: boolean): boolean {
+/** "Entegrasyonlar" (Microsoft sign-in and mail credentials): the godmin only, as the server's `/secrets` routes. */
+export function canSeeIntegrationsMenu(roleNames: readonly string[], isGod: boolean): boolean {
   if (isGod) return true;
   return fold(roleNames).includes("godmin");
 }

@@ -9,14 +9,14 @@ const system: HeaderNavCategory = {
   items: [
     { id: 'sistem-durumu', label: 'Sistem Durumu', icon: null, href: '/sistem-durumu' },
     { id: 'users', label: 'Kullanıcılar', icon: null, href: '/users' },
-    { id: 'giris-ayarlari', label: 'Giriş Ayarları', icon: null, href: '/giris-ayarlari' },
+    { id: 'entegrasyonlar', label: 'Entegrasyonlar', icon: null, href: '/entegrasyonlar' },
     { id: 'ana-veri-yonetimi', label: 'Ana Veri Yönetimi', icon: null, href: '/ana-veri-yonetimi' },
     { id: 'iyilestirici-faaliyetler', label: 'İyileştirici', icon: null, href: '/iyilestirici-faaliyetler' },
   ],
 }
 const findings: HeaderNavCategory = { id: 'bulgular', label: 'Bulgular', icon: null, href: '/bulgular' }
 
-const none: NavAccess = { canSeeUsers: false, canSeeMaster: false, canSeeSsoSettings: false, isAuditorOnly: false }
+const none: NavAccess = { canSeeUsers: false, canSeeMaster: false, canSeeIntegrations: false, isAuditorOnly: false }
 
 function itemIds(access: NavAccess): string[] {
   return (visibleCategories([system, findings], access)[0]?.items ?? []).map((item) => item.id)
@@ -24,10 +24,10 @@ function itemIds(access: NavAccess): string[] {
 
 describe('header menu filter', () => {
   test('godmin sees every system entry', () => {
-    expect(itemIds({ ...none, canSeeUsers: true, canSeeMaster: true, canSeeSsoSettings: true })).toEqual([
+    expect(itemIds({ ...none, canSeeUsers: true, canSeeMaster: true, canSeeIntegrations: true })).toEqual([
       'sistem-durumu',
       'users',
-      'giris-ayarlari',
+      'entegrasyonlar',
       'ana-veri-yonetimi',
       'iyilestirici-faaliyetler',
     ])

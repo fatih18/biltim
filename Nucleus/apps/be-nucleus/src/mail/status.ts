@@ -2,7 +2,7 @@ import { defineRoute } from 'nucleus-core-ts/server'
 import { type Sql, query } from '../db'
 import { callerById, isAdmin } from '../guards/caller'
 import { readExpired } from './expired'
-import { isMailPackageInstalled } from './mailer'
+import { MAIL_PACKAGES, isPackageInstalled } from './mailer'
 import { readBacklog } from './queries'
 import { latchMailRuntime, latchedMailRuntime } from './runtime'
 import { MAIL_EXPIRED_LOOKBACK_DAYS, MAIL_MAX_ATTEMPTS, MAIL_WINDOW_HOURS, type MailRuntime } from './types'
@@ -13,10 +13,10 @@ import { MAIL_EXPIRED_LOOKBACK_DAYS, MAIL_MAX_ATTEMPTS, MAIL_WINDOW_HOURS, type 
  * gave up or ran out of their window. Read only, for Merkez Ekip, Super Admin and the godmin (`isAdmin`;
  * Super Admin outranks Merkez Ekip on the users screen, so it is not left out).
  *
- * Mail needs two things on the server: the AZURE_EMAIL_* values AND the `@azure/communication-email` package
- * (an optional dependency of nucleus-core-ts, see `mailer.ts`), and a change to either takes a restart of the
- * backend. `providerConfigured` and `packageInstalled` let the screen tell "no Azure values" from "values
- * entered, package missing".
+ * Mail needs two things on the server: a provider the godmin switched on (with its account) on the
+ * Entegrasyonlar screen, or the AZURE_EMAIL_* fallback values, AND the package that provider loads
+ * (`mailer.ts`). The screen settings apply without a restart. `providerConfigured`, `packageInstalled`
+ * and `packageName` let the line tell "no provider" from "provider on, package missing".
  *
  * It also hands the mail service to the worker (`runtime.ts`), like every
  * other host route that reads `ctx.nucleus`.
@@ -25,14 +25,18 @@ import { MAIL_EXPIRED_LOOKBACK_DAYS, MAIL_MAX_ATTEMPTS, MAIL_WINDOW_HOURS, type 
 export type MailStatusData = {
   available: boolean
   /**
-   * A provider is switched on (nucleus names one: for Biltim the AZURE_EMAIL_* values are filled in) whether or not it
-   * could start. `providerConfigured` with `available` false and `packageInstalled` false means "waiting for the
-   * `@azure/communication-email` package".
+   * A provider is switched on (nucleus names one) whether or not it could start. `providerConfigured` with
+   * `available` false and `packageInstalled` false means "waiting for the `packageName` package".
    */
   providerConfigured: boolean
-  /** The `@azure/communication-email` package can be loaded the way nucleus loads it (`mailer.ts`). */
+  /** The package of the switched-on provider can be loaded the way nucleus loads it (`mailer.ts`); true when none is on. */
   packageInstalled: boolean
+  /** That package, empty when no provider is on. */
+  packageName: string
+  /** The provider that can serve, named only while it is available. */
   provider: ReturnType<MailRuntime['emailProvider']>
+  /** The provider that is switched on (the Entegrasyonlar screen shows it as 'gönderiyor'), available or not. */
+  activeProvider: ReturnType<MailRuntime['emailProvider']>
   senderAddress: string
   windowHours: number
   maxAttempts: number
@@ -63,7 +67,7 @@ export type MailStatusBody = {
 export type MailStatusOutcome = { status: number; body: MailStatusBody }
 
 /** `packageInstalled` defaults to the real package lookup; a test hands in its own answer. */
-export type MailStatusDeps = { read: Sql; packageInstalled?: () => boolean }
+export type MailStatusDeps = { read: Sql; packageInstalled?: (name: string) => boolean }
 
 const defaultDeps: MailStatusDeps = { read: query }
 
@@ -87,11 +91,15 @@ export async function mailStatus(
 
   const [backlog, expired] = await Promise.all([readBacklog(deps.read), readExpired(deps.read)])
   const available = input.runtime?.isEmailAvailable() === true
+  const configured = input.runtime?.emailProvider() ?? null
+  const packageName = configured ? MAIL_PACKAGES[configured] : ''
   const data: MailStatusData = {
     available,
-    providerConfigured: input.runtime?.emailProvider() != null,
-    packageInstalled: (deps.packageInstalled ?? isMailPackageInstalled)(),
-    provider: available ? (input.runtime?.emailProvider() ?? null) : null,
+    providerConfigured: configured !== null,
+    packageInstalled: packageName === '' || (deps.packageInstalled ?? isPackageInstalled)(packageName),
+    packageName,
+    provider: available ? configured : null,
+    activeProvider: configured,
     senderAddress: available ? (input.runtime?.emailSenderAddress() ?? '') : '',
     windowHours: MAIL_WINDOW_HOURS,
     maxAttempts: MAIL_MAX_ATTEMPTS,

@@ -1,12 +1,14 @@
 import { describe, expect, it } from "bun:test";
 import { MAIL_STATUS_UNREADABLE, buildMailStatusText } from "./mailStatusText";
-import type { MailStatusView } from "./mailStatusView";
+import type { MailStatusView } from "@/app/_utils/mailStatus";
 
 const VIEW: MailStatusView = {
   available: true,
   providerConfigured: true,
   packageInstalled: true,
+  packageName: "@azure/communication-email",
   provider: "azure",
+  activeProvider: "azure",
   senderAddress: "denetim@firma.example",
   windowHours: 48,
   maxAttempts: 5,
@@ -20,29 +22,30 @@ const off = (over: Partial<MailStatusView> = {}): MailStatusView => ({
   ...VIEW,
   available: false,
   providerConfigured: false,
+  packageName: "",
   provider: null,
+  activeProvider: null,
   senderAddress: "",
   pending: 0,
   ...over,
 });
 
-describe("when no provider is configured", () => {
-  it("says mail is off, what that means and what to do, in the words the customer notes call for", () => {
+const WAY = "Gönderen hesabı godmin hesabı Entegrasyonlar ekranında (menü > Entegrasyonlar) girer ve gönderimi açar.";
+
+describe("when no provider is switched on", () => {
+  it("says mail is off, what that means and who turns it on where", () => {
     const text = buildMailStatusText(off());
     expect(text.tone).toBe("off");
     expect(text.headline).toBe(
-      "E-posta bildirimleri kapalı: Azure Communication Services bağlantı bilgisi girilmedi. Girilene kadar plan ve denetim postaları gönderilmez."
+      "E-posta bildirimleri kapalı: gönderen e-posta hesabı ayarlanmadı ya da gönderim kapatıldı. Açılana kadar plan ve denetim postaları gönderilmez."
     );
-    expect(text.detail).toContain(
-      "Sunucu ortam değişkenlerine AZURE_EMAIL_CONNECTION_STRING ve AZURE_EMAIL_SENDER_ADDRESS değerlerini girip servisi yeniden başlatın."
-    );
-    expect(text.detail).toContain("sistem yöneticisi");
+    expect(text.detail).toBe(WAY);
   });
 
-  it("does not mention counts when there is nothing waiting and nothing expired", () => {
-    const text = buildMailStatusText(off());
-    expect(text.detail).not.toContain("bekliyor");
-    expect(text.detail).not.toContain("süresi dolduğu");
+  it("no longer sends anyone to the server environment", () => {
+    const text = buildMailStatusText(off({ pending: 2 }));
+    expect(text.detail).not.toContain("AZURE_EMAIL");
+    expect(text.detail).not.toContain("yeniden başlatın");
   });
 
   it("says how many plans still wait and until when they can be mailed", () => {
@@ -55,66 +58,64 @@ describe("when no provider is configured", () => {
     expect(text.detail).toContain("Son 30 günde 7 planın postası süresi dolduğu için hiç gönderilmedi");
   });
 
-  it("keeps the instruction first, then the waiting plans, then the missed ones", () => {
+  it("keeps the way out first, then the waiting plans, then the missed ones", () => {
     const detail = buildMailStatusText(off({ pending: 2, expired: 1 })).detail ?? "";
-    expect(detail.indexOf("Sunucu ortam değişkenlerine")).toBe(0);
-    expect(detail.indexOf("bekliyor")).toBeGreaterThan(detail.indexOf("yeniden başlatın"));
+    expect(detail.indexOf(WAY)).toBe(0);
+    expect(detail.indexOf("bekliyor")).toBeGreaterThan(detail.indexOf(WAY));
     expect(detail.indexOf("süresi dolduğu")).toBeGreaterThan(detail.indexOf("bekliyor"));
+  });
+
+  it("is the plain off line whether or not some package loads", () => {
+    for (const view of [off({ packageInstalled: true }), off({ packageInstalled: false })]) {
+      expect(buildMailStatusText(view).headline).toContain("hesabı ayarlanmadı");
+    }
   });
 });
 
-describe("when the Azure values are in but the @azure/communication-email package is not installed", () => {
-  const missing = (over: Partial<MailStatusView> = {}) => off({ providerConfigured: true, packageInstalled: false, ...over });
-  const SENTENCE = "Azure e-posta bilgileri girildi ama '@azure/communication-email' paketi sunucuda kurulu değil.";
+describe("when a provider is on but its package is not installed", () => {
+  const missing = (over: Partial<MailStatusView> = {}) =>
+    off({ providerConfigured: true, packageInstalled: false, activeProvider: "smtp", packageName: "nodemailer", ...over });
   const HOW =
-    "Sunucuda Nucleus klasöründe bun install --frozen-lockfile çalıştırıp servisi yeniden başlatın (npm erişimi gerekir).";
+    "Sunucuda Nucleus klasöründe bun install --frozen-lockfile çalıştırıp servisi yeniden başlatın (npm erişimi gerekir). Bu adımı sistem yöneticisi yapar.";
 
-  it("says what is wrong, that no mail goes out, and what to do, in amber", () => {
+  it("names the provider and the package, says no mail goes out, and that it is a server job", () => {
     const text = buildMailStatusText(missing());
     expect(text.tone).toBe("off");
-    expect(text.headline).toBe(`${SENTENCE} Paket kurulana kadar plan ve denetim postaları gönderilmez.`);
-    expect(text.detail).toContain(HOW);
-    expect(text.detail).toContain("sistem yöneticisi");
+    expect(text.headline).toBe(
+      "SMTP ile gönderim açık ama 'nodemailer' paketi sunucuda kurulu değil. Paket kurulana kadar plan ve denetim postaları gönderilmez."
+    );
+    expect(text.detail?.indexOf(HOW)).toBe(0);
   });
 
-  it("does not say the Azure values are missing: they are in", () => {
-    const text = buildMailStatusText(missing());
-    expect(text.headline).not.toContain("bağlantı bilgisi girilmedi");
-    expect(text.detail).not.toContain("AZURE_EMAIL_CONNECTION_STRING");
+  it("names the Azure package for Azure", () => {
+    const text = buildMailStatusText(missing({ activeProvider: "azure", packageName: "@azure/communication-email" }));
+    expect(text.headline).toContain("Azure ile gönderim açık ama '@azure/communication-email' paketi");
   });
 
   it("starts with the way out, then the waiting plans, then the missed ones", () => {
     const detail = buildMailStatusText(missing({ pending: 2, expired: 1 })).detail ?? "";
-    expect(detail.indexOf(HOW)).toBe(0);
     expect(detail.indexOf("Şu an 2 planın postası bekliyor")).toBeGreaterThan(detail.indexOf(HOW));
     expect(detail.indexOf("Son 30 günde 1 planın postası")).toBeGreaterThan(detail.indexOf("bekliyor"));
   });
 
-  it("keeps the counts out when nothing waits and nothing expired", () => {
-    const detail = buildMailStatusText(missing()).detail ?? "";
-    expect(detail).not.toContain("bekliyor");
-    expect(detail).not.toContain("süresi dolduğu");
+  it("never replaces the line of a provider that is running", () => {
+    expect(buildMailStatusText({ ...VIEW, packageInstalled: false }).headline).toContain("E-posta bildirimleri açık");
   });
+});
 
-  it("is the plain off line while no Azure value is filled in, whether or not the package loads", () => {
-    for (const view of [off({ providerConfigured: false, packageInstalled: true }), off({ providerConfigured: false, packageInstalled: false })]) {
-      expect(buildMailStatusText(view).headline).toContain("bağlantı bilgisi girilmedi");
-    }
-  });
-
-  it("says the values were refused, not missing, when they are in, the package loads and the provider is still off", () => {
-    const text = buildMailStatusText(off({ providerConfigured: true, packageInstalled: true, pending: 2 }));
+describe("when a provider is on, its package loads, and it still cannot start", () => {
+  it("says the values were refused, not missing, and where the godmin corrects and tests them", () => {
+    const text = buildMailStatusText(off({ providerConfigured: true, activeProvider: "azure", pending: 2 }));
     expect(text.tone).toBe("off");
-    expect(text.headline).toContain("girildi ama Azure istemcisi bunları kabul etmedi");
-    expect(text.headline).not.toContain("girilmedi");
-    expect(text.detail).toContain("AZURE_EMAIL_CONNECTION_STRING ve AZURE_EMAIL_SENDER_ADDRESS değerlerini");
-    expect(text.detail).toContain("sistem yöneticisi");
+    expect(text.headline).toContain("Azure ile gönderim açık ama sağlayıcı girilen bilgilerle başlatılamadı");
+    expect(text.headline).not.toContain("ayarlanmadı");
+    expect(text.detail).toContain("Entegrasyonlar ekranında");
+    expect(text.detail).toContain("Test e-postası gönder");
     expect(text.detail).toContain("2 planın postası bekliyor");
   });
 
-  it("never replaces the line of a provider that is running", () => {
-    const text = buildMailStatusText({ ...VIEW, packageInstalled: false });
-    expect(text.headline).toContain("E-posta bildirimleri açık");
+  it("still reads when an older backend does not name the provider", () => {
+    expect(buildMailStatusText(off({ providerConfigured: true })).headline).toContain("Seçilen sağlayıcı ile gönderim açık");
   });
 });
 
@@ -137,6 +138,7 @@ describe("when a provider is configured", () => {
   it("calls each provider by its name", () => {
     expect(buildMailStatusText({ ...VIEW, provider: "azure" }).headline).toContain("açık: Azure,");
     expect(buildMailStatusText({ ...VIEW, provider: "gmail" }).headline).toContain("açık: Gmail,");
+    expect(buildMailStatusText({ ...VIEW, provider: "smtp" }).headline).toContain("açık: SMTP,");
   });
 
   it("says so when the provider does not tell its sender or its name", () => {

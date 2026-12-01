@@ -154,7 +154,6 @@
     "enabled": true
   },
   "email": {
-    "provider": "azure",
     "azure": {
       "enabled": false,
       "connection_string": "AZURE_EMAIL_CONNECTION_STRING",

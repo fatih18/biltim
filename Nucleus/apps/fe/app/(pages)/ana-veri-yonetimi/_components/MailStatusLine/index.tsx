@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent } from "react";
 import { useGenericApiActions } from "@/app/_hooks/UseNucleusApi";
 import { SecondaryButton } from "../../components/ui";
 import { MAIL_STATUS_UNREADABLE, buildMailStatusText } from "../../_utils/mailStatusText";
-import { readMailStatus } from "../../_utils/mailStatusView";
+import { readMailStatus } from "@/app/_utils/mailStatus";
 import { MailStatusSkeleton } from "./MailStatusSkeleton";
 import { TONE_CLASSES } from "./toneClasses";
 

@@ -4,7 +4,7 @@ import type { MailRuntime } from './types'
 /**
  * Getting nucleus's mail service to a background worker.
  *
- * nucleus 0.10.115 lends its services (`sendEmail`, `isEmailAvailable`,
+ * nucleus (0.10.115 and still 0.10.322) lends its services (`sendEmail`, `isEmailAvailable`,
  * `emailProvider`, `emailSenderAddress`) to a host only as `ctx.nucleus` of a
  * route handler. `createNucleusServer` returns no handle to it, and the
  * accessor behind it (`getMountedRuntime`) is not exported from
@@ -13,10 +13,10 @@ import type { MailRuntime } from './types'
  *
  * The smallest supported way is the one the framework offers: a host route
  * keeps the object it was handed. The runtime is made of live accessors, so one
- * copy stays valid for the life of the process. They answer live, but a change
- * to the AZURE_EMAIL_* values (or installing the @azure/communication-email package) still needs a
- * restart of the backend: whether the Azure provider is switched on is decided
- * once at boot, in `serverOptions.ts`. `/biltim/me/scope` does it, and
+ * copy stays valid for the life of the process, and a provider the godmin
+ * switches on or changes on the Entegrasyonlar screen applies to the next send
+ * with no restart. (Changing AZURE_EMAIL_* values or installing a provider's
+ * package still takes one.) `/biltim/me/scope` keeps the object, and
  * the home page of every signed-in person calls that; so does the mail status
  * route. Until the first such request after a start the worker has nothing to
  * send with and does nothing, which is exactly what "mail not configured" does.

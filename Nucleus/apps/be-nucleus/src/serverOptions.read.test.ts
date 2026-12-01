@@ -21,12 +21,13 @@ describe('isServerOptions', () => {
     expect(isServerOptions({ email: { azure: { enabled: false } } })).toBe(true)
   })
 
-  it('rejects an email block, or an azure block, that is not an object', () => {
+  it('rejects an email block, or an azure or smtp block, that is not an object', () => {
     for (const email of [null, 'azure', 3, true, [], ['azure']]) {
       expect(isServerOptions({ email })).toBe(false)
     }
-    for (const azure of [null, 'AZURE_EMAIL_CONNECTION_STRING', 3, false, [], [1]]) {
-      expect(isServerOptions({ email: { azure } })).toBe(false)
+    for (const block of [null, 'AZURE_EMAIL_CONNECTION_STRING', 3, false, [], [1]]) {
+      expect(isServerOptions({ email: { azure: block } })).toBe(false)
+      expect(isServerOptions({ email: { smtp: block } })).toBe(false)
     }
   })
 })
