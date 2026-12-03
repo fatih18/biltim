@@ -4,6 +4,11 @@ import { applyBootFixes } from './boot'
 import { closePool } from './db'
 import { enforceRequestRules } from './guards/requestGuard'
 import { startKeyUserSync, stopKeyUserSync } from './keyUserWorker'
+import { KurumsalAdminRoutes } from './kurumsal/adminRoutes'
+import { withKurumsalBroker } from './kurumsal/broker'
+import { KurumsalBrokerRoutes } from './kurumsal/brokerRoutes'
+import { KurumsalFlowRoutes } from './kurumsal/flowRoutes'
+import { enforceKurumsalGate } from './kurumsal/gate'
 import { startMailWorker, stopMailWorker } from './mail/worker'
 import { startNoticeWorker, stopNoticeWorker } from './notices/worker'
 import { BiltimRoutes } from './routes/biltim'
@@ -35,7 +40,11 @@ const config: CreateNucleusServerOptions['config'] = {
   // config.json, with the mail defaults (no fixed provider, the AZURE_EMAIL_* fallback switch) set (see serverOptions.ts).
   // ...and the master key of the encrypted credential store (Microsoft sign-in values), see sso/secretsKey.ts.
   // ...and the demo sign-in for screen tests, on only where DEMO_SIGN_IN_SECRET is set (never live), see auth/demoSignIn.ts.
-  options: withDemoSignIn(withSecretsKey(loadServerOptions('./config.json'), process.env), process.env),
+  // ...and nucleus's `custom` OAuth provider aimed at our own broker for the corporate (Keycloak) sign-in, see kurumsal/broker.ts.
+  options: withKurumsalBroker(
+    withDemoSignIn(withSecretsKey(loadServerOptions('./config.json'), process.env), process.env),
+    process.env,
+  ),
   schema: './src/drizzle/schema.ts',
   relations: './src/drizzle/relations.ts',
   swagger: { path: '/docs' },
@@ -49,7 +58,7 @@ async function main() {
   await createNucleusServer({
     config,
     port,
-    routes: [ReportsRoutes, BiltimRoutes, SsoRoutes],
+    routes: [ReportsRoutes, BiltimRoutes, SsoRoutes, KurumsalFlowRoutes, KurumsalBrokerRoutes, KurumsalAdminRoutes],
     /*
      * The 5S rules that the screens enforce and the API did not.
      *
@@ -59,9 +68,12 @@ async function main() {
      * two. Nucleus chains this ahead of its own guard, so it reaches the
      * generated CRUD routes a host route could not.
      */
-    // Microsoft sign-in stays closed until its four values are set (sso/gate.ts), then the 5S rules.
+    // Microsoft sign-in stays closed until its four values are set (sso/gate.ts); nucleus's raw corporate
+    // OAuth route answers only our own broker call (kurumsal/gate.ts); then the 5S rules.
     onRequest: async ({ request, body, query }) =>
-      (await enforceSsoGate(request)) ?? enforceRequestRules({ request, body, query }),
+      (await enforceSsoGate(request)) ??
+      (await enforceKurumsalGate(request)) ??
+      enforceRequestRules({ request, body, query }),
     // Our own pg pool is separate from the framework's; without this it leaked
     // on every restart. `onStop` runs after nucleus's own teardown steps.
     onStop: [stopMailWorker, stopNoticeWorker, stopKeyUserSync, closePool],

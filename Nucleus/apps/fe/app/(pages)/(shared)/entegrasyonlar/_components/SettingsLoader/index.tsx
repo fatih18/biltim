@@ -18,6 +18,7 @@ export function SettingsLoader() {
   const load = useEffectEvent(() => {
     actions.SECRETS_SLOTS?.start({ payload: {} });
     actions.BILTIM_MAIL_STATUS?.start({ payload: {} });
+    actions.KURUMSAL_SETTINGS?.start({ payload: {} });
   });
 
   useEffect(() => {

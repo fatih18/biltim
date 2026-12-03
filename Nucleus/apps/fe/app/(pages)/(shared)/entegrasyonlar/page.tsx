@@ -1,5 +1,6 @@
 "use client";
 
+import { KurumsalPanel } from "./_components/KurumsalPanel";
 import { MailSettingsPanel } from "./_components/MailSettingsPanel";
 import { SettingsLoader } from "./_components/SettingsLoader";
 import { SsoSettingsPanel } from "./_components/SsoSettingsPanel";
@@ -25,10 +26,22 @@ export default function EntegrasyonlarPage() {
       <header className="flex flex-col gap-1">
         <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100 sm:text-2xl">Entegrasyonlar</h1>
         <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-          Kurumunuzun Microsoft girişi ve e-posta hesabı. Değerler sunucuda şifreli saklanır, kaydedildikten sonra ekrana geri gelmez;
+          Kurumunuzun kendi kimlik sağlayıcısı (OIDC ya da SAML 2.0) ve Microsoft ile girişi, bir de e-posta hesabı. Değerler sunucuda şifreli saklanır, kaydedildikten sonra ekrana geri gelmez;
           değişiklik yeniden başlatma gerekmeden en geç yarım dakika içinde geçerli olur.
         </p>
       </header>
+
+      <section aria-labelledby="kurumsal-heading" className={SECTION}>
+        <div className={SECTION_HEADING}>
+          <h2 id="kurumsal-heading" className="text-base font-semibold text-slate-900 dark:text-slate-100 sm:text-lg">
+            Kurumsal SSO (OIDC / SAML 2.0)
+          </h2>
+          <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
+            Kurumunuzun kendi kimlik sağlayıcısı ile tek oturum açma: ortamı, yöntemi (OIDC ya da SAML 2.0), kullanıcı tipini ve eşleşmeyi bu bölümden siz seçersiniz.
+          </p>
+        </div>
+        <KurumsalPanel />
+      </section>
 
       <section aria-labelledby="sso-heading" className={SECTION}>
         <div className={SECTION_HEADING}>

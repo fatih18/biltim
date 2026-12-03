@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { SSO_NOT_CONFIGURED_LOCATION, enforceSsoGate } from './gate'
 import { secretsKeyFrom, withSecretsKey } from './secretsKey'
 import { SSO_ENV_NAMES, isSsoReady, missingKeys } from './settings'
-import { readSsoReady } from './status'
+import { readSsoReady, ssoStatus } from './status'
 
 const ALL = new Set(['clientId', 'clientSecret', 'tenantId', 'redirectUri'])
 const reader = (keys: string[]) => async () => new Set(keys)
@@ -33,6 +33,13 @@ describe('Microsoft sign-in readiness', () => {
   test('readSsoReady combines the store and the environment', async () => {
     expect(await readSsoReady(reader([...ALL]), {})).toBe(true)
     expect(await readSsoReady(reader(['clientId']), {})).toBe(false)
+  })
+})
+
+describe('ssoStatus', () => {
+  test('answers both flags, each from its own reader', async () => {
+    expect(await ssoStatus(async () => true, async () => false)).toEqual({ microsoft: true, kurumsal: false })
+    expect(await ssoStatus(async () => false, async () => true)).toEqual({ microsoft: false, kurumsal: true })
   })
 })
 

@@ -43,10 +43,19 @@ const nextConfig: NextConfig = {
 	 *              to be on this host. The API's 302s and Set-Cookie headers
 	 *              pass through untouched, and its relative redirects ("/",
 	 *              "/login?error=...") resolve against this host.
+	 *   /auth/kurumsal/start, /callback, /saml/acs and /saml/finish: the corporate
+	 *              sign-in (OIDC and SAML 2.0), same reason: the IdP sends the browser
+	 *              back (a SAML response arrives by POST at the ACS address). Exactly
+	 *              these four and no wildcard: the API's /auth/kurumsal/broker/*
+	 *              endpoints are server-to-server and must not be reachable from a browser.
 	 */
 	async rewrites() {
 		return [
 			{ source: "/auth/oauth/:path*", destination: `${API}/auth/oauth/:path*` },
+			{ source: "/auth/kurumsal/start", destination: `${API}/auth/kurumsal/start` },
+			{ source: "/auth/kurumsal/callback", destination: `${API}/auth/kurumsal/callback` },
+			{ source: "/auth/kurumsal/saml/acs", destination: `${API}/auth/kurumsal/saml/acs` },
+			{ source: "/auth/kurumsal/saml/finish", destination: `${API}/auth/kurumsal/saml/finish` },
 			{ source: "/cdn/:path*", destination: `${API}/cdn/:path*` },
 			{ source: "/reports/:path*", destination: `${API}/reports/:path*` },
 			{ source: "/files/:path*", destination: `${API}/files/:path*` },

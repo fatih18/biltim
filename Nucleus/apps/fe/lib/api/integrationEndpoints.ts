@@ -12,6 +12,16 @@
  * demektir. Bu yüzden `POST /secrets/test` iki adla durur (Microsoft girişi
  * testi ve e-posta testi yan yana sonuç gösterir) ve gönderimi açıp kapatan
  * yazım `MAIL_SWITCH` adıyla gider (alanların "Kaydediliyor" durumunu tutmasın).
+ *
+ * Kurumsal SSO (OIDC / SAML 2.0) aynı kalıpta: ayarlar ve test
+ * `/biltim/kurumsal/*`'dan, açma/kapama anahtarı `KURUMSAL_SWITCH` adıyla
+ * (alanların durumunu tutmasın). Seçim yazımları (ortam, yöntem, kullanıcı tipi,
+ * rol, IdP metadata) `KURUMSAL_CHOICE` (PUT) ve `KURUMSAL_CLEAR` (DELETE)
+ * adlarıyla gider; böylece bir seçim yazılırken alanlar ve anahtarlar devre dışı
+ * kalmaz. `KURUMSAL_IDP_METADATA` yapıştırılan SAML IdP metadata'sını okur,
+ * hiçbir şey saklamaz; saklama `KURUMSAL_CHOICE` ile ayrıca yapılır.
+ * `KURUMSAL_LOGOUT` çıkışta kurumsal oturumu IdP'de kapatmayı dener; çıkışı
+ * hiçbir zaman başarısız yapmaz (`{ data: { idp: 'none' | 'done' | 'failed' } }`).
  */
 export const INTEGRATION_ENDPOINTS = {
   BILTIM_SSO_STATUS: { method: 'GET', path: '/biltim/sso' },
@@ -21,4 +31,11 @@ export const INTEGRATION_ENDPOINTS = {
   SECRET_TEST: { method: 'POST', path: '/secrets/test' },
   MAIL_SEND_TEST: { method: 'POST', path: '/secrets/test' },
   MAIL_SWITCH: { method: 'PUT', path: '/secrets/:scope/:key' },
+  KURUMSAL_SETTINGS: { method: 'GET', path: '/biltim/kurumsal/settings' },
+  KURUMSAL_TEST: { method: 'POST', path: '/biltim/kurumsal/test' },
+  KURUMSAL_SWITCH: { method: 'PUT', path: '/secrets/:scope/:key' },
+  KURUMSAL_CHOICE: { method: 'PUT', path: '/secrets/:scope/:key' },
+  KURUMSAL_CLEAR: { method: 'DELETE', path: '/secrets/:scope/:key' },
+  KURUMSAL_IDP_METADATA: { method: 'POST', path: '/biltim/kurumsal/saml/idp-metadata' },
+  KURUMSAL_LOGOUT: { method: 'POST', path: '/biltim/kurumsal/logout' },
 } as const

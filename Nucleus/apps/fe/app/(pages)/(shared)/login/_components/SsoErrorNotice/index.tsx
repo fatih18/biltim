@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { ssoLoginErrorText } from "../../_utils/ssoLoginError";
 
-/** Why a Microsoft sign-in came back here (`/login?error=...`); nothing when it did not. */
+/** Why a corporate or Microsoft sign-in came back here (`/login?error=...`); nothing when it did not. */
 export function SsoErrorNotice() {
   const message = ssoLoginErrorText(useSearchParams().get("error"));
   if (!message) return null;

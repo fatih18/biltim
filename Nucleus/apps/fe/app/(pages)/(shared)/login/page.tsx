@@ -5,8 +5,8 @@ import { Suspense } from 'react'
 import { AbstractAnimatedBackground } from '@/app/_components'
 import { BrandPanel } from './_components/BrandPanel'
 import { LoginForm } from './_components/LoginForm'
-import { MicrosoftSignIn } from './_components/MicrosoftSignIn'
 import { SsoErrorNotice } from './_components/SsoErrorNotice'
+import { SsoOptions } from './_components/SsoOptions'
 
 export default function Login() {
   return (
@@ -43,7 +43,7 @@ export default function Login() {
                 <SsoErrorNotice />
               </Suspense>
               <LoginForm />
-              <MicrosoftSignIn />
+              <SsoOptions />
             </div>
 
             <p className="mt-6 text-center text-[11px] text-slate-600 dark:text-slate-400">
