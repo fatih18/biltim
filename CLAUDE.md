@@ -1,8 +1,8 @@
 # Biltim 5S — proje notu (önce bunu oku)
 
 Bu dosya, bu repoyu açan her yeni oturumun projeyi baştan öğrenmek zorunda
-kalmaması için. Son güncelleme: 01.12.2026 (30.11 notları), canlıdaki sürüm `6090eca`
-(01.12.2026, Merkez Ekip anahtar kullanıcı dahil; ilk eşitlemede 3 Merkez Ekip hesabına godmin rolü türetildi). Kodla çelişen bir şey görürsen kod doğrudur; bu dosyayı düzelt.
+kalmaması için. Son güncelleme: 03.12.2026, canlıdaki sürüm `e859fab`
+(03.12.2026, kurumsal SSO paneli dahil; 01.12'de Merkez Ekip anahtar kullanıcı, `6090eca`). Kodla çelişen bir şey görürsen kod doğrudur; bu dosyayı düzelt.
 
 ## Ne bu proje
 
@@ -117,6 +117,21 @@ yeter. Bu yol 10.11.2026'da boş bir veritabanında baştan sona denendi.
 2. Founder sunucuda çalıştırır: `cd /root/apps/biltim && bash update.sh`.
    Bu komutu sen çalıştırmazsın; ne zaman çalışacağına founder karar verir.
 
+**Sunucu GitHub'a çıkamıyorsa (03.12.2026'dan beri böyle):** müşteri ağı dışarı giden
+HTTPS'i ada göre (SNI) kesiyor: `github.com`, `registry.npmjs.org`, `www.microsoft.com`
+443'te "Connection reset by peer", 80 ve IP ile TLS açık. Bunu aşmaya çalışma (müşterinin
+güvenlik denetimi); kalıcı çözüm bilgi işlemin github.com 443'ü açması. O zamana kadar kod
+git bundle olarak jump server panosundan verilir:
+1. Yerelde `git bundle create x.bundle main ^<sunucudaki HEAD>`, `base64 -w 76`, 800 satırlık
+   parçalar; her parça `cat >> /tmp/biltim.b64 <<'EOF'` … `EOF` içine sarılır (~60 KB).
+2. Parça dosyası (çalışma klasöründe, git dışı) PSM sayfasına geçici bir dosya girişiyle
+   yüklenir, sayfa içinde okunup Clipboard Control kutusuna konur, PuTTY'de sağ tık
+   (yapıştırma ~40 sn); her parçadan sonra `wc -l` ve `sha256sum` yereldekiyle karşılaştırılır.
+3. `openssl base64 -d -in /tmp/biltim.b64 -out /tmp/biltim.bundle && git bundle verify …`,
+   sonra `git fetch /tmp/biltim.bundle main:refs/remotes/origin/main && git merge --ff-only
+   origin/main`, sonra `bash update.sh nopull`. Paket değişikliği bu yolla taşınamaz (45 MB'lık
+   parçalar panoya sığmaz).
+
 `update.sh` sırasıyla şunları yapar:
 - Sunucuda elle değiştirilmiş takipli dosya varsa durur.
 - Veritabanı yedeği alır (`Nucleus/deploy/backup.sh`, kısayol `bash yedek.sh`; `pg_dump` özel
@@ -184,7 +199,15 @@ Tek yol CyberArk Alero → PSM-RDP jump host (`172.16.19.43`). İçinde PuTTY
 (root@bltm-5s) ve sitenin açık olduğu bir Chrome var. Claude bunu founder'ın
 Chrome'undaki PSM sekmesinden görebilir; kurallar:
 
-- PSM sekmesini **yenileme**, giriş düşer. Sitenin uzak Chrome'u yenilenebilir.
+- PSM sekmesini **yenileme**, giriş düşer. Sitenin uzak Chrome'u yenilenebilir, ama
+  yalnız uzak Chrome'un kendi yenile düğmesine TIKLAYARAK: eklentiyle gönderilen `F5`
+  tuşu uzak masaüstüne gitmez, PSM sekmesinin kendisini yeniler (03.12.2026'da oturumu
+  düşürdü).
+- Komut yazmanın güvenli yolu Alero'nun "Clipboard Control" kutusudur (sayfadaki
+  `textarea`): kutuya metni koy, PuTTY'de sağ tıkla, yapıştırılır; Shift'li karakterler ve
+  Türkçe klavye sorunu olmaz. Ctrl tuşları (Ctrl+C, Ctrl+V) uzak tarafa güvenilir gitmez.
+  Shift'siz kısa komutlar (`git log`, `wc -l /tmp/x`) doğrudan yazılabilir; arka arkaya
+  yazılan komutlar birbirine karışır.
 - Uzak masaüstünde odak kayar. Önce imleci getir, sonra tıkla; tıklama
   bazen PuTTY penceresine gider.
 - Terminale yazmak riskli: Türkçe klavye Shift'li karakterleri bozar
@@ -410,6 +433,39 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
   adreslerine 443 çıkışı açık olmalı.
 - SSO girişinde `deviceHint` gitmez: aynı kişi iki bilgisayarda aynı tarayıcıyla girerse
   ilki kapanır (kişi başına hesap olduğu için ortak hesap sorunu yok).
+
+## Kurumsal SSO (müşterinin kendi kimlik sunucusu, OIDC / SAML 2.0)
+
+- Müşterinin SSO'su Entra değil, kendi merkezi IdP'si (Keycloak tabanlı; ekip Magarsus,
+  doküman "SSO Entegrasyon Dokümanı", 03.12.2026). Her karar panelden verilir, toplantı
+  gerekmez: godmin **Entegrasyonlar** > Kurumsal SSO. Canlıda `e859fab` ile (03.12.2026).
+- Kod `be-nucleus/src/kurumsal/**` (OIDC `oidc/`, SAML `saml/`, kendi XML okuyucusu ve
+  exc-c14n; yeni paket yok). Protokolü host yürütür, oturumu nucleus açar: nucleus'un
+  `custom` OAuth sağlayıcısı loopback broker uçlarına (`/auth/kurumsal/broker/token`,
+  `/broker/userinfo`, redirect `http://127.0.0.1:1001/auth/kurumsal/broker/return`) bağlıdır.
+- Rotalar: `/auth/kurumsal/start`, OIDC dönüşü `/auth/kurumsal/callback`, SAML ACS
+  `/auth/kurumsal/saml/acs` (POST, 303 ile `/saml/finish`). Panel uçları `/biltim/kurumsal/*`:
+  `settings`, `test`, `saml/sp-metadata` (indirilebilir), `saml/idp-metadata`, `logout`.
+- Ayarlar `main.nucleus_secrets`'ta: kapsam `biltim.kurumsalSso` (etkin profil) ve
+  `biltim.kurumsalSso.test|preprod|prod` (her profil kendi adresi ve anahtarlarıyla).
+  Panelde yöntem (OIDC / SAML), profil, kullanıcı tipi, eşleşme claim'i (varsayılan e-posta)
+  seçilir; Redirect URL / SP metadata her profil için gösterilir.
+- Kullanıcı tipi: Internal = yalnız Kullanıcılar ekranında açılmış hesaplar; External = ilk
+  girişte hesap açılır, rolsüz ya da yalnız Denetçi / Saha Sorumlusu; ayrıcalıklı mevcut hesap
+  External yoluyla girilemez. Broker `sub`'ı profil/yöntem/IdP'ye göre ad alanlıdır.
+- OIDC: PKCE, state/nonce, JWKS ile RS256 (WebCrypto); `safeFetch` yönlendirme izlemez,
+  256 KB ve 10 sn sınırlı; discovery `issuer`'ı ayardakiyle aynı olmalı. SAML: imza
+  `node:crypto` X509Certificate ile; assertion ID ve InResponseTo tek kullanımlık (süreç içi
+  bellek: yeniden başlatmada sıfırlanır). Bilinen sınırlar: AuthnRequest imzasız, şifreli
+  assertion ve SAML single logout yok.
+- **TC kimlik no hiçbir yere yazılmaz ve log'a düşmez.** Token TCKN taşıyorsa id_token çerezi
+  yazılmaz; konu ya da eşleşme değeri TCKN'ye benziyorsa giriş reddedilir
+  (`kurumsal_identifier_tckn`).
+- Canlıda çalışması için: sunucu IdP'ye (discovery, token, JWKS) 443'ten ulaşabilmeli. 03.12'de
+  dışarı giden HTTPS ada göre kesiliyordu (teslimat bölümü); müşterinin iç IdP adresi bundan
+  etkilenebilir. Panelin OIDC bağlantı testi (discovery + JWKS okur) bunu söyler; SAML'da
+test yalnız kayıtlı metadata'yı okur, gerçek deneme bir giriştir. Gerçek IdP ile uçtan uca DENENMEDİ; sahte
+  OIDC ve SAML IdP'leriyle geliştirme DB'sinde 46/46 e2e geçti.
 
 ## Ekran testi için demo girişi (yalnız geliştirme)
 
