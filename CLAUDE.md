@@ -1,7 +1,7 @@
 # Biltim 5S — proje notu (önce bunu oku)
 
 Bu dosya, bu repoyu açan her yeni oturumun projeyi baştan öğrenmek zorunda
-kalmaması için. Son güncelleme: 03.12.2026, canlıdaki sürüm `e859fab`
+kalmaması için. Son güncelleme: 03.12.2026, canlıdaki sürüm `83a2dd4`
 (03.12.2026, kurumsal SSO paneli dahil; 01.12'de Merkez Ekip anahtar kullanıcı, `6090eca`). Kodla çelişen bir şey görürsen kod doğrudur; bu dosyayı düzelt.
 
 ## Ne bu proje
