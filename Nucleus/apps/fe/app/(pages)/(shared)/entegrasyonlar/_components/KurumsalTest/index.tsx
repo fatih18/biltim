@@ -50,7 +50,7 @@ export function KurumsalTest() {
   };
 
   return (
-    <section aria-label="Bağlantı testi" className={CARD}>
+    <section aria-label={`Kurumsal SSO bağlantı testi: ${ENV_LABEL[profile.id]} ortamı`} className={CARD}>
       <h3 className={CARD_TITLE}>Bağlantı testi: {ENV_LABEL[profile.id]} ortamı</h3>
       <p className={`mb-3 mt-1 ${HINT}`}>
         {saml

@@ -58,7 +58,7 @@ export function SsoSettingsPanel() {
         </ul>
       </section>
 
-      <section aria-label="Bağlantı testi" className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+      <section aria-label="Microsoft bağlantı testi" className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-6">
         <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Bağlantı testi</h3>
         <p className="mb-3 mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
           Kimse giriş yapmadan sunucu Microsoft'a bilgilerin doğru olup olmadığını sorar. Redirect URI ancak gerçek bir girişte denetlenir.
