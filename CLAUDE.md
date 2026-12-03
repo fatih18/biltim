@@ -463,7 +463,9 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
   (`kurumsal_identifier_tckn`).
 - Canlıda çalışması için: sunucu IdP'ye (discovery, token, JWKS) 443'ten ulaşabilmeli. 03.12'de
   dışarı giden HTTPS ada göre kesiliyordu (teslimat bölümü); müşterinin iç IdP adresi bundan
-  etkilenebilir. Panelin OIDC bağlantı testi (discovery + JWKS okur) bunu söyler; SAML'da
+  etkilenebilir. Ölçüm (03.12.2026, sunucudan): `authssotest.coldomain.com` → `10.0.52.119`
+  çözülüyor ama 443'e bağlantı zaman aşımı; 172.26.16.27 → 10.0.52.119:443 müşteri tarafında
+  açılmalı. Panelin OIDC bağlantı testi (discovery + JWKS okur) bunu söyler; SAML'da
 test yalnız kayıtlı metadata'yı okur, gerçek deneme bir giriştir. Gerçek IdP ile uçtan uca DENENMEDİ; sahte
   OIDC ve SAML IdP'leriyle geliştirme DB'sinde 46/46 e2e geçti.
 
