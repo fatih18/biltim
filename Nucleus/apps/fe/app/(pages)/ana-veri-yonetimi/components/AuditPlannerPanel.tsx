@@ -234,7 +234,7 @@ export function AuditPlannerPanel(props: {
           <button
             type="button"
             onClick={() => setPpOpen((v) => !v)}
-            className="rounded-md border border-sky-700/60 bg-sky-950/40 px-3 py-1.5 text-xs font-medium text-sky-700 dark:text-sky-300 hover:bg-sky-950/70"
+            className="rounded-md border border-sky-700/60 bg-sky-100 dark:bg-sky-950/40 px-3 py-1.5 text-xs font-medium text-sky-700 dark:text-sky-300 hover:bg-sky-200 dark:hover:bg-sky-950/70"
           >
             {ppOpen ? "İptal" : "+ Yeni Dönem"}
           </button>
@@ -372,7 +372,7 @@ export function AuditPlannerPanel(props: {
                     )}
 
                     {isExpanded && (
-                      <div className="border-t border-slate-800/60 bg-slate-950/20">
+                      <div className="border-t border-slate-300 dark:border-slate-800/60 bg-slate-100 dark:bg-slate-950/20">
                         {childPlans.length === 0 ? (
                           <p className="px-8 py-4 text-xs text-slate-500 dark:text-slate-400">
                             Bu döneme bağlı denetim planı yok.
@@ -514,7 +514,7 @@ export function AuditPlannerPanel(props: {
                 className={[
                   "date-dark w-full rounded-md border px-3 py-2 text-xs outline-none ring-sky-500/40 focus:ring-2",
                   dateOutOfRange
-                    ? "border-rose-600 bg-rose-950/20 focus:border-rose-400"
+                    ? "border-rose-600 bg-rose-50 dark:bg-rose-950/20 focus:border-rose-400"
                     : "border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 focus:border-sky-400",
                 ].join(" ")}
                 value={plannedDate}

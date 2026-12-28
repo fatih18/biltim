@@ -1239,7 +1239,7 @@ export default function FiveSFindingsListPage() {
                             <button
                               type="button"
                               onClick={() => handleRemoveAllAfterPhotos(f)}
-                              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-rose-600/40 sm:min-h-6 bg-rose-950/20 px-2 py-0.5 text-[11px] font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-950/50 transition-colors"
+                              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-rose-600/40 sm:min-h-6 bg-rose-50 dark:bg-rose-950/20 px-2 py-0.5 text-[11px] font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-200 dark:hover:bg-rose-950/50 transition-colors"
                               title="Tüm sonrası fotoğrafları sil"
                             >
                               <X size={10} />

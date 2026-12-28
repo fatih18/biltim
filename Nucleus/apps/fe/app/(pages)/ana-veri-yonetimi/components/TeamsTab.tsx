@@ -525,7 +525,7 @@ export function TeamsTab({
           <div>
             <div className="text-xs text-slate-600 dark:text-slate-400 mb-2">Takım Denetçileri</div>
             {draftMembers.length === 0 ? (
-              <div className="rounded-md border border-dashed border-slate-300 dark:border-slate-700 bg-slate-950/30 p-3 text-sm text-slate-500 dark:text-slate-400">
+              <div className="rounded-md border border-dashed border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-950/30 p-3 text-sm text-slate-600 dark:text-slate-400">
                 Henüz denetçi eklenmedi.
               </div>
             ) : (
@@ -576,7 +576,7 @@ export function TeamsTab({
 
         <div className="mt-4 space-y-3">
           {teams.length === 0 ? (
-            <div className="rounded-md border border-dashed border-slate-300 dark:border-slate-700 bg-slate-950/30 p-4 text-sm text-slate-500 dark:text-slate-400">
+            <div className="rounded-md border border-dashed border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-950/30 p-4 text-sm text-slate-600 dark:text-slate-400">
               Henüz ekip yok.
             </div>
           ) : (
@@ -620,7 +620,7 @@ export function TeamsTab({
                         Düzenle
                       </button>
                       <button
-                        className="rounded-md border border-rose-900/40 bg-rose-100 dark:bg-rose-950/30 px-3 py-1 text-xs text-rose-700 dark:text-rose-200 hover:bg-rose-950/50"
+                        className="rounded-md border border-rose-900/40 bg-rose-100 dark:bg-rose-950/30 px-3 py-1 text-xs text-rose-700 dark:text-rose-200 hover:bg-rose-200 dark:hover:bg-rose-950/50"
                         onClick={() => deleteTeam(t.id)}
                       >
                         Sil

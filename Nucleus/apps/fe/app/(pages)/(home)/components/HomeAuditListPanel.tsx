@@ -310,7 +310,7 @@ export function HomeAuditListPanel(props: {
                                                     className={[
                                                         "date-dark w-full rounded-md border px-3 py-2 text-xs outline-none ring-sky-500/40 focus:ring-2",
                                                         outOfRange
-                                                            ? "border-rose-600 bg-rose-950/20 focus:border-rose-400"
+                                                            ? "border-rose-600 bg-rose-50 dark:bg-rose-950/20 focus:border-rose-400"
                                                             : "border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 focus:border-sky-400",
                                                     ].join(" ")}
                                                 />

@@ -4806,7 +4806,7 @@ export default function FiveSAuditFormPage() {
                 </div>
 
                 {getBeforePhotoResolvedUrls(activeFinding).length > 0 ? (
-                  <div className="rounded-md border border-slate-300 dark:border-slate-800 bg-slate-950/30 p-3">
+                  <div className="rounded-md border border-slate-300 dark:border-slate-800 bg-slate-100 dark:bg-slate-950/30 p-3">
                     <div className="mb-2 text-[11px] font-semibold text-slate-800 dark:text-slate-200">Öncesi Fotoğraflar</div>
                     <div className="grid grid-cols-3 gap-2">
                       {getBeforePhotoResolvedUrls(activeFinding).map((url, idx) => (
@@ -5780,7 +5780,7 @@ export default function FiveSAuditFormPage() {
                 </div>
 
                 {getBeforePhotoResolvedUrls(activeFinding).length > 0 ? (
-                  <div className="rounded-md border border-slate-300 dark:border-slate-800 bg-slate-950/30 p-3">
+                  <div className="rounded-md border border-slate-300 dark:border-slate-800 bg-slate-100 dark:bg-slate-950/30 p-3">
                     <div className="mb-2 text-[11px] font-semibold text-slate-800 dark:text-slate-200">Öncesi Fotoğraflar</div>
                     <div className="grid grid-cols-3 gap-2">
                       {getBeforePhotoResolvedUrls(activeFinding).map((url, idx) => (
