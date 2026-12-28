@@ -16,7 +16,7 @@ export function ShareList({ satirlar, bosMesaj }: { satirlar: Pay[]; bosMesaj: s
             </span>
             <span className="shrink-0 tabular-nums text-slate-600 dark:text-slate-400">
               {r.adet}
-              <span className="ml-1 text-slate-500 dark:text-slate-500">%{r.oran.toFixed(1)}</span>
+              <span className="ml-1 text-slate-500 dark:text-slate-400">%{r.oran.toFixed(1)}</span>
             </span>
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">

@@ -45,7 +45,7 @@ export function Spark({
   if (values.length === 0) {
     return (
       <div
-        className="flex items-center justify-center rounded-md bg-slate-100 text-[11px] text-slate-400 dark:bg-slate-800/60 dark:text-slate-500"
+        className="flex items-center justify-center rounded-md bg-slate-100 text-[11px] text-slate-600 dark:bg-slate-800/60 dark:text-slate-400"
         style={{ height }}
       >
         {emptyText}

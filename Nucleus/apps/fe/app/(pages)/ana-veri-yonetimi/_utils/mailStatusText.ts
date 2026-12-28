@@ -28,7 +28,7 @@ export const MAIL_STATUS_UNREADABLE: MailStatusText = {
 };
 
 /** Where the account is entered. */
-const SETTINGS_WAY = "godmin hesabı Entegrasyonlar ekranında (menü > Entegrasyonlar)";
+const SETTINGS_WAY = "Merkez Ekip ya da godmin Entegrasyonlar ekranında (menü > Entegrasyonlar)";
 
 /** What waits and what was missed while mail is off: the same two sentences whatever the reason it is off. */
 function offBacklogParts(view: MailStatusView): string[] {

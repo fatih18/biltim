@@ -14,7 +14,7 @@ export function LogsHeader({ onRefresh, isLoading = false }: LogsHeaderProps) {
             <Activity className="text-emerald-400" size={24} />
           </div>
           <div>
-            <h1 className="text-2xl font-bold">Denetim Logları</h1>
+            <h1 className="text-xl font-bold sm:text-2xl">Denetim Kayıtları</h1>
             <p className="text-slate-800 dark:text-slate-200">Sistem aktivitelerini ve değişiklikleri takip edin</p>
           </div>
         </div>

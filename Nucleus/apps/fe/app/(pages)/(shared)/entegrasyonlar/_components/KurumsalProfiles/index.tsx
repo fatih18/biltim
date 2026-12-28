@@ -72,7 +72,7 @@ export function KurumsalProfiles() {
         })}
       </div>
       {inUse ? (
-        <p className={HINT}>{ENV_LABEL[selected.id]} ortamı şu an girişte kullanılıyor.</p>
+        <p className={HINT}>{ENV_LABEL[selected.id]} ortamı seçili: giriş açıldığında bu ortamın değerleri kullanılır.</p>
       ) : (
         <div className="flex flex-col gap-2 xs:flex-row xs:items-center">
           <button type="button" onClick={activate} disabled={busy} className={PRIMARY}>

@@ -960,7 +960,7 @@ export default function Page() {
                 {isAdmin ? <MailStatusLine /> : null}
 
                 {tab === "master" ? (
-                    <div className="grid gap-4 lg:grid-cols-3">
+                    <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
                         <MasterDataPanel
                             title="Bulgudan Alınacak Aksiyonlar"
                             items={actionsList}

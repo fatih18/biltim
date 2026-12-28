@@ -55,7 +55,7 @@ export function NotificationBell(): React.JSX.Element {
       >
         <Bell size={20} aria-hidden="true" />
         {unread > 0 && (
-          <span className="absolute top-0 right-0 flex size-5 animate-bounce items-center justify-center rounded-full bg-red-600 text-xs text-white dark:bg-red-600 dark:text-white">
+          <span aria-hidden="true" className="absolute top-0 right-0 flex size-5 animate-bounce items-center justify-center rounded-full bg-red-600 text-xs text-white dark:bg-red-600 dark:text-white">
             {count}
           </span>
         )}

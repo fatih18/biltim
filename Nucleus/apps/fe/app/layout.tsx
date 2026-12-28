@@ -28,11 +28,7 @@ const geistMono = localFont({
 export const metadata: Metadata = {
   title: 'Biltim',
   description: 'Biltim 5S Yönetim Sistemi',
-  // Next.js 16 automatically uses /app/manifest.ts
-  // icons: {
-  //   icon: '/icon.png',
-  //   apple: '/icon-192x192.png',
-  // },
+  icons: { icon: '/icon.png', apple: '/icon.png' },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',

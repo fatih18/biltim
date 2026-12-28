@@ -30,7 +30,7 @@ const off = (over: Partial<MailStatusView> = {}): MailStatusView => ({
   ...over,
 });
 
-const WAY = "Gönderen hesabı godmin hesabı Entegrasyonlar ekranında (menü > Entegrasyonlar) girer ve gönderimi açar.";
+const WAY = "Gönderen hesabı Merkez Ekip ya da godmin Entegrasyonlar ekranında (menü > Entegrasyonlar) girer ve gönderimi açar.";
 
 describe("when no provider is switched on", () => {
   it("says mail is off, what that means and who turns it on where", () => {

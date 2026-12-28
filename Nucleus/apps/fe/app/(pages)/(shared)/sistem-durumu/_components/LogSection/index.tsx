@@ -5,7 +5,7 @@ const LEVEL_STYLE: Record<string, string> = {
   error: 'text-rose-700 dark:text-rose-300',
   warn: 'text-amber-700 dark:text-amber-300',
   info: 'text-slate-600 dark:text-slate-400',
-  debug: 'text-slate-500 dark:text-slate-500',
+  debug: 'text-slate-500 dark:text-slate-400',
 }
 
 type Props = {
@@ -71,7 +71,7 @@ export function LogSection({ logs, levelCounts, level, term, problem, onLevel, o
           >
             {logs.map((log) => (
               <li key={log.key} className="flex flex-wrap gap-x-3 px-4 py-1.5 sm:flex-nowrap">
-                <span className="shrink-0 text-slate-500 dark:text-slate-500">
+                <span className="shrink-0 text-slate-500 dark:text-slate-400">
                   {log.at ? new Date(Number(log.at) || log.at).toLocaleTimeString('tr-TR') : '—'}
                 </span>
                 <span className={`w-12 shrink-0 uppercase ${LEVEL_STYLE[log.level] ?? 'text-slate-600 dark:text-slate-400'}`}>

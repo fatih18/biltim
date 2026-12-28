@@ -128,7 +128,7 @@ export function LocationsPanel(props: {
     }
 
     return (
-        <section className="rounded-xl border border-slate-300 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80">
+        <section className="rounded-xl border border-slate-300 bg-slate-50 lg:col-span-2 xl:col-span-1 dark:border-slate-800 dark:bg-slate-900/80">
             <div className="border-b border-slate-300 dark:border-slate-800 px-4 py-3">
                 <div className="flex items-center justify-between gap-3">
                     <div>
@@ -138,7 +138,7 @@ export function LocationsPanel(props: {
                     <button
                         type="button"
                         onClick={openCreate}
-                        className="inline-flex items-center justify-center rounded-md bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
+                        className="inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-md bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
                     >
                         Yeni Ekle
                     </button>
