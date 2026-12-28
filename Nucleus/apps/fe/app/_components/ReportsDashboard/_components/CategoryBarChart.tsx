@@ -3,10 +3,11 @@
 import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { type ChartSeries, categoryChartMinWidth, shortLabel } from '../_utils/categoryChart'
 import { CHART_AXIS, CHART_GRID, CHART_TARGET, chartTooltipStyle } from '../_utils/chartTheme'
+import type { SummaryRow } from '../_utils/summaryTotals'
 
 type Props = {
   title: string
-  rows: Record<string, unknown>[]
+  rows: SummaryRow[]
   nameKey: string
   series: readonly ChartSeries[]
   /** One bar per row, the series on top of each other. */
@@ -14,10 +15,29 @@ type Props = {
   /** A 0–100 axis with the target line. */
   target?: number
   wholeNumbers?: boolean
+  loading: boolean
+}
+
+/** Same height as the loaded chart, so the card does not jump when the rows arrive. */
+function ChartSkeleton() {
+  return (
+    <div role="status" aria-label="Yükleniyor" className="flex h-[280px] items-end gap-3 px-2 pb-20 sm:gap-6">
+      {[70, 45, 90, 30, 60].map((height) => (
+        <div key={height} className="flex-1 animate-pulse rounded-t bg-slate-200 dark:bg-slate-800" style={{ height: `${height}%` }} />
+      ))}
+    </div>
+  )
 }
 
 /** Bars per location or team. Wider than its card on a phone, so it scrolls sideways there; the legend stays put. */
 export function CategoryBarChart(props: Props) {
+  if (props.rows.length === 0) {
+    return props.loading ? (
+      <ChartSkeleton />
+    ) : (
+      <p className="py-10 text-center text-xs text-slate-600 dark:text-slate-400">Seçili filtrelerde veri yok.</p>
+    )
+  }
   const minWidth = categoryChartMinWidth(props.rows.length, props.stacked ? 1 : props.series.length)
   return (
     <div>
@@ -25,7 +45,7 @@ export function CategoryBarChart(props: Props) {
       <div className="overflow-x-auto" role="region" aria-label={`${props.title} grafiği`} tabIndex={0}>
         <div style={{ minWidth }}>
           <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={props.rows} margin={{ top: 8, right: 8, left: 32, bottom: 0 }}>
+            <BarChart data={props.rows} margin={{ top: 8, right: 8, left: 48, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID} vertical={false} />
               <XAxis
                 dataKey={props.nameKey}

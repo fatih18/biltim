@@ -1,9 +1,9 @@
 export type ChartSeries = { key: string; name?: string; fill: string }
 
-const LABEL_LENGTH = 18
+const LABEL_LENGTH = 16
 
 /** An axis label that fits under its bar; the tooltip shows the whole name. */
-export function shortLabel(value: unknown): string {
+export function shortLabel(value: string | number | null | undefined): string {
   const text = String(value ?? '')
   return text.length > LABEL_LENGTH ? `${text.slice(0, LABEL_LENGTH - 1).trimEnd()}…` : text
 }
@@ -14,5 +14,5 @@ export function shortLabel(value: unknown): string {
  * names on top of one another on a phone.
  */
 export function categoryChartMinWidth(rowCount: number, barsPerRow: number): number {
-  return 104 + rowCount * Math.max(34, barsPerRow * 14 + 10)
+  return 120 + rowCount * Math.max(34, barsPerRow * 14 + 10)
 }

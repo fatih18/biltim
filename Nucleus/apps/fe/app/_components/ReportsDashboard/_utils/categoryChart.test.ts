@@ -4,7 +4,7 @@ import { categoryChartMinWidth, shortLabel } from './categoryChart'
 describe('category chart', () => {
   it('shortens only a name that does not fit', () => {
     expect(shortLabel('Su Tesisi')).toBe('Su Tesisi')
-    expect(shortLabel('Çelikhane Ark Ocağı Kontrol Odası')).toBe('Çelikhane Ark Oca…')
+    expect(shortLabel('Çelikhane Ark Ocağı Kontrol Odası')).toBe('Çelikhane Ark O…')
     expect(shortLabel(null)).toBe('')
   })
 
