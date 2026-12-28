@@ -1,19 +1,6 @@
 'use client'
 
 import React from 'react'
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
 import { Download, Loader2, RefreshCw } from 'lucide-react'
 import { DateInput } from '@/app/_components/DateInput'
 import { useGenericApiActions } from '@/app/_hooks/UseNucleusApi'
@@ -21,6 +8,8 @@ import { toast } from 'sonner'
 import { LocationFormExport } from './_components/LocationFormExport'
 import { downloadFile } from '@/app/_utils/downloadFile'
 import { reportDownloadFailureMessage } from './_utils/downloadFailureMessage'
+import { CategoryBarChart } from './_components/CategoryBarChart'
+import { ScoreTrendChart } from './_components/ScoreTrendChart'
 import { FindingTypeChart } from './_components/FindingTypeChart'
 import type { FindingTypeRow } from './_utils/findingTypeRows'
 import { BEFORE_AFTER_SHOWN, BeforeAfterReport } from './_components/BeforeAfterReport'
@@ -55,18 +44,23 @@ const CHART_COLORS = [
   '#fb923c', '#22d3ee', '#e879f9', '#a3e635', '#f472b6',
 ]
 
+const STATUS_SERIES = [
+  { key: 'Açık', fill: '#f87171' },
+  { key: 'Devam Ediyor', fill: '#fbbf24' },
+  { key: 'Kapalı', fill: '#34d399' },
+]
+const SCORE_SERIES = [{ key: 'avg_total', name: 'Ort. Puan', fill: '#38bdf8' }]
+const TEAM_SERIES = [
+  { key: 'avg_findings_per_audit', name: 'Ort. Bulgu / Denetim', fill: '#a78bfa' },
+  { key: 'audit_count', name: 'Denetim Sayısı', fill: '#38bdf8' },
+]
+
 const num = (v: unknown) => {
   const n = Number(v)
   return Number.isFinite(n) ? n : 0
 }
 const str = (v: unknown) => String(v ?? '')
 
-const tooltipStyle = {
-  backgroundColor: '#0f172a',
-  border: '1px solid #334155',
-  borderRadius: 8,
-  fontSize: 12,
-}
 
 /* ───────────── Pivot helpers ───────────── */
 
@@ -264,29 +258,7 @@ export function ReportsDashboard({ compact = false }: { compact?: boolean }) {
 
       {/* Rapor 7: Puan trendi */}
       <Card title="5S Puan Trendi" subtitle="Denetim dönemlerine göre ortalama puan — hedef karşılaştırmalı" {...exp('scoreTrend')}>
-        <ResponsiveContainer width="100%" height={260}>
-          <LineChart data={data?.scoreTrend ?? []}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-            <XAxis dataKey="period" stroke="#94a3b8" fontSize={12} />
-            <YAxis domain={[0, 100]} stroke="#94a3b8" fontSize={12} />
-            <Tooltip contentStyle={tooltipStyle} />
-            <Legend
-              wrapperStyle={{ fontSize: 12 }}
-              /* the swatch carries the colour; the label reads as text (§3.3) */
-              formatter={(value) => (
-                <span className="text-slate-700 dark:text-slate-300">{value}</span>
-              )}
-            />
-            <ReferenceLine
-              y={75}
-              stroke="#f59e0b"
-              strokeDasharray="6 3"
-              label={{ value: 'Hedef 75', fill: '#f59e0b', fontSize: 12, position: 'insideTopLeft' }}
-            />
-            <Line type="monotone" dataKey="avg_total" name="Ortalama Puan" stroke="#38bdf8" strokeWidth={2} dot />
-            <Line type="monotone" dataKey="avg_target" name="Hedef" stroke="#f59e0b" strokeWidth={1} strokeDasharray="4 4" dot={false} />
-          </LineChart>
-        </ResponsiveContainer>
+        <ScoreTrendChart rows={data?.scoreTrend ?? []} />
       </Card>
 
       <Card title="Bulgu Tipine Göre Dağılım" subtitle="Her bulgu tipinde kaç bulgu var, durumlarına göre" {...exp('byFindingType')}>
@@ -296,103 +268,58 @@ export function ReportsDashboard({ compact = false }: { compact?: boolean }) {
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Rapor 1: Bölge × bulgu tipi */}
         <Card title="Bölge / Bulgu Tipi Dağılımı" subtitle="Hangi bölgede hangi tip bulgular yoğun" {...exp('byLocationType')}>
-          <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={locationTypePivot.data}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-              <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} interval={0} angle={-25} textAnchor="end" height={60} />
-              <YAxis allowDecimals={false} stroke="#94a3b8" fontSize={12} />
-              <Tooltip contentStyle={tooltipStyle} />
-              <Legend
-              wrapperStyle={{ fontSize: 12 }}
-              /* the swatch carries the colour; the label reads as text (§3.3) */
-              formatter={(value) => (
-                <span className="text-slate-700 dark:text-slate-300">{value}</span>
-              )}
-            />
-              {locationTypePivot.columns.map((c, i) => (
-                <Bar key={c} dataKey={c} stackId="a" fill={CHART_COLORS[i % CHART_COLORS.length]} />
-              ))}
-            </BarChart>
-          </ResponsiveContainer>
+          <CategoryBarChart
+            title="Bölge / Bulgu Tipi Dağılımı"
+            rows={locationTypePivot.data}
+            nameKey="name"
+            series={locationTypePivot.columns.map((c, i) => ({ key: c, fill: CHART_COLORS[i % CHART_COLORS.length] ?? '#38bdf8' }))}
+            stacked
+            wholeNumbers
+          />
         </Card>
 
         {/* Rapor 2: Açık/Kapalı bulgu */}
         <Card title="Açık / Kapalı Bulgu Sayıları" subtitle="Bölge bazında durum dağılımı" {...exp('statusCounts')}>
-          <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={statusPivot.data}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-              <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} interval={0} angle={-25} textAnchor="end" height={60} />
-              <YAxis allowDecimals={false} stroke="#94a3b8" fontSize={12} />
-              <Tooltip contentStyle={tooltipStyle} />
-              <Legend
-              wrapperStyle={{ fontSize: 12 }}
-              /* the swatch carries the colour; the label reads as text (§3.3) */
-              formatter={(value) => (
-                <span className="text-slate-700 dark:text-slate-300">{value}</span>
-              )}
-            />
-              <Bar dataKey="Açık" fill="#f87171" />
-              <Bar dataKey="Devam Ediyor" fill="#fbbf24" />
-              <Bar dataKey="Kapalı" fill="#34d399" />
-            </BarChart>
-          </ResponsiveContainer>
+          <CategoryBarChart
+            title="Açık / Kapalı Bulgu Sayıları"
+            rows={statusPivot.data}
+            nameKey="name"
+            series={STATUS_SERIES}
+            wholeNumbers
+          />
         </Card>
 
         {/* Rapor 5: Puanlar bölge bazında */}
         <Card title="Bölge Bazında Puanlar" subtitle="Ortalama toplam puan (hedef çizgisi 75)" {...exp('scoresByDepartment')}>
-          <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={data?.scoresByDepartment ?? []}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-              <XAxis dataKey="department_name" stroke="#94a3b8" fontSize={12} interval={0} angle={-25} textAnchor="end" height={60} />
-              <YAxis domain={[0, 100]} stroke="#94a3b8" fontSize={12} />
-              <Tooltip contentStyle={tooltipStyle} />
-              <ReferenceLine y={75} stroke="#f59e0b" strokeDasharray="6 3" />
-              <Bar dataKey="avg_total" name="Ort. Puan" fill="#38bdf8" />
-            </BarChart>
-          </ResponsiveContainer>
+          <CategoryBarChart
+            title="Bölge Bazında Puanlar"
+            rows={data?.scoresByDepartment ?? []}
+            nameKey="department_name"
+            series={SCORE_SERIES}
+            target={75}
+          />
         </Card>
 
         {/* Rapor 6: Bölge × S adımı */}
         <Card title="Bölge / 5S Adımı Dağılımı" subtitle="Bulgular hangi S adımından çıkıyor" {...exp('byStepCode')}>
-          <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={stepCodePivot.data}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-              <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} interval={0} angle={-25} textAnchor="end" height={60} />
-              <YAxis allowDecimals={false} stroke="#94a3b8" fontSize={12} />
-              <Tooltip contentStyle={tooltipStyle} />
-              <Legend
-              wrapperStyle={{ fontSize: 12 }}
-              /* the swatch carries the colour; the label reads as text (§3.3) */
-              formatter={(value) => (
-                <span className="text-slate-700 dark:text-slate-300">{value}</span>
-              )}
-            />
-              {stepCodePivot.columns.map((c, i) => (
-                <Bar key={c} dataKey={c} stackId="s" fill={CHART_COLORS[i % CHART_COLORS.length]} />
-              ))}
-            </BarChart>
-          </ResponsiveContainer>
+          <CategoryBarChart
+            title="Bölge / 5S Adımı Dağılımı"
+            rows={stepCodePivot.data}
+            nameKey="name"
+            series={stepCodePivot.columns.map((c, i) => ({ key: c, fill: CHART_COLORS[i % CHART_COLORS.length] ?? '#38bdf8' }))}
+            stacked
+            wholeNumbers
+          />
         </Card>
 
         {/* Rapor 9: Ekip başına ortalama bulgu */}
         <Card title="Denetim Başına Ortalama Bulgu" subtitle="Ekip bazında bulgu yoğunluğu" {...exp('findingsPerTeam')}>
-          <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={data?.findingsPerTeam ?? []}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-              <XAxis dataKey="team_name" stroke="#94a3b8" fontSize={12} interval={0} angle={-25} textAnchor="end" height={60} />
-              <YAxis stroke="#94a3b8" fontSize={12} />
-              <Tooltip contentStyle={tooltipStyle} />
-              <Legend
-              wrapperStyle={{ fontSize: 12 }}
-              /* the swatch carries the colour; the label reads as text (§3.3) */
-              formatter={(value) => (
-                <span className="text-slate-700 dark:text-slate-300">{value}</span>
-              )}
-            />
-              <Bar dataKey="avg_findings_per_audit" name="Ort. Bulgu / Denetim" fill="#a78bfa" />
-              <Bar dataKey="audit_count" name="Denetim Sayısı" fill="#38bdf8" />
-            </BarChart>
-          </ResponsiveContainer>
+          <CategoryBarChart
+            title="Denetim Başına Ortalama Bulgu"
+            rows={data?.findingsPerTeam ?? []}
+            nameKey="team_name"
+            series={TEAM_SERIES}
+          />
         </Card>
 
         {/* Rapor 8: Denetim planına uyum */}

@@ -1,14 +1,8 @@
 'use client'
 
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { CHART_AXIS, CHART_GRID, chartTooltipStyle } from '../_utils/chartTheme'
 import { type FindingTypeRow, findingTypeChartHeight, totalFindings } from '../_utils/findingTypeRows'
-
-const tooltipStyle = {
-  backgroundColor: '#0f172a',
-  border: '1px solid #334155',
-  borderRadius: 8,
-  fontSize: 12,
-}
 
 /** Same footprint as the loaded chart, so the card does not jump when the data arrives. */
 function FindingTypeSkeleton() {
@@ -40,10 +34,10 @@ export function FindingTypeChart(props: { rows: readonly FindingTypeRow[]; loadi
     <div>
       <ResponsiveContainer width="100%" height={findingTypeChartHeight(props.rows.length)}>
         <BarChart data={[...props.rows]} layout="vertical" margin={{ left: 8, right: 16 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={false} />
-          <XAxis type="number" allowDecimals={false} stroke="#94a3b8" fontSize={12} />
-          <YAxis type="category" dataKey="finding_type" width={110} stroke="#94a3b8" fontSize={11} interval={0} />
-          <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'rgba(148,163,184,0.15)' }} />
+          <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID} horizontal={false} />
+          <XAxis type="number" allowDecimals={false} stroke={CHART_AXIS} fontSize={12} />
+          <YAxis type="category" dataKey="finding_type" width={110} stroke={CHART_AXIS} fontSize={11} interval={0} />
+          <Tooltip contentStyle={chartTooltipStyle} cursor={{ fill: 'rgba(148,163,184,0.15)' }} />
           <Legend
             wrapperStyle={{ fontSize: 12 }}
             formatter={(value) => <span className="text-slate-700 dark:text-slate-300">{value}</span>}
