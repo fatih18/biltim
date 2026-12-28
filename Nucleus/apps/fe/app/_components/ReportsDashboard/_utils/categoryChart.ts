@@ -14,5 +14,5 @@ export function shortLabel(value: unknown): string {
  * names on top of one another on a phone.
  */
 export function categoryChartMinWidth(rowCount: number, barsPerRow: number): number {
-  return 72 + rowCount * Math.max(34, barsPerRow * 14 + 10)
+  return 104 + rowCount * Math.max(34, barsPerRow * 14 + 10)
 }

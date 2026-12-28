@@ -25,7 +25,7 @@ export function CategoryBarChart(props: Props) {
       <div className="overflow-x-auto" role="region" aria-label={`${props.title} grafiği`} tabIndex={0}>
         <div style={{ minWidth }}>
           <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={props.rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+            <BarChart data={props.rows} margin={{ top: 8, right: 8, left: 32, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID} vertical={false} />
               <XAxis
                 dataKey={props.nameKey}
