@@ -1,8 +1,8 @@
 # Biltim 5S — proje notu (önce bunu oku)
 
 Bu dosya, bu repoyu açan her yeni oturumun projeyi baştan öğrenmek zorunda
-kalmaması için. Son güncelleme: 28.12.2026. Canlıdaki sürüm `2ff30e9`
-(28.12.2026 16:12 UTC: SSO'da TC kimlik düzeltmesi; aynı gün `855215a`: nucleus 0.10.363, Bun 1.5, 15.12 notları; öncesi `83a2dd4`, 03.12.2026, kurumsal SSO paneli; 01.12'de Merkez Ekip anahtar kullanıcı, `6090eca`). Kodla çelişen bir şey görürsen kod doğrudur; bu dosyayı düzelt.
+kalmaması için. Son güncelleme: 28.12.2026. Canlıdaki sürüm `e927dc3`
+(28.12.2026 18:20 UTC: genel denetimin düzeltmeleri; aynı gün `2ff30e9`: SSO'da TC kimlik düzeltmesi, `855215a`: nucleus 0.10.363, Bun 1.5, 15.12 notları; öncesi `83a2dd4`, 03.12.2026, kurumsal SSO paneli; 01.12'de Merkez Ekip anahtar kullanıcı, `6090eca`). Kodla çelişen bir şey görürsen kod doğrudur; bu dosyayı düzelt.
 
 ## Ne bu proje
 
@@ -382,6 +382,16 @@ Kodda: `guards/rejectedPlan.ts`, `routes/planReview.ts`, ön yüzde
   Canlı görüntüdür, 30 sn'de bir kendini yeniler; alarm ya da e-posta göndermez. **Denetim Kayıtları** (`/logs`) yalnız
   Merkez Ekip ve godmin: nucleus `audit_logs` için claim tanımaz.
 - Entegrasyon ayarı değişiklikleri `secretsAudit.ts` tetikleyicisiyle Denetim Kayıtları'na düşer (değer yazılmaz).
+- **Pasif soru** formda sorulmaz ve sayılmaz; düzeltmede, o denetimin zaten cevapladığı pasif soru görünür
+  (`denetim/_utils/askedQuestions.ts`). Yeni sorunun kodu kullanılan en büyük kodun bir fazlasıdır
+  (`ana-veri-yonetimi/_utils/nextQuestionNumber.ts`); satır sayarak kod verme, silinen soruda çakışır.
+- **Rapor grafikleri**: renkler `globals.css`'teki `--chart-*` değişkenlerinden gelir, lokasyon/ekip grafikleri tek
+  bileşendir (`ReportsDashboard/_components/CategoryBarChart.tsx`), dar ekranda yana kayar.
+- Açılış günlüğündeki "Mode: development" yalnız etikettir; `NODE_ENV=production` servis dosyasındadır, `/docs` 401 verir.
+- Doğrulanan (28.12.2026): be 1331, fe 1422 test; altı rolle Kadraj taraması (konsol hatası ve düşen istek 0); fotoğraf
+  küçültme sunucunun kendisinde (Linux) denendi. Denenmeyen: iPad'de çevrimdışı kuyruk, e-posta gönderimi, gerçek IdP
+  girişi, canlıda hesapla ekran kontrolü, yetki sınırlarını zorlayan ayrı bir test. Arka uç 1001 portu iç ağdaki
+  bütün arayüzleri dinler; dışarı açılacak olan yalnız ön yüzdür (3000).
 
 ## İstek nasıl akıyor (en çok buradan hata çıkar)
 
