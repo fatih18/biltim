@@ -1055,6 +1055,7 @@ export default function FiveSFindingsListPage() {
                         <DateInput
                           value={f.due_date ? f.due_date.slice(0, 10) : ""}
                           onChange={(value) => handleDueDateChange(f, value)}
+                          aria-label={`#${f.finding_no ?? ""} termin tarihi`}
                           className="date-dark w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 px-3 py-2 text-xs outline-none ring-sky-500/40 focus:border-sky-400 focus:ring-2"
                         />
                         {savingDueForId === f.id && (
@@ -1075,7 +1076,7 @@ export default function FiveSFindingsListPage() {
                               href={beforeSingleUrl ?? "#"}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-[11px] font-medium text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 transition-colors"
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-sky-500/40 sm:min-h-6 bg-sky-500/10 px-2.5 py-1 text-[11px] font-medium text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 transition-colors"
                             >
                               <Eye size={11} />
                               Görüntüle
@@ -1086,7 +1087,7 @@ export default function FiveSFindingsListPage() {
                               <button
                                 type="button"
                                 onClick={() => toggleExpanded("before", f.id)}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-[11px] font-medium text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 transition-colors"
+                                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-sky-500/40 sm:min-h-6 bg-sky-500/10 px-2.5 py-1 text-[11px] font-medium text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 transition-colors"
                               >
                                 <Eye size={11} />
                                 {beforeCount} Foto
@@ -1144,7 +1145,7 @@ export default function FiveSFindingsListPage() {
                               href={afterSingleUrl ?? "#"}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-100 dark:bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition-colors"
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-emerald-500/40 sm:min-h-6 bg-emerald-100 dark:bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition-colors"
                             >
                               <Eye size={11} />
                               Görüntüle
@@ -1155,7 +1156,7 @@ export default function FiveSFindingsListPage() {
                               <button
                                 type="button"
                                 onClick={() => toggleExpanded("after", f.id)}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-100 dark:bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition-colors"
+                                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-emerald-500/40 sm:min-h-6 bg-emerald-100 dark:bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition-colors"
                               >
                                 <Eye size={11} />
                                 {afterCount} Foto
@@ -1226,7 +1227,7 @@ export default function FiveSFindingsListPage() {
                                 type="button"
                                 disabled={uploadingFindingId === f.id}
                                 onClick={() => handleAfterPhotosUpload(f)}
-                                className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-2 py-0.5 text-[11px] font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50 transition-colors"
+                                className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-emerald-500 px-2 sm:min-h-6 py-0.5 text-[11px] font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50 transition-colors"
                               >
                                 <Upload size={10} />
                                 Kaydet
@@ -1238,7 +1239,7 @@ export default function FiveSFindingsListPage() {
                             <button
                               type="button"
                               onClick={() => handleRemoveAllAfterPhotos(f)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-rose-600/40 bg-rose-950/20 px-2 py-0.5 text-[11px] font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-950/50 transition-colors"
+                              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-rose-600/40 sm:min-h-6 bg-rose-950/20 px-2 py-0.5 text-[11px] font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-950/50 transition-colors"
                               title="Tüm sonrası fotoğrafları sil"
                             >
                               <X size={10} />
@@ -1254,7 +1255,7 @@ export default function FiveSFindingsListPage() {
                             type="button"
                             onClick={() => handleDeleteFinding(f)}
                             disabled={deletingFindingId === f.id}
-                            className="inline-flex items-center gap-1 rounded-lg border border-rose-600/50 bg-rose-100 dark:bg-rose-950/30 px-2.5 py-1 text-[11px] font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-300 hover:dark:bg-rose-950/60 disabled:opacity-50 transition-colors"
+                            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-rose-600/50 sm:min-h-6 bg-rose-100 dark:bg-rose-950/30 px-2.5 py-1 text-[11px] font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-300 hover:dark:bg-rose-950/60 disabled:opacity-50 transition-colors"
                             title="Bulguyu sil (Merkez Ekip)"
                           >
                             {deletingFindingId === f.id ? (

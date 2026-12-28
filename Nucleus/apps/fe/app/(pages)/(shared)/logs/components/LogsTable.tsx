@@ -73,7 +73,8 @@ export function LogsTable({ logs, onLogSelect, users, now }: LogsTableProps) {
 
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-800 dark:bg-slate-900">
-      <div className="overflow-x-auto">
+      {/* relative: the sr-only heading is absolute and would otherwise widen the whole page. */}
+      <div className="relative overflow-x-auto">
         <table className="w-full">
           <thead className="border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900">
             <tr>
@@ -151,7 +152,7 @@ export function LogsTable({ logs, onLogSelect, users, now }: LogsTableProps) {
                     <button
                       type="button"
                       onClick={() => onLogSelect(log)}
-                      className="text-blue-600 transition-colors hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-200"
+                      className="inline-flex size-11 items-center justify-center text-blue-600 transition-colors md:size-8 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-200"
                       aria-label={`${actor.text} — ${operationLabel(log.operation_type)} — detayı gör`}
                       title="Detayı gör"
                     >

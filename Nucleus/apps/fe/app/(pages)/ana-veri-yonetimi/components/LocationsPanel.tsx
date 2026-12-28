@@ -156,10 +156,10 @@ export function LocationsPanel(props: {
             <div className="p-4">
                 <div className="overflow-hidden rounded-lg border border-slate-300 dark:border-slate-800">
                     <div className="grid grid-cols-12 bg-slate-50 dark:bg-slate-900/90 px-3 py-2 text-[11px] font-medium uppercase tracking-wide text-slate-600 dark:text-slate-400">
-                        <div className="col-span-4">İsim</div>
-                        <div className="col-span-3">Müdür</div>
+                        <div className="col-span-3 sm:col-span-4 lg:col-span-3 xl:col-span-4">İsim</div>
+                        <div className="col-span-2 sm:col-span-3 lg:col-span-2">Müdür</div>
                         <div className="col-span-3">Saha Sorumlusu</div>
-                        <div className="col-span-2 text-center">İşlem</div>
+                        <div className="col-span-4 text-center sm:col-span-2 lg:col-span-4 xl:col-span-3">İşlem</div>
                     </div>
 
                     {filtered.length === 0 ? (
@@ -177,7 +177,7 @@ export function LocationsPanel(props: {
                                     key={it.id}
                                     className="grid grid-cols-12 items-center gap-2 border-t border-slate-300 dark:border-slate-800/80 px-3 py-2"
                                 >
-                                    <div className={`col-span-4 text-sm font-semibold ${nameClass}`} title={it.isActive ? "Aktif" : "Pasif"}>
+                                    <div className={`col-span-3 break-words text-sm font-semibold sm:col-span-4 lg:col-span-3 xl:col-span-4 ${nameClass}`} title={it.isActive ? "Aktif" : "Pasif"}>
                                         {it.name}
                                         {!it.isActive && (
                                             <span className="ml-2 text-[11px] font-medium text-slate-500 dark:text-slate-400 no-underline">(Pasif)</span>
@@ -187,7 +187,7 @@ export function LocationsPanel(props: {
                                         ) : null}
                                     </div>
 
-                                    <div className="col-span-3 text-xs text-slate-700 dark:text-slate-300 truncate" title={managerName}>
+                                    <div className="col-span-2 text-xs text-slate-700 dark:text-slate-300 truncate sm:col-span-3 lg:col-span-2" title={managerName}>
                                         {managerName}
                                     </div>
 
@@ -195,12 +195,13 @@ export function LocationsPanel(props: {
                                         {fmNames}
                                     </div>
 
-                                    <div className="col-span-2 flex justify-center gap-2">
+                                    <div className="col-span-4 flex justify-center gap-0 sm:col-span-2 sm:gap-1 lg:col-span-4 xl:col-span-3">
                                         <button
                                             type="button"
                                             onClick={() => openEdit(it)}
                                             title="Düzenle"
-                                            className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-200 hover:dark:bg-slate-800 hover:text-slate-900 hover:dark:text-slate-100"
+                                            aria-label={`${it.name}: düzenle`}
+                                            className="inline-flex h-11 w-9 shrink-0 items-center sm:w-11 md:h-8 md:w-8 justify-center rounded-md bg-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-200 hover:dark:bg-slate-800 hover:text-slate-900 hover:dark:text-slate-100"
                                         >
                                             <Pencil className="h-4 w-4" />
                                         </button>
@@ -217,7 +218,8 @@ export function LocationsPanel(props: {
                                                     }).then((ok) => { if (ok) onDelete(it.id) });
                                                 }}
                                             title="Sil"
-                                            className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-transparent text-rose-500 hover:bg-rose-100 hover:text-rose-700 dark:text-rose-300/80 hover:dark:bg-rose-500/10 hover:dark:text-rose-200"
+                                            aria-label={`${it.name}: sil`}
+                                            className="inline-flex h-11 w-9 shrink-0 items-center sm:w-11 md:h-8 md:w-8 justify-center rounded-md bg-transparent text-rose-500 hover:bg-rose-100 hover:text-rose-700 dark:text-rose-300/80 hover:dark:bg-rose-500/10 hover:dark:text-rose-200"
                                         >
                                             <Trash2 className="h-4 w-4" />
                                         </button>

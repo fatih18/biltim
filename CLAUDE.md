@@ -379,9 +379,9 @@ Kodda: `guards/rejectedPlan.ts`, `routes/planReview.ts`, ön yüzde
   alır; yoksa tek boş istek herkesin girişini bir dakika kapatıyordu. `/sessions/approve|reject` 404: giriş onayı
   özelliği açılırsa bu satır kalkmalı. `NODE_ENV=production` iken `/docs` kapalı.
 - **Sistem Durumu** (`/sistem-durumu`): Merkez Ekip, godmin ve Super Admin (`config.json` `monitoring.*.allowRoles`).
-  Canlı görüntüdür, 30 sn'de bir kendini yeniler; alarm ya da e-posta göndermez. **İşlem Kayıtları** (`/logs`) yalnız
+  Canlı görüntüdür, 30 sn'de bir kendini yeniler; alarm ya da e-posta göndermez. **Denetim Kayıtları** (`/logs`) yalnız
   Merkez Ekip ve godmin: nucleus `audit_logs` için claim tanımaz.
-- Entegrasyon ayarı değişiklikleri `secretsAudit.ts` tetikleyicisiyle İşlem Kayıtları'na düşer (değer yazılmaz).
+- Entegrasyon ayarı değişiklikleri `secretsAudit.ts` tetikleyicisiyle Denetim Kayıtları'na düşer (değer yazılmaz).
 
 ## İstek nasıl akıyor (en çok buradan hata çıkar)
 

@@ -102,8 +102,8 @@ export function MasterDataPanel(props: {
                 <div className="overflow-hidden rounded-lg border border-slate-300 dark:border-slate-800">
                     {/* HEADER */}
                     <div className="grid grid-cols-12 bg-slate-50 dark:bg-slate-900/90 px-3 py-2 text-[11px] font-medium uppercase tracking-wide text-slate-600 dark:text-slate-400">
-                        <div className="col-span-10 text-center">İsim</div>
-                        <div className="col-span-2 text-center">İşlem</div>
+                        <div className="col-span-8 text-center sm:col-span-10 lg:col-span-8 xl:col-span-9">İsim</div>
+                        <div className="col-span-4 text-center sm:col-span-2 lg:col-span-4 xl:col-span-3">İşlem</div>
                     </div>
 
                     {filtered.length === 0 ? (
@@ -123,7 +123,7 @@ export function MasterDataPanel(props: {
                                 >
                                     {/* NAME */}
                                     <div
-                                        className={`col-span-10 text-center text-sm font-semibold ${nameClass}`}
+                                        className={`col-span-8 text-center text-sm sm:col-span-10 lg:col-span-8 xl:col-span-9 font-semibold ${nameClass}`}
                                         title={it.isActive ? "Aktif" : "Pasif"}
                                     >
                                         {it.name}
@@ -135,13 +135,14 @@ export function MasterDataPanel(props: {
                                     </div>
 
                                     {/* ACTIONS (icon-only, no border) */}
-                                    <div className="col-span-2 flex justify-center">
-                                        <div className="flex items-center gap-2">
+                                    <div className="col-span-4 flex justify-center sm:col-span-2 lg:col-span-4 xl:col-span-3">
+                                        <div className="flex items-center gap-0 sm:gap-1">
                                             <button
                                                 type="button"
                                                 onClick={() => openEdit(it)}
                                                 title="Düzenle"
-                                                className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-200 hover:dark:bg-slate-800 hover:text-slate-900 hover:dark:text-slate-100"
+                                                aria-label={`${it.name}: düzenle`}
+                                                className="inline-flex h-11 w-9 shrink-0 items-center sm:w-11 md:h-8 md:w-8 justify-center rounded-md bg-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-200 hover:dark:bg-slate-800 hover:text-slate-900 hover:dark:text-slate-100"
                                             >
                                                 <Pencil className="h-4 w-4" />
                                             </button>
@@ -159,7 +160,8 @@ export function MasterDataPanel(props: {
                                                     }).then((ok) => { if (ok) onDelete(it.id) });
                                                 }}
                                                 title="Sil"
-                                                className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-transparent text-rose-500 hover:bg-rose-100 hover:text-rose-700 dark:text-rose-300/80 hover:dark:bg-rose-500/10 hover:dark:text-rose-200"
+                                                aria-label={`${it.name}: sil`}
+                                                className="inline-flex h-11 w-9 shrink-0 items-center sm:w-11 md:h-8 md:w-8 justify-center rounded-md bg-transparent text-rose-500 hover:bg-rose-100 hover:text-rose-700 dark:text-rose-300/80 hover:dark:bg-rose-500/10 hover:dark:text-rose-200"
                                             >
                                                 <Trash2 className="h-4 w-4" />
                                             </button>

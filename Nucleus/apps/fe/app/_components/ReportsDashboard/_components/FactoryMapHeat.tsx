@@ -19,15 +19,15 @@ export function FactoryMapHeat({ mapHeat, loading }: { mapHeat: readonly MapRow[
 
   return (
     <div className="space-y-3">
+      <p className="text-xs text-slate-600 dark:text-slate-300">
+        Fabrika Krokisi (lokasyon koordinatları Ana Veri Yönetimi'nden girilebilir)
+      </p>
       <div className="relative w-full overflow-hidden rounded-lg border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-950/60" style={{ aspectRatio: '16/9' }}>
         {/* Kroki placeholder — gerçek kroki görseli eklendiğinde arka plana konabilir */}
         <div className="absolute inset-0 grid grid-cols-8 grid-rows-4 opacity-20">
           {Array.from({ length: 32 }).map((_, i) => (
             <div key={i} className="border border-slate-300 dark:border-slate-700" />
           ))}
-        </div>
-        <div className="absolute left-2 top-2 text-xs text-slate-600 dark:text-slate-300">
-          Fabrika Krokisi (lokasyon koordinatları Ana Veri Yönetimi'nden girilebilir)
         </div>
         {placed.map((l) => (
           <div

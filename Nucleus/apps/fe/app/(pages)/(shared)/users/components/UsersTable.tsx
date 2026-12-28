@@ -190,7 +190,7 @@ export function UsersTable({
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
-                        className="inline-flex items-center gap-1 text-sm font-semibold text-slate-800 dark:text-slate-200 hover:text-slate-900 hover:dark:text-white transition-colors"
+                        className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold md:min-h-6 text-slate-800 dark:text-slate-200 hover:text-slate-900 hover:dark:text-white transition-colors"
                         onClick={() => onSelectDetails(user.id)}
                       >
                         <Info size={14} aria-hidden="true" /> Detay
@@ -199,7 +199,7 @@ export function UsersTable({
                       {!user.verified_at ? (
                         <button
                           type="button"
-                          className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700 dark:text-emerald-300 hover:text-emerald-700 hover:dark:text-emerald-200 transition-colors"
+                          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold md:min-h-6 text-emerald-700 dark:text-emerald-300 hover:text-emerald-700 hover:dark:text-emerald-200 transition-colors"
                           onClick={() => onValidateEmail(user.id)}
                         >
                           <MailCheck size={14} aria-hidden="true" /> E-postasını Doğrula
@@ -215,7 +215,7 @@ export function UsersTable({
                         <button
                           type="button"
                           disabled={unlockingUserId === user.id}
-                          className="inline-flex items-center gap-1 text-sm font-semibold text-amber-700 dark:text-amber-300 hover:text-amber-800 hover:dark:text-amber-200 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+                          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold md:min-h-6 text-amber-700 dark:text-amber-300 hover:text-amber-800 hover:dark:text-amber-200 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
                           onClick={() => onUnlock(user.id)}
                         >
                           <LockOpen size={14} aria-hidden="true" />{' '}
@@ -233,7 +233,7 @@ export function UsersTable({
                         <button
                           type="button"
                           disabled={lockingUserId === user.id}
-                          className="inline-flex items-center gap-1 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 hover:dark:text-slate-100 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+                          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold md:min-h-6 text-slate-700 dark:text-slate-300 hover:text-slate-900 hover:dark:text-slate-100 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
                           onClick={() => onLock(user.id)}
                         >
                           <Lock size={14} aria-hidden="true" />{' '}
@@ -244,7 +244,7 @@ export function UsersTable({
                       {showAccountActions ? (
                         <button
                           type="button"
-                          className="inline-flex items-center gap-1 text-sm font-semibold text-sky-700 dark:text-sky-300 hover:text-sky-800 hover:dark:text-sky-200 transition-colors"
+                          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold md:min-h-6 text-sky-700 dark:text-sky-300 hover:text-sky-800 hover:dark:text-sky-200 transition-colors"
                           onClick={() => onSetPassword(user.id)}
                         >
                           <KeyRound size={14} aria-hidden="true" /> Şifre Sıfırla
@@ -255,7 +255,7 @@ export function UsersTable({
                       {showAccountActions ? (
                         <button
                           type="button"
-                          className="inline-flex items-center gap-1 text-sm font-semibold text-rose-700 dark:text-rose-300 hover:text-rose-700 hover:dark:text-rose-200 transition-colors"
+                          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold md:min-h-6 text-rose-700 dark:text-rose-300 hover:text-rose-700 hover:dark:text-rose-200 transition-colors"
                           onClick={() => onDelete(user.id)}
                         >
                           <Trash2 size={14} aria-hidden="true" /> Sil

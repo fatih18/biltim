@@ -39,7 +39,8 @@ export function NotificationBell(): React.JSX.Element {
     onPanelToggle()
   }, [store.isOpen, userId])
 
-  const label = unread > 0 ? `Bildirimler (${unread} okunmamış)` : 'Bildirimler'
+  const count = unread > 9 ? '9+' : String(unread)
+  const label = unread > 0 ? `Bildirimler (${count} okunmamış)` : 'Bildirimler'
   return (
     <div className="relative" ref={wrapperRef}>
       <button
@@ -54,8 +55,8 @@ export function NotificationBell(): React.JSX.Element {
       >
         <Bell size={20} aria-hidden="true" />
         {unread > 0 && (
-          <span className="absolute top-0 right-0 flex size-5 animate-bounce items-center justify-center rounded-full bg-red-500 text-xs text-white dark:bg-red-600 dark:text-white">
-            {unread > 9 ? '9+' : unread}
+          <span className="absolute top-0 right-0 flex size-5 animate-bounce items-center justify-center rounded-full bg-red-600 text-xs text-white dark:bg-red-600 dark:text-white">
+            {count}
           </span>
         )}
       </button>

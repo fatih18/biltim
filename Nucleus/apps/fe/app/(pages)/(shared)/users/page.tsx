@@ -428,7 +428,7 @@ export default function UsersPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-50 px-4 py-6 md:px-8">
+    <main className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-50 px-4 py-6 md:px-8">
       <div className="mx-auto max-w-7xl space-y-6">
         <div className="rounded-2xl border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900/40 p-4 md:p-6 shadow-xl shadow-slate-950/60">
           <div className="space-y-6">
@@ -549,7 +549,7 @@ export default function UsersPage() {
           />
         */}
       </div>
-    </div>
+    </main>
   )
 }
 
