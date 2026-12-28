@@ -13,6 +13,7 @@ import {
   steps as SEED_STEPS,
 } from "../../denetim/constants";
 import { RequirePhotoToggle } from "../_components/RequirePhotoToggle";
+import { nextQuestionNumber } from "../_utils/nextQuestionNumber";
 import { photoRuleLabel } from "../_utils/questionPhotoRule";
 import { readRequirePhoto } from "@/app/_utils/questionPhoto";
 
@@ -290,7 +291,7 @@ export function QuestionsPanel() {
     setAddMaxScore("2.5");
     setAddRequireExplanation(true);
     setAddRequirePhoto(false);
-    setAddOrder(stepQs.length + 1);
+    setAddOrder(nextQuestionNumber(stepQs));
   }
 
   async function saveAdd(step: StepRow) {

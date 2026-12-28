@@ -168,6 +168,6 @@ describe("the offline queue carries the flag and the replay decides before it cr
     const code = findings();
     expect(code).toContain("questionsRef.current.find((qq) => qq.id === queuedQuestionId)");
     expect(code).toContain("queuedRequirePhoto: f.require_photo");
-    expect(pageCode).toContain("questionsRef.current = questions");
+    expect(pageCode).toContain("questionsRef.current = allQuestions");
   });
 });

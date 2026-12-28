@@ -12,6 +12,7 @@ import { useGetUserRole } from '@/app/_hooks/user/useGetUserRole'
 import { currentUserIdOf } from '@/app/_utils/currentUser'
 import { readRequirePhoto } from '@/app/_utils/questionPhoto'
 import { looksOffline } from '@/app/_utils/offlineIdentity'
+import { askedQuestions } from './_utils/askedQuestions'
 import { choosePlan, type PickScope, pickIntro } from './_utils/planChoice'
 import { mayRaiseSingleFinding, mayStartOwnLocation, seesEveryPlan } from './_utils/planAccess'
 import { PlanNotice } from './_components/PlanNotice'
@@ -714,7 +715,7 @@ export default function FiveSAuditFormPage() {
   const signedInUserRef = useRef<unknown>(null)
   signedInUserRef.current = store.user
 
-  const [questions, setQuestions] = useState<Question[]>(FALLBACK_QUESTIONS)
+  const [allQuestions, setQuestions] = useState<Question[]>(FALLBACK_QUESTIONS)
   const [steps, setSteps] = useState<Step[]>(FALLBACK_STEPS)
 
   const [findingTypeOptions, setFindingTypeOptions] = useState<Array<{ value: string; label: string }>>([])
@@ -780,6 +781,8 @@ export default function FiveSAuditFormPage() {
     attendanceUnknown: boolean
     hadAnswers: boolean
   } | null>(null)
+  /** The questions this form asks; `allQuestions` also holds the switched-off ones, for queued audits. */
+  const questions = askedQuestions(allQuestions, editAudit?.originalRatingByQuestion)
   const [singleFinding, setSingleFinding] = useState<{
     findingType: FindingType | ''
     explanation: string
@@ -1029,8 +1032,8 @@ export default function FiveSAuditFormPage() {
   // What already reached the server per photo file, so a repeated save does not upload it again.
   const uploadMemoryRef = useRef(new WeakMap<File, UploadedFileInfo>())
   // The questions as the replay should read them now: its closure may hold the list from before they were loaded.
-  const questionsRef = useRef<Question[]>(questions)
-  questionsRef.current = questions
+  const questionsRef = useRef<Question[]>(allQuestions)
+  questionsRef.current = allQuestions
   // Whether `questions` is the server's list (or the last one read from it) and not the built-in fallback: the replay waits for it (replayPhotoGate.ts → replayQuestionsReady).
   const [questionsLoaded, setQuestionsLoaded] = useState(false)
   const questionsLoadedRef = useRef(false)
@@ -2898,6 +2901,7 @@ export default function FiveSAuditFormPage() {
           maxScore: parseFloat(String(q.max_score ?? '0')),
           requireExplanation: Boolean(q.require_explanation ?? true),
           requirePhoto: readRequirePhoto(q.require_photo),
+          isActive: q.is_active !== false,
         }))
         setQuestions(mapped)
         // answers state'ini yeni soru listesiyle senkronize et (eksik olanları ekle)

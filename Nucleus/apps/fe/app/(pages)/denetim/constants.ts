@@ -93,6 +93,8 @@ export interface Question {
     requireExplanation: boolean;
     /** R72: a finding this question raises must carry a photo. Off unless an administrator sets it. */
     requirePhoto?: boolean;
+    /** Switched off in Ana Veri Yönetimi: not asked any more (askedQuestions). */
+    isActive?: boolean;
 }
 export const steps: Step[] = [
     { code: "S1", title: "1 - Sınıflandırma (Ayıklama)", maxScore: 20, order: 1 },
