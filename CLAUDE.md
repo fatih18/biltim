@@ -1,8 +1,8 @@
 # Biltim 5S — proje notu (önce bunu oku)
 
 Bu dosya, bu repoyu açan her yeni oturumun projeyi baştan öğrenmek zorunda
-kalmaması için. Son güncelleme: 28.12.2026 (nucleus 0.10.363 + Bun 1.5 ve 15.12 notları `main`'de, CANLIYA KURULMADI). Canlıdaki sürüm `83a2dd4`
-(03.12.2026, kurumsal SSO paneli dahil; 01.12'de Merkez Ekip anahtar kullanıcı, `6090eca`). Kodla çelişen bir şey görürsen kod doğrudur; bu dosyayı düzelt.
+kalmaması için. Son güncelleme: 28.12.2026. Canlıdaki sürüm `855215a`
+(28.12.2026: nucleus 0.10.363, Bun 1.5, 15.12 notları; öncesi `83a2dd4`, 03.12.2026, kurumsal SSO paneli; 01.12'de Merkez Ekip anahtar kullanıcı, `6090eca`). Kodla çelişen bir şey görürsen kod doğrudur; bu dosyayı düzelt.
 
 ## Ne bu proje
 
@@ -29,8 +29,8 @@ biltim/
     deploy/                 update.sh, biltim-be/fe.service, README.md (teslimat kılavuzu)
 ```
 
-- `nucleus-core-ts` 0.10.363 (28.12.2026'da 0.10.322'den yükseltildi; canlı kurulana kadar
-  0.10.322'de). 0.10.363 = nucleus-core reposunda `db3dcf24`, 0.10.322 = `fd2d54b8`; kaynağı
+- `nucleus-core-ts` 0.10.363 (28.12.2026'da 0.10.322'den yükseltildi, aynı gün
+  canlıya kuruldu). 0.10.363 = nucleus-core reposunda `db3dcf24`, 0.10.322 = `fd2d54b8`; kaynağı
   okumak için: `git -C <nucleus-core> show db3dcf24:<yol>`. Geri dönüş sürümü: `83a2dd4`.
   Yükseltme yerel bir Postgres'te geliştirme verisinin kopyasıyla denendi: tek şema farkı
   `users.default_roles_pending` kolonu ve onun `user_roles` tetikleyicisi, hiçbir satır, indeks ya da
@@ -129,7 +129,7 @@ yeter. Bu yol 10.11.2026'da boş bir veritabanında baştan sona denendi.
 2. Founder sunucuda çalıştırır: `cd /root/apps/biltim && bash update.sh`.
    Bu komutu sen çalıştırmazsın; ne zaman çalışacağına founder karar verir.
 
-**Sunucu GitHub'a çıkamıyorsa (03.12.2026'dan beri böyle):** müşteri ağı dışarı giden
+**Sunucu GitHub'a çıkamıyorsa (03.12.2026'da böyleydi; 28.12.2026'da github.com ve registry.npmjs.org 443 açık ölçüldü):** müşteri ağı dışarı giden
 HTTPS'i ada göre (SNI) kesiyor: `github.com`, `registry.npmjs.org`, `www.microsoft.com`
 443'te "Connection reset by peer", 80 ve IP ile TLS açık. Bunu aşmaya çalışma (müşterinin
 güvenlik denetimi); kalıcı çözüm bilgi işlemin github.com 443'ü açması. O zamana kadar kod
@@ -179,7 +179,7 @@ Sunucu: `172.26.16.27`, düz HTTP. systemd servisleri `biltim-be` (1001) ve
   denetim/cevap düzeltme, `get.roles`, `get.user_roles` ve denetçinin
   `planned_date` / `date_change_count` yetkisi. Arka uç yeniden başlayana kadar
   ilgili ekranlar 403 verir ya da tarih sessizce kaydedilmez.
-- **Bu teslimat (Bun 1.5'e geçiş) bir kez şöyle kurulur:** `git pull --ff-only`, sonra
+- **`update.sh`'in kendisi değiştiyse (28.12.2026'da Bun 1.5'e geçişte böyle kuruldu):** `git pull --ff-only`, sonra
   `bash update.sh nopull`. Doğrudan `bash update.sh` sunucudaki ESKİ betiği çalıştırır (pull'dan önce
   belleğe okunur) ve Bun adımını atlar. npm çıkışı gerekir (yeni nucleus + Bun dosyası).
 - **`config.json` değiştiyse** yerelde `bun run gen` çalıştırıp
@@ -210,7 +210,13 @@ Sunucu: `172.26.16.27`, düz HTTP. systemd servisleri `biltim-be` (1001) ve
 
 ## Sunucuya erişim (founder'ın tarayıcısından)
 
-Tek yol CyberArk Alero → PSM-RDP jump host (`172.16.19.43`). İçinde PuTTY
+**En kısa yol (28.12.2026'da denendi):** Alero hesap listesinde `root` / `172.26.16.27` satırı → Connect →
+sebep yaz (müşterinin kaydına founder'ın adıyla geçer, metni ona onaylat) → HTML5. Şifreyi kasa kendisi
+verir, doğrudan `root@bltm-5s` açılır; jump host ve PuTTY gerekmez. Oturum kasaya founder'ın telefonuyla
+(QR) açılır. Bu terminalde uzun satır harf kaybeder: komutu ~30 karakterlik parçalarla yaz, Enter'dan önce
+ekrana bak, iş bitince `exit`. Claude şifre yazmaz.
+
+Eski yol CyberArk Alero → PSM-RDP jump host (`172.16.19.43`). İçinde PuTTY
 (root@bltm-5s) ve sitenin açık olduğu bir Chrome var. Claude bunu founder'ın
 Chrome'undaki PSM sekmesinden görebilir; kurallar:
 
@@ -491,7 +497,7 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
   (`kurumsal_identifier_tckn`).
 - Canlıda çalışması için: sunucu IdP'ye (discovery, token, JWKS) 443'ten ulaşabilmeli. 03.12'de
   dışarı giden HTTPS ada göre kesiliyordu (teslimat bölümü); müşterinin iç IdP adresi bundan
-  etkilenebilir. Ölçüm (03.12.2026, sunucudan): `authssotest.coldomain.com` → `10.0.52.119`
+  etkilenebilir. Ölçüm (03.12 ve 28.12.2026, sunucudan): `authssotest.coldomain.com` → `10.0.52.119`
   çözülüyor ama 443'e bağlantı zaman aşımı; 172.26.16.27 → 10.0.52.119:443 müşteri tarafında
   açılmalı. Panelin OIDC bağlantı testi (discovery + JWKS okur) bunu söyler; SAML'da
 test yalnız kayıtlı metadata'yı okur, gerçek deneme bir giriştir. Gerçek IdP ile uçtan uca DENENMEDİ; sahte
