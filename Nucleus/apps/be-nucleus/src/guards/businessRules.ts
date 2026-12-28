@@ -13,7 +13,7 @@ import { bodyKind } from 'nucleus-core-ts/server'
 import { beforePhotoRefusal } from './beforePhotoWrites'
 import { findingCreatePhotoRefusal } from './findingPhotoRequired'
 import { goodWithOpenFindingRefusal } from './goodWithOpenFinding'
-import { SECOND_AUDIT_MESSAGE, planHasOtherAudit } from './oneAuditPerPlan'
+import { PERIOD_PLAN_MESSAGE, SECOND_AUDIT_MESSAGE, planHasOtherAudit } from './oneAuditPerPlan'
 import { auditPhotoRefusal, entersSentState } from './photoRequired'
 import { FINISHED_PLAN_MESSAGE, anyRecordedPlan, cancelsRecordedPlan, deactivatesRecordedPlan } from './planRemoval'
 import { ANSWER_MOVE_MESSAGE, AUDIT_STRUCTURE_WRITE_MESSAGE, auditIdsNamedIn, auditStructureKeysIn } from './rejectedAuditWrites'
@@ -1125,7 +1125,7 @@ export async function enforceBusinessRules(ctx: RuleContext): Promise<Response |
     const managers: string[] = []
     if (planId) {
       const rows = await read(
-        `select p.status, p.audit_id::text as audit_id, l.field_manager_user_ids
+        `select p.status, p.audit_id::text as audit_id, p.location_id::text as location_id, l.field_manager_user_ids
            from main.five_s_audit_plans p
            left join main.five_s_locations l on l.id = p.location_id
           where p.id::text = $1`,
@@ -1154,6 +1154,7 @@ export async function enforceBusinessRules(ctx: RuleContext): Promise<Response |
       if (plan && !carrier && (idOf(plan.audit_id) !== '' || sentAlready)) {
         return refuse('Bu plan için denetim zaten gönderilmiş.', 409)
       }
+      if (plan && !carrier && plan.location_id === null) return refuse(PERIOD_PLAN_MESSAGE, 422)
       // ...and a plan not stamped yet still has only one (oneAuditPerPlan.ts).
       if (plan && !carrier && (await planHasOtherAudit(read, planId, str(body.client_submission_id)))) {
         return refuse(SECOND_AUDIT_MESSAGE, 409)

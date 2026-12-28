@@ -46,6 +46,8 @@ const sameId = (a: string, b: string): boolean => a.trim().toLowerCase() === b.t
 
 export const PLAN_GONE_NOTICE =
   'Seçtiğiniz denetim artık başlatılamıyor: başlatılmış, onaya gönderilmiş ya da silinmiş olabilir.'
+export const PLAN_PERIOD_NOTICE =
+  'Seçtiğiniz kayıt bir dönem planı; denetim, dönemin altındaki lokasyon planlarından başlatılır.'
 export const PLAN_QUEUED_NOTICE =
   'Seçtiğiniz denetimin kaydı bu cihazda gönderilmeyi bekliyor; aynı denetim ikinci kez başlatılamaz. Bağlantı gelince otomatik gönderilir.'
 export const PLAN_OWN_LOCATION_NOTICE =
@@ -56,6 +58,7 @@ export const PLAN_NOT_YOUR_TEAM_NOTICE =
 function whyNotOpenable<P extends OpenablePlan>(requestedId: string, input: PlanChoiceInput<P>): string {
   const known = input.plans.find((p) => sameId(p.id, requestedId))
   if (!known) return PLAN_GONE_NOTICE
+  if (!known.location_id) return PLAN_PERIOD_NOTICE
   if (input.queuedPlanIds.has(known.id)) return PLAN_QUEUED_NOTICE
   if (!input.mayStartOwnLocation && input.isFieldManagerOf(known)) return PLAN_OWN_LOCATION_NOTICE
   return PLAN_NOT_YOUR_TEAM_NOTICE
@@ -63,7 +66,8 @@ function whyNotOpenable<P extends OpenablePlan>(requestedId: string, input: Plan
 
 export function choosePlan<P extends OpenablePlan>(input: PlanChoiceInput<P>): PlanChoice<P> {
   const startable = input.plans.filter(
-    (p) => !input.queuedPlanIds.has(p.id) && (input.mayStartOwnLocation || !input.isFieldManagerOf(p))
+    // A period plan (Çeyrek) only groups its audits: it has no location, so there is nothing to audit.
+    (p) => !!p.location_id && !input.queuedPlanIds.has(p.id) && (input.mayStartOwnLocation || !input.isFieldManagerOf(p))
   )
   const mine = startable.filter((p) => input.isOnTeam(p.assigned_team_id))
   // The viewer's own team's plans lead the list; the rest keep the server's order.

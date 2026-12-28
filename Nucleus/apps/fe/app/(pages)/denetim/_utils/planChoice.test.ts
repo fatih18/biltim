@@ -3,6 +3,7 @@ import {
   PLAN_GONE_NOTICE,
   PLAN_NOT_YOUR_TEAM_NOTICE,
   PLAN_OWN_LOCATION_NOTICE,
+  PLAN_PERIOD_NOTICE,
   PLAN_QUEUED_NOTICE,
   type PlanChoiceInput,
   choosePlan,
@@ -35,6 +36,17 @@ const input = (over: Partial<PlanChoiceInput<Plan>> = {}): PlanChoiceInput<Plan>
 })
 
 const MERKEZ = { seesEveryPlan: true, mayStartOwnLocation: true }
+
+describe('a period plan is not an audit', () => {
+  const PERIOD = plan('p-period', '', '')
+  it('is neither listed nor opened, and a click on it says why', () => {
+    const list = choosePlan(input({ ...MERKEZ, plans: [PERIOD, ...PLANS] }))
+    expect(list.kind === 'pick' && list.plans.map((p) => p.id)).toEqual(['p-own', 'p-b', 'p-c'])
+    const clicked = choosePlan(input({ ...MERKEZ, plans: [PERIOD, ...PLANS], requestedPlanId: 'p-period' }))
+    expect(clicked.kind).toBe('pick')
+    expect(clicked.notice).toBe(PLAN_PERIOD_NOTICE)
+  })
+})
 
 describe('the clicked plan wins (R71)', () => {
   it('opens the clicked plan for a Merkez Ekip user who is a field manager and sits on another team', () => {

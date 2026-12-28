@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { Row } from '../db'
 import { enforceBusinessRules } from './businessRules'
 import type { Caller, QueryParam } from './caller'
-import { SECOND_AUDIT_MESSAGE } from './oneAuditPerPlan'
+import { PERIOD_PLAN_MESSAGE, SECOND_AUDIT_MESSAGE } from './oneAuditPerPlan'
 
 const AUDITOR: Caller = { userId: 'u-aud', isGod: false, roles: ['auditor'] }
 const FIRST = '0b0b0b0b-1111-4222-8333-444444444444'
@@ -26,6 +26,22 @@ const create = (body: object) =>
     read,
     caller: AUDITOR,
   })
+
+it('refuses an audit of a period plan, which has no location', async () => {
+  const res = await enforceBusinessRules({
+    request: new Request('http://localhost:1001/fiveSAudits', {
+      method: 'POST',
+      headers: { cookie: 'nucleus_session_token=s1', 'content-type': 'application/json' },
+      body: JSON.stringify({ planId: 'p1', clientSubmissionId: FIRST }),
+    }),
+    body: undefined,
+    read: async (text) =>
+      text.includes('from main.five_s_audit_plans p') ? [{ status: 'planned', audit_id: null, location_id: null }] : [],
+    caller: AUDITOR,
+  })
+  expect(res?.status).toBe(422)
+  expect((await res?.json()).message).toBe(PERIOD_PLAN_MESSAGE)
+})
 
 describe('one live audit per plan', () => {
   it('refuses another submission with 409', async () => {

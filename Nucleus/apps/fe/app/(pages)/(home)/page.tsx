@@ -648,26 +648,31 @@ export default function Page() {
    * plan; anyone else sees the plans of their teams and of the locations they
    * answer for — the same rule the screen applied after loading, now applied
    * by the server so the counts agree with the rows.
+   *
+   * A privileged user's list does not depend on the scope answer: following it
+   * loaded the whole screen twice, once per answer.
    */
+  const listScope = isPrivilegedUser ? null : scope;
+  const listScopeFailed = !isPrivilegedUser && scopeFailed;
   React.useEffect(() => {
     if (isRoleLoading) return;
     if (isPrivilegedUser) {
       accessRef.current = "all";
-    } else if (scope) {
+    } else if (listScope) {
       const branches: TabCondition[] = [];
-      if (scope.teamIds.length > 0)
-        branches.push({ field: "assigned_team_id", operator: "in", value: scope.teamIds });
-      if (scope.locationIds.length > 0)
-        branches.push({ field: "location_id", operator: "in", value: scope.locationIds });
+      if (listScope.teamIds.length > 0)
+        branches.push({ field: "assigned_team_id", operator: "in", value: listScope.teamIds });
+      if (listScope.locationIds.length > 0)
+        branches.push({ field: "location_id", operator: "in", value: listScope.locationIds });
       accessRef.current = branches.length === 0 ? "none" : { operator: "or", value: branches };
-    } else if (scopeFailed) {
+    } else if (listScopeFailed) {
       accessRef.current = "none";
       toast.error("Size atanan denetimler okunamadı. Sayfayı yenilemeyi deneyin.");
     } else {
       return;
     }
     fetchAll();
-  }, [isRoleLoading, isPrivilegedUser, scope, scopeFailed, fetchAll]);
+  }, [isRoleLoading, isPrivilegedUser, listScope, listScopeFailed, fetchAll]);
 
   // Switching tabs re-runs the query rather than re-slicing what is in memory.
   const firstTabRun = React.useRef(true);
