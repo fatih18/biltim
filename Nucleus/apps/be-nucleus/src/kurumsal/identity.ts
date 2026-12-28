@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { type Attributes, type ClaimRule, isForbiddenClaim, rulesHold, withoutForbidden } from './claimRules'
+import { type Attributes, type ClaimRule, isForbiddenClaim, looksLikeNationalId, rulesHold, withoutForbidden } from './claimRules'
 import type { ProfileSettings } from './settings'
 
 export type Identity = { sub: string; email: string; name: string }
@@ -46,19 +46,24 @@ function nameFrom(attributes: Attributes, nameClaim: string): string {
   return firstOf(attributes, ['name', 'displayName', 'preferred_username'])
 }
 
-const TCKN_SHAPE = /^[0-9]{11}$/
-
 /** The national identity number is never kept: not by its shape, not by equalling the token's own claim. */
 function isNationalId(value: string, attributes: Attributes): boolean {
   const text = value.trim()
   if (text === '') return false
-  if (TCKN_SHAPE.test(text)) return true
-  const at = text.indexOf('@')
-  if (at > 0 && TCKN_SHAPE.test(text.slice(0, at))) return true
+  if (looksLikeNationalId(text)) return true
   for (const [name, values] of Object.entries(attributes)) {
     if (isForbiddenClaim(name) && values.some((candidate) => candidate.trim() === text)) return true
   }
   return false
+}
+
+/** Values a display name may come from: a user name can be the national identity number itself. */
+function nameable(attributes: Attributes, all: Attributes): Attributes {
+  const out: Attributes = {}
+  for (const [name, values] of Object.entries(attributes)) {
+    out[name] = values.filter((value) => !value.split(/\s+/).some((word) => isNationalId(word, all)))
+  }
+  return out
 }
 
 const holds = (attributes: Attributes, rules: ClaimRule[]): boolean => rulesHold(attributes, rules)
@@ -79,8 +84,6 @@ export function identityFrom(
     return { ok: false, code: 'kurumsal_email_not_verified' }
   }
   if (!holds(attributes, mapping.requiredClaims)) return { ok: false, code: 'kurumsal_claim_required' }
-  return {
-    ok: true,
-    identity: { sub: `${input.namespace}:${subject}`, email, name: nameFrom(attributes, mapping.nameClaim) },
-  }
+  const name = nameFrom(nameable(attributes, input.attributes), mapping.nameClaim)
+  return { ok: true, identity: { sub: `${input.namespace}:${subject}`, email, name } }
 }

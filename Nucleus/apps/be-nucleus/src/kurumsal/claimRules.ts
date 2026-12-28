@@ -28,6 +28,11 @@ const FORBIDDEN = new Set([
   'kimlikno',
 ])
 
+const NATIONAL_ID = /^[0-9]{11}(@.*)?$/
+
+/** Eleven digits, alone or as the local part of an address: the shape of a national identity number, whatever the claim is called. */
+export const looksLikeNationalId = (value: string): boolean => NATIONAL_ID.test(value.trim())
+
 const squash = (name: string): string => name.toLowerCase().replace(/[\s_-]+/g, '')
 
 export function isForbiddenClaim(name: string): boolean {
@@ -87,9 +92,10 @@ export function rulesHold(attributes: Attributes, rules: ClaimRule[]): boolean {
 
 const MAX_DEPTH = 6
 
-/** True when a national-identity claim sits anywhere in the document (any nesting). Decides whether the id_token may be kept. */
+/** True when a national-identity claim, or a value shaped like one, sits anywhere in the document. Decides whether the id_token may be kept. */
 export function carriesNationalId(value: ClaimValue, depth = 0): boolean {
-  if (depth > MAX_DEPTH || value === null || typeof value !== 'object') return false
+  if (depth > MAX_DEPTH || value === null) return false
+  if (typeof value !== 'object') return looksLikeNationalId(String(value))
   if (Array.isArray(value)) return value.some((member) => carriesNationalId(member, depth + 1))
   return Object.entries(value).some(([name, member]) => isForbiddenClaim(name) || carriesNationalId(member, depth + 1))
 }

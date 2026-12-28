@@ -494,7 +494,8 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
   assertion ve SAML single logout yok.
 - **TC kimlik no hiçbir yere yazılmaz ve log'a düşmez.** Token TCKN taşıyorsa id_token çerezi
   yazılmaz; konu ya da eşleşme değeri TCKN'ye benziyorsa giriş reddedilir
-  (`kurumsal_identifier_tckn`).
+  (`kurumsal_identifier_tckn`). Claim'in adı ne olursa olsun 11 haneli değer de TCKN sayılır: ad alanına
+  yazılmaz, id_token çerezi bırakılmaz (28.12.2026; `855215a`'dan sonraki commit, canlıya henüz kurulmadı).
 - Canlıda çalışması için: sunucu IdP'ye (discovery, token, JWKS) 443'ten ulaşabilmeli. 03.12'de
   dışarı giden HTTPS ada göre kesiliyordu (teslimat bölümü); müşterinin iç IdP adresi bundan
   etkilenebilir. Ölçüm (03.12 ve 28.12.2026, sunucudan): `authssotest.coldomain.com` → `10.0.52.119`
