@@ -67,6 +67,13 @@ journalctl -u biltim-be -f
 
 ## Bilinmesi gerekenler
 
+- **Eski sunucu günlüğü oturum kimliği taşır.** nucleus 0.10.363'ten önceki sürümler her girişte
+  oturum kimliğinin tamamını günlüğe yazıyordu; o kimlik tek başına o kişinin oturumunu açar.
+  Yükseltmek eski satırları temizlemez. Kurulumdan sonraki 30 gün (oturum süresi) boyunca kurulum
+  öncesine ait `journalctl` çıktısı kimseye verilmez, ekran görüntüsü de paylaşılmaz. Verilmesi
+  gerekiyorsa önce açık oturumlar kapatılır (`main.user_sessions` ve Redis `session:*`; herkes
+  yeniden giriş yapar). Yeni sürüm yalnız kimliğin özetini (`sessionRef`) yazar.
+
 - **bun tam yolla çağrılıyor.** `PATH`'te `/snap/bin` önce geliyordu ve orada
   kaldırılmış bir snap'ten kalan ölü bir `bun` sembolik bağı vardı; o bağ
   Next'i derleyemeyen 1.3.9'u gösteriyordu. Servisler `/usr/local/bin/bun`

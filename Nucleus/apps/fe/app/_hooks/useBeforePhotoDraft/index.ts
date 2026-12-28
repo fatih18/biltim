@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { type BeforePhotoPatch, beforePhotoPatch, beforePhotosChanged } from '@/app/_utils/beforePhotoEdit'
+import { useRef, useState } from 'react'
+import { type BeforePhotoPatch, beforePhotoPatch, beforePhotosChanged, uploadOnce } from '@/app/_utils/beforePhotoEdit'
 import { type FindingPhotoFields, type PhotoItem, mergeFilesUnique, normalizeBeforePhotos } from '@/app/_utils/photos'
 import { useUploadAnswerPhoto } from '../useUploadAnswerPhoto'
 
@@ -22,6 +22,8 @@ export function useBeforePhotoDraft(finding: FindingPhotoFields): BeforePhotoDra
   const { uploadAnswerPhoto } = useUploadAnswerPhoto()
   const [kept, setKept] = useState(stored)
   const [added, setAdded] = useState<File[]>([])
+  // Files that reached storage while the save itself was refused: the next try does not send them again.
+  const uploaded = useRef(new Map<File, PhotoItem>())
 
   function add(files: FileList | null): undefined {
     // Read now: the input is cleared right after, and that empties the live list.
@@ -41,13 +43,12 @@ export function useBeforePhotoDraft(finding: FindingPhotoFields): BeforePhotoDra
   }
 
   async function upload(): Promise<BeforePhotoPatch> {
-    const photos = [...kept]
-    for (const file of added) {
+    const fresh = await uploadOnce(added, uploaded.current, async (file) => {
       const saved = await uploadAnswerPhoto({ file })
       if (!saved) throw new Error('Fotoğraf yüklenemedi')
-      photos.push({ file_id: saved.fileId, url: null })
-    }
-    return beforePhotoPatch(photos)
+      return { file_id: saved.fileId, url: null }
+    })
+    return beforePhotoPatch([...kept, ...fresh])
   }
 
   return { kept, added, changed: beforePhotosChanged(stored, kept, added), add, removeKept, removeAdded, upload }

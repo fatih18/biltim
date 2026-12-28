@@ -37,6 +37,8 @@ biltim/
   kısıt kaybolmadı; Merkez Ekip'e yeni nucleus yetkileri boot'ta eklenir.
 - Bun sürümü `Nucleus/package.json` `packageManager`'dadır (1.5.0); sunucuda `update.sh` onu
   `deploy/bun-surum.sh` ile kurar. Sürüm değişirse o betikteki iki sağlama toplamını da değiştir.
+- Eski sunucu günlükleri (0.10.363 öncesi) canlı oturum kimliği taşır; kurulumdan sonraki 30 gün
+  boyunca eski `journalctl` çıktısı paylaşılmaz (`Nucleus/deploy/README.md`).
 - `rateLimit.trustedProxies` AYARLAMA. Next, istemcinin yazdığı `X-Forwarded-For`'u olduğu gibi arka
   uca iletir; 127.0.0.1'e güvenilirse her giriş denemesi başka bir sahte adresle gelip hız sınırını
   sıfırlar. Önce Next'in önüne bu başlığı ezen bir vekil konmalı.

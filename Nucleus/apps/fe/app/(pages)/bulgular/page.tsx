@@ -18,6 +18,7 @@ import { ADMIN_ROLES, CENTRAL_ROLES, hasPrivilege } from "@/app/_utils/routeAcce
 import { useMyScope } from "@/app/_hooks/user/useMyScope";
 import { toast } from "sonner";
 import { readServerReasons } from "@/app/_components/Global/PasswordRules";
+import { afterPhotoPatch, afterPhotoRemovalFailure } from "./_utils/afterPhotoPatch";
 import { dedupeKey } from "./_utils/dedupeFindings";
 import { dueDateFailureMessage } from "./_utils/dueDateFailure";
 import { FINDINGS_EXCEL_PATH, findingsExcelFallbackName, findingsExcelParams } from "./_utils/findingsExcel";
@@ -657,6 +658,21 @@ export default function FiveSFindingsListPage() {
     }
   };
 
+  // Writes what is left of the "Sonrası" photos; a refusal says why and the list is read again.
+  const writeAfterPhotos = (finding: FiveSFinding, photos: PhotoItem[]) => {
+    const patch = afterPhotoPatch(photos);
+    setFindings((prev) => prev.map((f) => (f.id === finding.id ? { ...f, ...patch } : f)));
+    actions.UPDATE_FIVE_S_FINDING?.start({
+      payload: { _id: finding.id, ...patch },
+      onAfterHandle: () => {},
+      onErrorHandle: (err) => {
+        console.error("UPDATE_FIVE_S_FINDING (remove after photo) error", err);
+        toast.error(afterPhotoRemovalFailure(readServerReasons(err)));
+        serverList.reload();
+      },
+    });
+  };
+
   // Madde 2: tüm sonrası fotoğrafları sil
   const handleRemoveAllAfterPhotos = async (finding: FiveSFinding) => {
     if (!actions.UPDATE_FIVE_S_FINDING) return;
@@ -667,84 +683,12 @@ export default function FiveSFindingsListPage() {
       tone: 'danger',
     });
     if (!ok) return;
-
-    setFindings((prev) =>
-      prev.map((f) =>
-        f.id === finding.id
-          ? {
-              ...f,
-              photo_after_files: [],
-              photo_after_file_id: null,
-              photo_after_url: null,
-            }
-          : f
-      )
-    );
-
-    actions.UPDATE_FIVE_S_FINDING.start({
-      payload: {
-        _id: finding.id,
-        photo_after_files: [],
-        photo_after_file_id: null,
-        photo_after_url: null,
-      },
-      onAfterHandle: () => {},
-      onErrorHandle: (err) => {
-        console.error("UPDATE_FIVE_S_FINDING (remove all after photos) error", err);
-        serverList.reload();
-      },
-    });
+    writeAfterPhotos(finding, []);
   };
 
-  // remove photo
-  const handleRemovePhoto = async (finding: FiveSFinding, kind: "before" | "after", index: number) => {
-    if (!actions.UPDATE_FIVE_S_FINDING) return;
-
-    const { before, after } = normalizePhotos(finding);
-    const nextBefore = [...before];
-    const nextAfter = [...after];
-    if (kind === "before") nextBefore.splice(index, 1);
-    else nextAfter.splice(index, 1);
-
-    const legacyBeforePrimary = nextBefore[0] ?? null;
-    const legacyAfterPrimary = nextAfter[nextAfter.length - 1] ?? null;
-
-    const beforePrimaryId = legacyBeforePrimary?.file_id ?? null;
-    const afterPrimaryId = legacyAfterPrimary?.file_id ?? null;
-
-    setFindings((prev) =>
-      prev.map((f) =>
-        f.id === finding.id
-          ? {
-              ...f,
-              photo_before_files: nextBefore,
-              photo_after_files: nextAfter,
-              photo_before_file_id: beforePrimaryId,
-              photo_before_url: beforePrimaryId ? buildFileUrl(beforePrimaryId) : null,
-              photo_after_file_id: afterPrimaryId,
-              photo_after_url: afterPrimaryId ? buildFileUrl(afterPrimaryId) : null,
-            }
-          : f
-      )
-    );
-
-    actions.UPDATE_FIVE_S_FINDING.start({
-      payload: {
-        _id: finding.id,
-        photo_before_files: nextBefore,
-        photo_after_files: nextAfter,
-        photo_before_file_id: beforePrimaryId,
-        photo_before_url: beforePrimaryId ? buildFileUrl(beforePrimaryId) : null,
-        photo_after_file_id: afterPrimaryId,
-        photo_after_url: afterPrimaryId ? buildFileUrl(afterPrimaryId) : null,
-      },
-      onAfterHandle: () => {},
-      onErrorHandle: (err) => {
-        console.error("UPDATE_FIVE_S_FINDING (remove photo) error", err);
-        serverList.reload();
-      },
-    });
-  };
+  // One "Sonrası" photo; "Öncesi" photos are changed in BeforePhotoEditModal.
+  const handleRemoveAfterPhoto = (finding: FiveSFinding, index: number) =>
+    writeAfterPhotos(finding, normalizePhotos(finding).after.filter((_, i) => i !== index));
 
   // Madde 1: Aynı soruya + lokasyona ait mükerrer, kapanmamış (açık ya da devam eden)
   // bulguları tek satırda göster. Denetim ekranı ikisini de açık sayıyor; yalnız
@@ -1235,7 +1179,7 @@ export default function FiveSFindingsListPage() {
                                         {canRemovePhotosOf(f) && (
                                           <button
                                             type="button"
-                                            onClick={() => handleRemovePhoto(f, "after", idx)}
+                                            onClick={() => handleRemoveAfterPhoto(f, idx)}
                                             className="rounded p-0.5 text-slate-500 dark:text-slate-400 hover:text-rose-400 hover:bg-rose-100 hover:dark:bg-rose-500/10 transition-colors"
                                           >
                                             <X size={11} />

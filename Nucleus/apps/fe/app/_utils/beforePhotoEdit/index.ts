@@ -28,6 +28,24 @@ export function beforePhotosChanged(stored: readonly PhotoItem[], kept: readonly
   return added.length > 0 || kept.length !== stored.length
 }
 
+/**
+ * The stored photo of every file, in order, sending only the files `done` does
+ * not know yet. `done` keeps what arrived even when a later file fails.
+ */
+export async function uploadOnce(
+  files: readonly File[],
+  done: Map<File, PhotoItem>,
+  send: (file: File) => Promise<PhotoItem>
+): Promise<PhotoItem[]> {
+  const photos: PhotoItem[] = []
+  for (const file of files) {
+    const photo = done.get(file) ?? (await send(file))
+    done.set(file, photo)
+    photos.push(photo)
+  }
+  return photos
+}
+
 /** What a refused photo save is told: the server's own reasons when it gave any. */
 export function beforePhotoFailure(reasons: readonly string[]): string {
   return reasons.length > 0 ? reasons.join(' ') : 'Öncesi fotoğraflar kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin.'
