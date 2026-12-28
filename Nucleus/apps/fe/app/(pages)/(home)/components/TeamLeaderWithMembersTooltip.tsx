@@ -80,9 +80,9 @@ export function TeamLeaderWithMembersTooltip({
                 type="button"
                 onClick={() => setOpen((v) => !v)}
                 aria-expanded={open}
-                className="inline-flex items-center gap-2 rounded-md border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-950/40 px-2 py-1 text-xs text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-950/60"
+                className="inline-flex min-h-11 max-w-full flex-wrap items-center gap-x-2 rounded-md border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-950/40 px-2 py-1 text-left text-xs md:min-h-8 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-950/60"
             >
-                <span className="max-w-[160px] truncate">{leader}</span>
+                <span className="max-w-full truncate lg:max-w-[160px]">{leader}</span>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400">Üyeler</span>
             </button>
 
