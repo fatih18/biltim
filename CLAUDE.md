@@ -1,8 +1,8 @@
 # Biltim 5S — proje notu (önce bunu oku)
 
 Bu dosya, bu repoyu açan her yeni oturumun projeyi baştan öğrenmek zorunda
-kalmaması için. Son güncelleme: 28.12.2026. Canlıdaki sürüm `855215a`
-(28.12.2026: nucleus 0.10.363, Bun 1.5, 15.12 notları; öncesi `83a2dd4`, 03.12.2026, kurumsal SSO paneli; 01.12'de Merkez Ekip anahtar kullanıcı, `6090eca`). Kodla çelişen bir şey görürsen kod doğrudur; bu dosyayı düzelt.
+kalmaması için. Son güncelleme: 28.12.2026. Canlıdaki sürüm `2ff30e9`
+(28.12.2026 16:12 UTC: SSO'da TC kimlik düzeltmesi; aynı gün `855215a`: nucleus 0.10.363, Bun 1.5, 15.12 notları; öncesi `83a2dd4`, 03.12.2026, kurumsal SSO paneli; 01.12'de Merkez Ekip anahtar kullanıcı, `6090eca`). Kodla çelişen bir şey görürsen kod doğrudur; bu dosyayı düzelt.
 
 ## Ne bu proje
 
@@ -214,7 +214,9 @@ Sunucu: `172.26.16.27`, düz HTTP. systemd servisleri `biltim-be` (1001) ve
 sebep yaz (müşterinin kaydına founder'ın adıyla geçer, metni ona onaylat) → HTML5. Şifreyi kasa kendisi
 verir, doğrudan `root@bltm-5s` açılır; jump host ve PuTTY gerekmez. Oturum kasaya founder'ın telefonuyla
 (QR) açılır. Bu terminalde uzun satır harf kaybeder: komutu ~30 karakterlik parçalarla yaz, Enter'dan önce
-ekrana bak, iş bitince `exit`. Claude şifre yazmaz.
+ekrana bak, iş bitince `exit`. Claude şifre yazmaz. Bazen PuTTY "host key is not cached" diye sorar: sunucunun
+ed25519 parmak izi (MD5) `3e:97:11:08:90:6c:be:8a:a6:42:1d:ce:8e:20:e2:7b` (28.12.2026'da jump host'tan da
+aynı okundu). Aynıysa "No" (kaydetmeden bir kez bağlan); farklıysa Cancel ve founder'a söyle.
 
 Eski yol CyberArk Alero → PSM-RDP jump host (`172.16.19.43`). İçinde PuTTY
 (root@bltm-5s) ve sitenin açık olduğu bir Chrome var. Claude bunu founder'ın
@@ -495,7 +497,7 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
 - **TC kimlik no hiçbir yere yazılmaz ve log'a düşmez.** Token TCKN taşıyorsa id_token çerezi
   yazılmaz; konu ya da eşleşme değeri TCKN'ye benziyorsa giriş reddedilir
   (`kurumsal_identifier_tckn`). Claim'in adı ne olursa olsun 11 haneli değer de TCKN sayılır: ad alanına
-  yazılmaz, id_token çerezi bırakılmaz (28.12.2026; `855215a`'dan sonraki commit, canlıya henüz kurulmadı).
+  yazılmaz, id_token çerezi bırakılmaz (`2ff30e9`, 28.12.2026'da canlıya kuruldu).
 - Canlıda çalışması için: sunucu IdP'ye (discovery, token, JWKS) 443'ten ulaşabilmeli. 03.12'de
   dışarı giden HTTPS ada göre kesiliyordu (teslimat bölümü); müşterinin iç IdP adresi bundan
   etkilenebilir. Ölçüm (03.12 ve 28.12.2026, sunucudan): `authssotest.coldomain.com` → `10.0.52.119`
