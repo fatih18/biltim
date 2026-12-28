@@ -25,14 +25,17 @@ export type AccountRole = {
   assigned: boolean
   /** Whether THIS caller may give or take this role on this account. */
   assignable: boolean
+  /** Why this one role is closed to the caller, on an account they may otherwise change. */
+  reason: string | null
   claims: Array<{ id: string; action: string; method: string; path: string }>
 }
 
-export function readAccountRoles(data: unknown): { editable: boolean; roles: AccountRole[] } {
-  const d = (data ?? {}) as { editable?: unknown; roles?: unknown }
+export function readAccountRoles(data: unknown): { editable: boolean; reason: string | null; roles: AccountRole[] } {
+  const d = (data ?? {}) as { editable?: unknown; reason?: unknown; roles?: unknown }
   const roles = Array.isArray(d.roles) ? (d.roles as Array<Record<string, unknown>>) : []
   return {
     editable: d.editable === true,
+    reason: typeof d.reason === 'string' ? d.reason : null,
     roles: roles.map((r) => ({
       id: String(r.id ?? ''),
       name: String(r.name ?? ''),
@@ -40,6 +43,7 @@ export function readAccountRoles(data: unknown): { editable: boolean; roles: Acc
       is_system: r.is_system === true || r.isSystem === true,
       assigned: r.assigned === true,
       assignable: r.assignable === true,
+      reason: typeof r.reason === 'string' ? r.reason : null,
       claims: Array.isArray(r.claims)
         ? (r.claims as Array<Record<string, unknown>>).map((c) => ({
             id: String(c.id ?? ''),
@@ -66,6 +70,7 @@ export function UsersManageRolesModal({ isOpen, userId, onClose }: UsersManageRo
   const [search, setSearch] = useState('')
   const [roles, setRoles] = useState<AccountRole[]>([])
   const [editable, setEditable] = useState(false)
+  const [closedReason, setClosedReason] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [pendingRoleIds, setPendingRoleIds] = useState<string[]>([])
@@ -78,6 +83,7 @@ export function UsersManageRolesModal({ isOpen, userId, onClose }: UsersManageRo
     setIsLoading(true)
     setRoles([])
     setEditable(false)
+    setClosedReason(null)
     setLoadError(null)
     setPendingRoleIds([])
     setSearch('')
@@ -90,6 +96,7 @@ export function UsersManageRolesModal({ isOpen, userId, onClose }: UsersManageRo
         const result = readAccountRoles(data)
         setRoles(result.roles)
         setEditable(result.editable)
+        setClosedReason(result.reason)
       },
       onErrorHandle: (error: unknown) => {
         setIsLoading(false)
@@ -264,7 +271,7 @@ export function UsersManageRolesModal({ isOpen, userId, onClose }: UsersManageRo
               <div className="space-y-4">
                 {!editable ? (
                   <div className="rounded-2xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-200">
-                    Bu hesabın rollerini değiştiremezsiniz (kendi hesabınız ya da sizden üst yetkideki bir hesap).
+                    {closedReason ?? 'Bu hesabın rollerini değiştiremezsiniz.'}
                   </div>
                 ) : null}
                 {filteredRoles.map((role) => {
@@ -289,6 +296,9 @@ export function UsersManageRolesModal({ isOpen, userId, onClose }: UsersManageRo
                             <p className="text-sm text-slate-600 dark:text-slate-300">
                               {roleDescription(role, role.description)}
                             </p>
+                          ) : null}
+                          {role.reason ? (
+                            <p className="text-sm text-amber-800 dark:text-amber-200">{role.reason}</p>
                           ) : null}
                         </div>
 

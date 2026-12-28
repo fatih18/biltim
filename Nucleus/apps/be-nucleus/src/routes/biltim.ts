@@ -18,6 +18,7 @@ import {
   writeKeyGuarded,
 } from './accountRails'
 import { rejectPlanRoute } from './planReview'
+import { accountReason, roleReason } from './roleEditReason'
 import { changeUserRole } from './userRoleChange'
 
 /**
@@ -646,12 +647,15 @@ const userRoles = defineRoute({
     const held = roles.filter((r) => r.assigned === true).map((r) => String(r.name ?? '').trim().toLowerCase())
     const isSystem = user.is_god === true
     const isGod = isKeyAccount(isSystem, held)
-    const editable = !isSameUser(user.id, caller.userId) && mayTarget(caller, { isGod, isSystem, roles: held })
+    const reason = accountReason(caller, { isGod, isSystem, roles: held }, isSameUser(user.id, caller.userId))
+    const editable = reason === null
 
     return {
       success: true,
       data: {
         editable,
+        // Why the account is closed, in the words the window shows (roleEditReason.ts).
+        reason,
         // The godmin role is derived: only the system account's own list shows it.
         roles: roles.filter((r) => isSystem || !isGodminRole(r.name)).map((r) => ({
           id: String(r.id),
@@ -662,6 +666,7 @@ const userRoles = defineRoute({
           is_system: r.is_system === true,
           assigned: r.assigned === true,
           assignable: editable && mayAssignRole(caller, r.name),
+          reason: editable ? roleReason(caller, String(r.name ?? '')) : null,
           claims: claims
             .filter((c) => c.role_id === r.id)
             .map((c) => ({

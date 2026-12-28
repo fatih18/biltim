@@ -28,8 +28,8 @@ const SENT_STATUSES: readonly string[] = ['pending_approval', 'completed']
 /**
  * Whether a plan write moves the plan into a sent state for the first time.
  * A `rejected` plan was sent once already, so its resend or approval is not
- * checked: its stored findings may predate the flag, the correction screen
- * cannot add a "before" photo to them, and the form checks the new findings
+ * checked: its stored findings may predate the flag, its team cannot add a
+ * "before" photo to them (only Merkez Ekip changes one), and the form checks the new findings
  * of a correction itself (a failed photo already holds the resend).
  */
 export function entersSentState(storedStatus: string, incomingStatus: string | undefined): boolean {

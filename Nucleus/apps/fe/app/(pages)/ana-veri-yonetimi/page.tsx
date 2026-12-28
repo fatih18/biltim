@@ -567,7 +567,7 @@ export default function Page() {
                     // The underlying message is usually the framework's own
                     // ("An unexpected response was received from the server"),
                     // which tells a plant auditor nothing. Say what failed.
-                    toast.error("Kayıt eklenemedi. Lütfen tekrar deneyin.");
+                    toast.error("Kayıt güncellenemedi. Lütfen tekrar deneyin.");
                 },
             });
         },
@@ -612,7 +612,7 @@ export default function Page() {
                     // The underlying message is usually the framework's own
                     // ("An unexpected response was received from the server"),
                     // which tells a plant auditor nothing. Say what failed.
-                    toast.error("Kayıt eklenemedi. Lütfen tekrar deneyin.");
+                    toast.error("Kayıt güncellenemedi. Lütfen tekrar deneyin.");
                 },
             });
         },

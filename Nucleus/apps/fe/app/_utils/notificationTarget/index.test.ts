@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { notificationRecordId, notificationTarget, targetAccessFor } from './index'
+import { notificationKind, notificationRecordId, notificationTarget, targetAccessFor } from './index'
 
 const ID = '0b9f3c1e-2a4d-4e6f-8a1b-123456789abc'
 const ALL = { opensAuditDirectly: false, canSeeFindings: true }
@@ -46,7 +46,7 @@ describe('notificationTarget', () => {
       plan_date_changed: ['upcoming', 'Planlarda göster'],
     }
     for (const [type, [tab, label]] of Object.entries(expected)) {
-      expect(notificationTarget({ type, source: `plan:${ID}` }, ALL)).toEqual({
+      expect(notificationTarget({ type, entity_id: ID }, ALL)).toEqual({
         href: `/?tab=${tab}&planId=${ID}`,
         label,
       })
@@ -57,9 +57,28 @@ describe('notificationTarget', () => {
     expect(notificationTarget({ type: 'single_finding_created' }, auditorOnly)).toBeNull()
   })
   test('an unknown type has no button', () => {
-    expect(notificationTarget({ type: 'system', source: `plan:${ID}` }, ALL)).toBeNull()
+    expect(notificationTarget({ type: 'system', source: `baska:${ID}` }, ALL)).toBeNull()
+    expect(notificationTarget({ type: 'system', source: `planlama:${ID}` }, ALL)).toBeNull()
     expect(notificationTarget({}, ALL)).toBeNull()
   })
+})
+
+describe('what the API really answers: type is always "system"', () => {
+  const sources: Array<[source: string, kind: string, href: string]> = [
+    [`plan-created:${ID}`, 'plan_created', `/?tab=upcoming&planId=${ID}`],
+    [`plan-completed:${ID}`, 'plan_completed', `/?tab=completed&planId=${ID}`],
+    [`plan-date-20261230-1798458222:${ID}`, 'plan_date_changed', `/?tab=upcoming&planId=${ID}`],
+    [`audit-submitted-1798458222:${ID}`, 'audit_submitted', `/?tab=approval&planId=${ID}`],
+    [`audit-edited-1798458222:${ID}`, 'audit_edited', `/?tab=approval&planId=${ID}`],
+    [`single-finding:${ID}`, 'single_finding_created', '/bulgular'],
+    [`plan:${ID}`, 'audit_rejected', `/?tab=upcoming&planId=${ID}`],
+  ]
+  for (const [source, kind, href] of sources) {
+    test(`${kind} is read from its source`, () => {
+      expect(notificationKind({ type: 'system', source })).toBe(kind)
+      expect(notificationTarget({ type: 'system', source }, ALL)?.href).toBe(href)
+    })
+  }
 })
 
 describe('targetAccessFor', () => {

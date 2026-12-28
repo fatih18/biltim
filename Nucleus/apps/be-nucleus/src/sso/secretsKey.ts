@@ -16,7 +16,9 @@ import type { Env, ServerOptions } from '../serverOptions'
  * session secret, and a database dump alone decrypts nothing.
  *
  * Consequence to know: changing `SESSION_TOKEN_SECRET` (or setting `NUCLEUS_SECRETS_KEY` later)
- * makes the stored values unreadable; they have to be entered again on the settings screen.
+ * makes the stored values unreadable. Since nucleus 0.10.363 nothing new can be saved then either
+ * (409, so a wrong key never overwrites good values): put the old key back, or delete the rows of
+ * `main.nucleus_secrets` and enter the values again on the settings screen.
  * With neither variable set nothing is derived and nucleus reports the store as disabled.
  */
 

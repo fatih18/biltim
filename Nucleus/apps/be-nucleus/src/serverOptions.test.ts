@@ -109,7 +109,7 @@ describe('the sender name', () => {
   })
 })
 
-describe('what nucleus 0.10.322 does with the options (activeEmailProvider)', () => {
+describe('what nucleus 0.10.363 does with the options (activeEmailProvider)', () => {
   it('would serve Azure for a file that names it, even with the switch off: why the name is removed', () => {
     const named = { email: { provider: 'azure' as const, azure: { enabled: false } } }
     expect(activeProviderLikeNucleus(named)).toBe('azure')

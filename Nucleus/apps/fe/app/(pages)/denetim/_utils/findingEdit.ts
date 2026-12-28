@@ -1,3 +1,4 @@
+import type { BeforePhotoPatch } from "@/app/_utils/beforePhotoEdit";
 import type { FiveSFindingLite } from "./findingTypes";
 
 /*
@@ -5,7 +6,8 @@ import type { FiveSFindingLite } from "./findingTypes";
  * Sayfa 7: "düzenle ekranında açılan bulgu düzenlenemiyor"). The finding's own
  * text fields are edited in place: type, description, action and due date.
  * The place stays: the field manager's scope reads the finding by its
- * location name, and the photos have their own flow on the Bulgular screen.
+ * location name. The "before" photos are edited beside these fields
+ * (app/_utils/beforePhotoEdit); the "after" photos on the Bulgular screen.
  */
 
 export type FindingDraft = {
@@ -20,7 +22,7 @@ export type FindingPatch = {
   description?: string | null;
   action_to_take?: string | null;
   due_date?: string | null;
-};
+} & Partial<BeforePhotoPatch>;
 
 export function draftOf(finding: FiveSFindingLite): FindingDraft {
   return {

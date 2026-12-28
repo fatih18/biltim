@@ -9,6 +9,8 @@ import {
   findingOfFinishedAudit,
 } from './findingDelete'
 import { MAIL_COLUMNS_WRITE_MESSAGE, mailColumnsIn } from '../mail/mailColumns'
+import { bodyKind } from 'nucleus-core-ts/server'
+import { beforePhotoRefusal } from './beforePhotoWrites'
 import { findingCreatePhotoRefusal } from './findingPhotoRequired'
 import { goodWithOpenFindingRefusal } from './goodWithOpenFinding'
 import { auditPhotoRefusal, entersSentState } from './photoRequired'
@@ -290,21 +292,6 @@ export function hasAfterPhoto(row: Record<string, unknown>): boolean {
   return jsonArray(row.photo_after_files ?? row.photoAfterFiles).some((item) => photoNames(item).length > 0)
 }
 
-/**
- * What nucleus will parse this body as — the same tests in the same order as
- * its `parseBody`. The order matters: `multipart/form-data; x=application/json`
- * is a form there, so it must not be read as JSON here.
- */
-function bodyKind(contentType: string | null): 'formdata' | 'urlencoded' | 'json' | 'text' | 'binary' | undefined {
-  if (!contentType) return undefined
-  if (contentType.includes('multipart/form-data')) return 'formdata'
-  if (contentType.includes('application/x-www-form-urlencoded')) return 'urlencoded'
-  if (contentType.includes('application/json')) return 'json'
-  if (contentType.startsWith('text/')) return 'text'
-  if (contentType.includes('octet-stream')) return 'binary'
-  return undefined
-}
-
 /** Bun hands a request with nothing after the headers over with `body === null`. */
 function carriesBody(request: Request): boolean {
   return request.body !== null && request.headers.get('content-length') !== '0'
@@ -488,6 +475,22 @@ function dropsPhoto(
   }
 
   return photoCount(next, side) < photoCount(row, side)
+}
+
+/**
+ * True when the write leaves a photo on the side that was not there before.
+ *
+ * `dropsPhoto` and the count only see removals: a list written beside a stored
+ * url, or another url beside a stored list, keeps the count at one while the
+ * picture on the screen is a different one. A stored photo written in another
+ * spelling (`/cdn/<id>` for its file id) is the same photo.
+ */
+function bringsPhoto(row: Record<string, unknown>, next: Record<string, unknown>, side: 'before' | 'after'): boolean {
+  const [filesKey, urlKey, fileIdKey] = photoKeys(side)
+  const photosOf = (r: Record<string, unknown>) =>
+    [...jsonArray(r[filesKey]), r[urlKey], r[fileIdKey]].map(photoNames).filter((names) => names.length > 0)
+  const stored = new Set(photosOf(row).flat())
+  return photosOf(next).some((names) => !names.some((name) => stored.has(name)))
 }
 
 /**
@@ -981,7 +984,7 @@ export async function enforceBusinessRules(ctx: RuleContext): Promise<Response |
     const incomingStatus = body.status === undefined ? undefined : str(body.status).toLowerCase()
     if (sides.length > 0 || incomingStatus !== undefined) {
       const rows = await read(
-        `select status, photo_after_url, photo_after_file_id, photo_after_files,
+        `select status, question_id, photo_after_url, photo_after_file_id, photo_after_files,
                 photo_before_url, photo_before_file_id, photo_before_files
            from main.five_s_findings where id::text = $1`,
         [pathId(findingItem[1])]
@@ -989,6 +992,20 @@ export async function enforceBusinessRules(ctx: RuleContext): Promise<Response |
       // No row: let the route answer 404 in its own words.
       const row = rows[0]
       const storedClosed = !!row && str(row.status).toLowerCase() === 'closed'
+
+      // Notlar 15.12, satır 30: who changes the "before" photo, and that a photo-demanding question keeps one (beforePhotoWrites.ts).
+      if (row && sides.includes('before')) {
+        const next = { ...row }
+        for (const key of photoKeys('before')) {
+          if (key in body) next[key] = body[key]
+        }
+        const changed =
+          dropsPhoto(row, next, body, 'before') ||
+          bringsPhoto(row, next, 'before') ||
+          photoCount(next, 'before') !== photoCount(row, 'before')
+        const refusal = await beforePhotoRefusal(read, { row, next, changed, mayEdit: isAdmin(findingCaller) })
+        if (refusal) return refuse(refusal.message, refusal.status)
+      }
 
       /*
        * A closed finding stays closed unless Merkez Ekip reopens it (#31).

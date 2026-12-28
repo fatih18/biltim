@@ -42,7 +42,7 @@ import {
   tallyFindingWrites,
 } from './_utils/resendPlan'
 import { correctionBannerText, isPlanRejected, PLAN_STATUS_SENT, RESEND_LABEL } from '@/app/_utils/planReview'
-import { UploadedFileInfo, useUploadAnswerPhoto } from '../bulgular/hooks/useUploadAnswersPhoto'
+import { UploadedFileInfo, useUploadAnswerPhoto } from '@/app/_hooks/useUploadAnswerPhoto'
 import { Question, questions as FALLBACK_QUESTIONS, StepCode, steps as FALLBACK_STEPS, Step } from './constants'
 import { DateInput } from '@/app/_components/DateInput'
 import { findingStatusLabelTr } from '@/app/_utils/StatusLabels'
@@ -3078,6 +3078,7 @@ export default function FiveSAuditFormPage() {
       )}
       {editingFinding ? (
         <FindingEditModal
+          key={editingFinding.id}
           finding={editingFinding}
           typeOptions={findingTypeOptions}
           onClose={() => setEditingFinding(null)}

@@ -1,3 +1,4 @@
+import { useModal } from '@/app/_hooks/UseModal'
 import { cn } from '@/app/_utils'
 import type { ModalProps, ModalSize } from './types'
 
@@ -22,6 +23,7 @@ export function Modal({
   className,
   contentClassName,
 }: ModalProps) {
+  const panel = useModal(onClose, { enabled: isOpen })
   if (!isOpen) {
     return null
   }
@@ -29,13 +31,12 @@ export function Modal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm dark:bg-slate-950/70 px-4 py-6">
       <div
+        {...panel}
         className={cn(
           'w-full rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900',
           getSizeClasses(size),
           className
         )}
-        role="dialog"
-        aria-modal="true"
         aria-label={title ?? 'Modal dialog'}
       >
         <div className={cn('flex flex-col gap-4 p-6', contentClassName)}>

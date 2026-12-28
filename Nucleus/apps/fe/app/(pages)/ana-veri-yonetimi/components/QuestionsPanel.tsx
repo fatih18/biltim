@@ -7,6 +7,7 @@ import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useGenericApiActions } from "@/app/_hooks/UseNucleusApi";
 import { useGetUserRole } from "@/app/_hooks/user/useGetUserRole";
 import { toast } from "sonner";
+import { readServerReasons } from "@/app/_components/Global/PasswordRules";
 import {
   questions as SEED_QUESTIONS,
   steps as SEED_STEPS,
@@ -226,7 +227,8 @@ export function QuestionsPanel() {
 
   async function saveEdit(id: string) {
     const A = actions as any;
-    const start = A?.UPDATE_FIVE_S_QUESTION?.start;
+    // PATCH, not UPDATE: UPDATE is a PUT and answers 400 unless step_id, external_id and order are sent too.
+    const start = A?.PATCH_FIVE_S_QUESTION?.start;
     if (!start) return;
     setSaving(true);
     try {
@@ -252,8 +254,8 @@ export function QuestionsPanel() {
       );
       setEditingId(null);
     } catch (err) {
-      console.error("UPDATE_FIVE_S_QUESTION error", err);
-      toast.error("Soru güncellenemedi.");
+      console.error("PATCH_FIVE_S_QUESTION error", err);
+      toast.error(["Soru güncellenemedi.", ...readServerReasons(err)].join(" "));
     } finally {
       setSaving(false);
     }

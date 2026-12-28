@@ -70,7 +70,9 @@ journalctl -u biltim-be -f
 - **bun tam yolla çağrılıyor.** `PATH`'te `/snap/bin` önce geliyordu ve orada
   kaldırılmış bir snap'ten kalan ölü bir `bun` sembolik bağı vardı; o bağ
   Next'i derleyemeyen 1.3.9'u gösteriyordu. Servisler `/usr/local/bin/bun`
-  kullanıyor — kurulu gerçek sürüm (1.4.2).
+  kullanıyor. Sürümü `Nucleus/package.json`'daki `packageManager` belirler;
+  `update.sh` her çalışmada `bun-surum.sh` ile o sürüme getirir (npm'den indirir,
+  sağlama toplamını denetler, eskisini `/usr/local/bin/bun.onceki` olarak saklar).
 - **Arka uç veritabanını bekler.** Açılışta postgres hazır değilse nucleus
   şemayı itemeden düşer; bu yüzden `After=postgresql.service` ve yeniden
   deneme payı var.

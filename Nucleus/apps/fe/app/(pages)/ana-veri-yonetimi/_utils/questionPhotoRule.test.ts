@@ -9,9 +9,9 @@ describe("photoRuleLabel", () => {
 });
 
 describe("REQUIRE_PHOTO_HELP and the tooltip behind it", () => {
-  it("shows one sentence under the toggle: a new finding on Orta/Kötü needs a photo to be saved and sent", () => {
+  it("shows one sentence under the toggle: an Orta/Kötü answer needs a photo to be saved and sent", () => {
     expect(REQUIRE_PHOTO_HELP).toContain("Orta ya da Kötü");
-    expect(REQUIRE_PHOTO_HELP).toContain("yeni bir bulgu");
+    expect(REQUIRE_PHOTO_HELP).toContain("en az bir fotoğraf");
     expect(REQUIRE_PHOTO_HELP).toContain("kaydedilemez ve gönderilemez");
     expect(REQUIRE_PHOTO_HELP.match(/[.]/g)).toHaveLength(1);
     expect(REQUIRE_PHOTO_HELP.endsWith(".")).toBe(true);
@@ -19,8 +19,8 @@ describe("REQUIRE_PHOTO_HELP and the tooltip behind it", () => {
 
   it("keeps the edge cases out of the visible line and in the details", () => {
     expect(REQUIRE_PHOTO_HELP).not.toContain("zaten açık");
-    expect(REQUIRE_PHOTO_DETAILS).toContain("zaten açık bir bulgu varsa fotoğraf istenmez");
-    expect(REQUIRE_PHOTO_DETAILS).toContain("tekil bulguda ise fotoğraf zorunludur");
+    expect(REQUIRE_PHOTO_DETAILS).toContain("zaten açık bir bulgu olsa da fotoğraf istenir");
+    expect(REQUIRE_PHOTO_DETAILS).toContain("tekil bulguda da fotoğraf zorunludur");
     expect(REQUIRE_PHOTO_DETAILS).toContain("Kapalıyken fotoğraf isteğe bağlıdır");
   });
 

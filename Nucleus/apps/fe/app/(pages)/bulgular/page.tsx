@@ -7,7 +7,7 @@ import { confirmDialog } from '@/app/_components/Global/ConfirmDialog'
 import { useEffect, useMemo, useState } from "react";
 import { useGenericApiActions } from "@/app/_hooks/UseNucleusApi";
 import { useGetUserRole } from "@/app/_hooks/user/useGetUserRole";
-import { useUploadAnswerPhoto } from "./hooks/useUploadAnswersPhoto";
+import { useUploadAnswerPhoto } from "@/app/_hooks/useUploadAnswerPhoto";
 import { DateInput } from "@/app/_components/DateInput";
 import { Camera, Eye, ImageIcon, Loader2, Trash2, Upload, X, ChevronDown, ChevronUp } from "lucide-react";
 import { Skeleton } from "@/app/_components/Global/Skeleton";
@@ -33,6 +33,8 @@ import {
 } from "./_utils/exportScope";
 import { CLOSED_STATUS, toPageStatus, toRowStatus, toSourceFilter } from "./_utils/pageStatus";
 import { FindingsExportBar } from "./_components/FindingsExportBar";
+import { BeforePhotoEditModal } from "./_components/BeforePhotoEditModal";
+import { StatusMeaning } from "./_components/StatusMeaning";
 import { PreviousFindingNo } from "./_components/PreviousFindingNo";
 import { useFindingsExportCount } from "./_hooks/useFindingsExportCount";
 import { downloadFile } from "@/app/_utils/downloadFile";
@@ -191,6 +193,9 @@ export default function FiveSFindingsListPage() {
   const canRemoveClosedPhotos = hasPrivilege(myRoleNames, ADMIN_ROLES, isGod);
   // Reopening a closed finding is the same circle's; the server refuses anyone else.
   const canReopenFinding = canRemoveClosedPhotos;
+  // Notlar 15.12, satır 30: the "before" photo is the audit's evidence; the same circle changes it, on open and closed findings.
+  const canEditBeforePhotos = canRemoveClosedPhotos;
+  const [beforeEditing, setBeforeEditing] = useState<FiveSFinding | null>(null);
   const canRemovePhotosOf = (f: { status?: string | null }) => f.status !== "closed" || canRemoveClosedPhotos;
   /*
    * #7/#24: a field manager sees the findings of the locations they are
@@ -924,6 +929,8 @@ export default function FiveSFindingsListPage() {
             </span>
           </div>
 
+          <StatusMeaning />
+
           {errorMsg && (
             <div className="rounded-md border border-rose-600/60 bg-rose-200 dark:bg-rose-950/40 px-3 py-2 text-xs text-rose-700 dark:text-rose-200">
               {errorMsg}
@@ -1163,7 +1170,18 @@ export default function FiveSFindingsListPage() {
                               )}
                             </div>
                           )}
-
+                          {beforeCount === 0 && !canEditBeforePhotos && <span className="text-[11px]">-</span>}
+                          {canEditBeforePhotos && (
+                            <button
+                              type="button"
+                              onClick={() => setBeforeEditing(f)}
+                              aria-label={`#${f.finding_no ?? ""} öncesi fotoğraflarını ${beforeCount > 0 ? "değiştir" : "ekle"}`}
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-400 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 transition-colors hover:border-sky-500/50 hover:bg-sky-100 hover:text-sky-700 sm:min-h-6 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-sky-500/10 dark:hover:text-sky-300"
+                            >
+                              <Camera size={11} />
+                              {beforeCount > 0 ? "Değiştir" : "Ekle"}
+                            </button>
+                          )}
                         </div>
                       </td>
 
@@ -1323,6 +1341,17 @@ export default function FiveSFindingsListPage() {
         </section>
       </div>
 
+      {beforeEditing && (
+        <BeforePhotoEditModal
+          key={beforeEditing.id}
+          finding={beforeEditing}
+          onClose={() => setBeforeEditing(null)}
+          onSaved={(id, patch) => {
+            setFindings((prev) => prev.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+            setBeforeEditing(null);
+          }}
+        />
+      )}
     </main>
   );
 }

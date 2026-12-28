@@ -1,7 +1,7 @@
 # Biltim 5S — proje notu (önce bunu oku)
 
 Bu dosya, bu repoyu açan her yeni oturumun projeyi baştan öğrenmek zorunda
-kalmaması için. Son güncelleme: 03.12.2026, canlıdaki sürüm `83a2dd4`
+kalmaması için. Son güncelleme: 28.12.2026 (nucleus 0.10.363 + Bun 1.5 ve 15.12 notları `main`'de, CANLIYA KURULMADI). Canlıdaki sürüm `83a2dd4`
 (03.12.2026, kurumsal SSO paneli dahil; 01.12'de Merkez Ekip anahtar kullanıcı, `6090eca`). Kodla çelişen bir şey görürsen kod doğrudur; bu dosyayı düzelt.
 
 ## Ne bu proje
@@ -23,15 +23,25 @@ biltim/
   azure-pipelines.yml       ESKİ, kullanılmıyor (olmayan yollara bakıyor)
   docs/e2e-test-matrisi.md  ekran ekran elle test senaryoları
   Nucleus/                  bun + turbo monoreposu
-    apps/be-nucleus/        CANLI arka uç (nucleus-core-ts 0.10.322, Bun, drizzle 0.45.4)
+    apps/be-nucleus/        CANLI arka uç (nucleus-core-ts 0.10.363, Bun 1.5, drizzle 0.45.4)
     apps/fe/                CANLI ön yüz (Next.js 16.4, React 19.3)
     apps/be/                ESKİ arka uç, kullanılmıyor (dev script'i kapalı)
     deploy/                 update.sh, biltim-be/fe.service, README.md (teslimat kılavuzu)
 ```
 
-- `nucleus-core-ts` 0.10.322 (01.12.2026'da 0.10.115'ten yükseltildi; canlıda 0.10.115
-  kalmış olabilir, `update.sh status` söyler). 0.10.322 = nucleus-core reposunda
-  `fd2d54b8`; kaynağı okumak için: `git -C <nucleus-core> show fd2d54b8:<yol>`.
+- `nucleus-core-ts` 0.10.363 (28.12.2026'da 0.10.322'den yükseltildi; canlı kurulana kadar
+  0.10.322'de). 0.10.363 = nucleus-core reposunda `db3dcf24`, 0.10.322 = `fd2d54b8`; kaynağı
+  okumak için: `git -C <nucleus-core> show db3dcf24:<yol>`. Geri dönüş sürümü: `83a2dd4`.
+  Yükseltme yerel bir Postgres'te geliştirme verisinin kopyasıyla denendi: tek şema farkı
+  `users.default_roles_pending` kolonu ve onun `user_roles` tetikleyicisi, hiçbir satır, indeks ya da
+  kısıt kaybolmadı; Merkez Ekip'e yeni nucleus yetkileri boot'ta eklenir.
+- Bun sürümü `Nucleus/package.json` `packageManager`'dadır (1.5.0); sunucuda `update.sh` onu
+  `deploy/bun-surum.sh` ile kurar. Sürüm değişirse o betikteki iki sağlama toplamını da değiştir.
+- `rateLimit.trustedProxies` AYARLAMA. Next, istemcinin yazdığı `X-Forwarded-For`'u olduğu gibi arka
+  uca iletir; 127.0.0.1'e güvenilirse her giriş denemesi başka bir sahte adresle gelip hız sınırını
+  sıfırlar. Önce Next'in önüne bu başlığı ezen bir vekil konmalı.
+- Sunucuda `npm` çıkışı yoksa `paket-yukle.sh` bu sürümü KURAMAZ: `deploy/paketler` 0.10.322 içindir
+  (betik bunu görüp hiçbir şeye dokunmadan durur). npm açılmalı ya da paketler yeniden hazırlanmalı.
   Kökteki `package.json`'da `resolutions` YOK: drizzle sürümü her çalışma alanında
   aynı (0.45.4) yazılır, yoksa iki drizzle kopyası kurulur ve şema nesneleri uyuşmaz.
 - Arka uç dosyaları: `src/index.ts` (sunucu), `src/guards/businessRules.ts`
@@ -56,14 +66,14 @@ cd Nucleus && bun install && bun run dev        # be-nucleus (1001) + fe (3000)
 
 # arka uç
 cd Nucleus/apps/be-nucleus
-bun test src                 # ~870 test, DB gerekmez
+bun test src                 # ~1290 test, DB gerekmez
 bunx tsc --noEmit -p .
 bun run gen                  # config.json değişince: src/drizzle/* yeniden üretilir, COMMIT'le
 
 # ön yüz
 cd Nucleus/apps/fe
 bunx tsc --noEmit -p . --incremental false      # TypeScript 7 (tsgo), saniyeler sürer
-bun test app lib                                 # ~1150 test
+bun test app lib                                 # ~1370 test
 NEXT_DIST_DIR=.next-verify bun run build         # canlı .next'e dokunmadan derleme denemesi
 # sonra: rm -rf .next-verify && git checkout -- tsconfig.json
 ```
@@ -167,6 +177,9 @@ Sunucu: `172.26.16.27`, düz HTTP. systemd servisleri `biltim-be` (1001) ve
   denetim/cevap düzeltme, `get.roles`, `get.user_roles` ve denetçinin
   `planned_date` / `date_change_count` yetkisi. Arka uç yeniden başlayana kadar
   ilgili ekranlar 403 verir ya da tarih sessizce kaydedilmez.
+- **Bu teslimat (Bun 1.5'e geçiş) bir kez şöyle kurulur:** `git pull --ff-only`, sonra
+  `bash update.sh nopull`. Doğrudan `bash update.sh` sunucudaki ESKİ betiği çalıştırır (pull'dan önce
+  belleğe okunur) ve Bun adımını atlar. npm çıkışı gerekir (yeni nucleus + Bun dosyası).
 - **`config.json` değiştiyse** yerelde `bun run gen` çalıştırıp
   `src/drizzle/*`'ı aynı commit'e koy. Sunucu şema üretmez. Ön yüz de
   `config.json`'u derleme anında okur.
@@ -325,6 +338,13 @@ Kodda: `guards/rejectedPlan.ts`, `routes/planReview.ts`, ön yüzde
   `goodWithOpenFinding`; 30.11 notları Sayfa 4 ve 8). Sunucu da aynı lokasyonda o soruya bağlı
   açık bulgu varken `rating='good'` cevabı 422 ile reddeder (`guards/goodWithOpenFinding.ts`;
   saklı cevabı zaten İyi olan düzeltme yeniden denetlenmez).
+- Öncesi fotoğrafı (15.12 notları satır 30): yalnız Merkez Ekip, Super Admin ve godmin değiştirir,
+  ekler, kaldırır; Bulgular ekranındaki "Değiştir" ve denetim düzeltmesindeki "Düzenle"den.
+  Sunucu kuralı `guards/beforePhotoWrites.ts`: başkası 403, fotoğraf zorunlu sorunun son fotoğrafı
+  silinirse 422. Bulgular ekranının üstünde durumların anlamı yazar (`StatusMeaning.tsx`, satır 46).
+- "Rolleri Yönet" penceresi kapalı olmanın gerçek sebebini yazar (`routes/roleEditReason.ts`, satır 34).
+  Merkez Ekip rolü 28.12'de gerçek istekle bir Super Admin'e verildi (200); verilemeyen durumlar: kişinin
+  kendi hesabı, sistem hesabı, veren kişinin Merkez Ekip olmaması.
 - Rol adları ekranda Türkçe görünür: `app/_utils/roleLabel` (önce `roles.alias`, sonra sabit
   tablo). DB adları tanımlayıcıdır, değiştirme. `/biltim/users/roles` `alias` döner.
 - Raporlar yalnız "canlı" denetimleri sayar: planı yoksa ya da planı duruyor, aktif ve
@@ -380,6 +400,11 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
 - Jenerik `PATCH users {is_locked:false}` 200 döner ama hiçbir şey yapmaz;
   kilidi `/biltim/users/unlock` açar. Bildirimler `/notifications/*/seen`
   uçlarıyla okundu yapılır; jenerik PATCH denetçiye 403 verir.
+- **PUT eksik gövdeyi reddeder, PATCH kabul eder.** nucleus `PUT` tablonun zorunlu kolonlarının
+  hepsini ister, eksikse 400 "Validation failed" döner. Soru formu bu yüzden "Fotoğraf zorunlu"
+  anahtarını kaydedemiyordu (15.12 notları satır 72). Kısmi kayıt yapan ekran `PATCH_*` kullanır.
+- **Bildirim `type`'ı okurken kaybolur:** nucleus doğrulama dışındaki her türü `system` diye döner;
+  zilin yönlendirmesi olayı `source` önekinden okur (`app/_utils/notificationTarget`, satır 63/70).
 - **Liste tavanı:** nucleus `limit` ne olursa olsun en fazla 200 satır verir
   (limit verilmezse 20). Uzun listeleri sayfa sayfa oku (`readAllPages`,
   `useServerList`); büyük limitle çekip tarayıcıda süzme.
@@ -420,7 +445,8 @@ tarayıcı → Next server action (factory.nucleus.ts, AUTH_API_URL)
   `/secrets/*` yalnız godmin'e açık (nucleus'un kendi kapısı).
 - Ana anahtar: `.env`'de `NUCLEUS_SECRETS_KEY` varsa o, yoksa `SESSION_TOKEN_SECRET`'tan
   HMAC ile türetilir (`src/sso/secretsKey.ts`). `SESSION_TOKEN_SECRET` değişirse kayıtlı
-  değerler okunamaz, ekrandan yeniden girilir.
+  değerler okunamaz ve yenisi de kaydedilemez (409): eski anahtar geri konur ya da
+  `main.nucleus_secrets` satırları silinip değerler ekrandan yeniden girilir.
 - Dördü tamam değilse giriş sayfasında düğme görünmez (`GET /biltim/sso`, oturumsuz,
   `authorization.publicPaths`) ve `src/sso/gate.ts` `/auth/oauth/microsoft*`'ı
   `/login?error=sso_not_configured`'a çevirir. Sebep: tenant yokken nucleus çok kiracılı

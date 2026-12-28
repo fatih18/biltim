@@ -18,7 +18,7 @@ export type MailKind = 'invitation' | 'completion'
 export const MAIL_KINDS: readonly MailKind[] = ['invitation', 'completion']
 
 /**
- * The part of nucleus's runtime the worker uses (`nucleus-core-ts` 0.10.322,
+ * The part of nucleus's runtime the worker uses (`nucleus-core-ts` 0.10.363,
  * `NucleusRuntime`). Declared here because the framework's own declaration
  * imports its email types by a path outside the package, which a host cannot
  * resolve; the shape is the same. Every answer is live: the godmin picks the

@@ -24,6 +24,7 @@ export const usersColumns = {
 	isGod: boolean('is_god').default(false),
 	cohortId: uuid('cohort_id').references((): AnyPgColumn => userCohorts.id, { onDelete: 'set null' }),
 	emailVerified: boolean('email_verified').default(false),
+	defaultRolesPending: boolean('default_roles_pending').notNull().default(false),
 };
 
 export const usersIndexes = (t: { email: PgColumn; isActive: PgColumn; lastLoginAt: PgColumn; isLocked: PgColumn; lockedUntil: PgColumn }) => [
@@ -1018,7 +1019,7 @@ export const verificationPassesColumns = {
 	updatedBy: uuid('updated_by'),
 	instanceId: uuid('instance_id').notNull().references((): AnyPgColumn => verificationInstances.id, { onDelete: 'cascade' }),
 	passNo: integer('pass_no').notNull(),
-	openedAt: timestamp('opened_at', { withTimezone: true }).notNull().default('now()'),
+	openedAt: timestamp('opened_at', { withTimezone: true }).notNull().default(sql`now()`),
 	openedFromStepNodeId: varchar('opened_from_step_node_id', { length: 100 }),
 	openedBy: uuid('opened_by'),
 	openedFingerprint: varchar('opened_fingerprint', { length: 64 }),

@@ -90,7 +90,8 @@
       }
     },
     "passwordChange": {
-      "enabled": true
+      "enabled": true,
+      "isPublic": false
     },
     "passwordPolicy": {
       "minLength": 8,

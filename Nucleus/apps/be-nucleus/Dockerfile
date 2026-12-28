@@ -10,7 +10,7 @@
 # would let a container come up against a schema its image was never built with.
 # ---------------------------------------------------------------------------
 
-FROM oven/bun:1.2 AS build
+FROM oven/bun:1.5 AS build
 WORKDIR /app
 
 COPY . .
@@ -22,7 +22,7 @@ RUN bun install --frozen-lockfile
 RUN bun --cwd apps/be-nucleus run gen
 
 # ---------------------------------------------------------------------------
-FROM oven/bun:1.2 AS runtime
+FROM oven/bun:1.5 AS runtime
 WORKDIR /app
 
 COPY --from=build --chown=bun:bun /app /app

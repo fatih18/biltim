@@ -19,7 +19,7 @@
 # a rebuild.
 # ---------------------------------------------------------------------------
 
-FROM oven/bun:1.2 AS build
+FROM oven/bun:1.5 AS build
 WORKDIR /app
 
 # node-gyp needs these for the few native deps in the tree.

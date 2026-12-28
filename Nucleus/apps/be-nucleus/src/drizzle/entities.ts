@@ -24,6 +24,7 @@ export type UsersRow = {
 	isGod: boolean | null
 	cohortId: string | null
 	emailVerified: boolean | null
+	defaultRolesPending: boolean
 }
 
 export type UsersInsert = {
@@ -48,6 +49,7 @@ export type UsersInsert = {
 	isGod?: boolean | null
 	cohortId?: string | null
 	emailVerified?: boolean | null
+	defaultRolesPending?: boolean
 }
 
 export type ProfilesRow = {

@@ -1,4 +1,4 @@
-import type { UploadedFileInfo } from "../../(pages)/bulgular/hooks/useUploadAnswersPhoto";
+import type { UploadedFileInfo } from "../../_hooks/useUploadAnswerPhoto";
 
 /** One stored photo: either an uploaded file id, or a URL from the old system. */
 export type PhotoItem = { file_id?: string | null; url?: string | null };

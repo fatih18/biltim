@@ -17,7 +17,7 @@
     "exceljs": "^4.4.0",
     "ioredis": "latest",
     "nodemailer": "10.6.1",
-    "nucleus-core-ts": "0.10.322",
+    "nucleus-core-ts": "0.10.363",
     "pg": "latest"
   },
   "devDependencies": {

@@ -24,6 +24,30 @@ export type TargetAccess = { opensAuditDirectly: boolean; canSeeFindings: boolea
 
 const SOURCE_ID = /^[a-z][a-z0-9_-]*:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i
 
+/** The seven events of this app, by the prefix the backend gives `source` (planEvents/types.ts, notices/types.ts, routes/planReview.ts). */
+const KIND_BY_PREFIX: ReadonlyArray<readonly [prefix: string, kind: string]> = [
+  ['plan-created', 'plan_created'],
+  ['plan-completed', 'plan_completed'],
+  ['plan-date', 'plan_date_changed'],
+  ['audit-submitted', 'audit_submitted'],
+  ['audit-edited', 'audit_edited'],
+  ['single-finding', 'single_finding_created'],
+  ['plan', 'audit_rejected'],
+]
+
+/**
+ * Which event a notification tells. Read from `source`, not from `type`: the notification API
+ * answers only its own three types and turns every other one into `system`, so on the screen
+ * `type` never names our event (that hid every button). `type` is the fallback.
+ * A prefix may carry a variant (`plan-date-20261230-1798…`).
+ */
+export function notificationKind(item: NotificationLike): string | undefined {
+  const source = item.source ?? ''
+  const prefix = SOURCE_ID.test(source) ? source.slice(0, source.lastIndexOf(':')).toLowerCase() : ''
+  const known = KIND_BY_PREFIX.find(([name]) => prefix === name || (name !== 'plan' && prefix.startsWith(`${name}-`)))
+  return known?.[1] ?? item.type
+}
+
 /** The record id a notification names, or null. */
 export function notificationRecordId(item: NotificationLike): string | null {
   const fromSource = SOURCE_ID.exec(item.source ?? '')?.[1]
@@ -69,7 +93,7 @@ function homeTarget(tab: HomeTabKey, id: string | null, label: string = HOME_TAB
  */
 export function notificationTarget(item: NotificationLike, access: TargetAccess): NotificationTarget | null {
   const id = notificationRecordId(item)
-  switch (item.type) {
+  switch (notificationKind(item)) {
     case 'plan_created':
       if (id && access.opensAuditDirectly) {
         return { href: `/denetim?planId=${encodeURIComponent(id)}`, label: 'Denetimi aç' }

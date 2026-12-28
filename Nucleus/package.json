@@ -14,7 +14,7 @@
 	"devDependencies": {
 		"@biomejs/biome": "latest",
 		"@types/node": "latest",
-		"bun-types": "^1.3.9",
+		"@types/bun": "1.5.0",
 		"concurrently": "latest",
 		"turbo": "^2.8.9"
 	},
@@ -23,7 +23,7 @@
 	},
 	"description": "Nucleus is a monorepo for building applications as fast as possible with backend and frontend",
 	"license": "MIT",
-	"packageManager": "bun@1.2.23",
+	"packageManager": "bun@1.5.0",
 	"private": true,
 	"scripts": {
 		"format-and-lint": "biome check .",

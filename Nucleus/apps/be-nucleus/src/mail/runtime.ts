@@ -4,7 +4,7 @@ import type { MailRuntime } from './types'
 /**
  * Getting nucleus's mail service to a background worker.
  *
- * nucleus (0.10.115 and still 0.10.322) lends its services (`sendEmail`, `isEmailAvailable`,
+ * nucleus (0.10.115 and still 0.10.363) lends its services (`sendEmail`, `isEmailAvailable`,
  * `emailProvider`, `emailSenderAddress`) to a host only as `ctx.nucleus` of a
  * route handler. `createNucleusServer` returns no handle to it, and the
  * accessor behind it (`getMountedRuntime`) is not exported from

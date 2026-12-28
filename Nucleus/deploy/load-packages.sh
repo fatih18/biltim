@@ -37,6 +37,12 @@ main() {
   [ -x "$bun" ] || fail "$bun yok."
   ls "$dir"/paketler.tar.gz.part-* >/dev/null 2>&1 || fail "$dir icinde paket parcasi yok; once: git pull --ff-only"
 
+  # Paketler eski bir bun.lock icin hazirlanmis olabilir: yarim kurulum yerine burada dur.
+  local want
+  want=$(sed -n 's/.*"nucleus-core-ts": *"\([0-9.]*\)".*/\1/p' "$repo/Nucleus/apps/be-nucleus/package.json")
+  grep -qF "nucleus-core-ts@$want" "$dir/icerik.txt" ||
+    fail "paketler bu surum icin hazirlanmamis (nucleus-core-ts $want yok). npm cikisi acikken: bash update.sh"
+
   echo "[1/4] parcalar birlestiriliyor ve dogrulaniyor"
   cat "$dir"/paketler.tar.gz.part-* >"$archive" || fail "parcalar birlestirilemedi."
   expected=$(cut -d' ' -f1 "$dir/paketler.sha256")

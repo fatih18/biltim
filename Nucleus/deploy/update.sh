@@ -151,6 +151,16 @@ inner() {
   fi
   echo "      $(git log --oneline -1 "$OLD")  ->  $(git log --oneline -1 "$NEW")"
 
+  # Bun, package.json'daki surume getirilir (bun-surum.sh). Olmazsa hicbir
+  # servis yeniden baslatilmadan durulur; kod ve Bun code_back ile geri doner.
+  local bun_before
+  bun_before=$("$BUN" --version 2>/dev/null)
+  if ! bash "$NUCLEUS/deploy/bun-surum.sh" "$BUN"; then
+    code_back "$BACK" "$NEW"
+    die "Bun istenen surume getirilemedi (yukarida neden yaziyor). Servislere dokunulmadi. $(site_state)"
+  fi
+  [ "$("$BUN" --version 2>/dev/null)" = "$bun_before" ] || BUN_CHANGED=1
+
   # 2) Bagimliliklar. Karsilastirma node_modules'un EN SON hangi surum icin
   #    kuruldugu ile yapilir ($INSTALLED_FILE), bu calismanin pull oncesiyle
   #    degil: elle yapilmis bir pull ya da geri donus degisikligi gizlemesin.
@@ -282,6 +292,11 @@ inner() {
 # bir sonraki `bash update.sh` ayni commit'leri yeniden ceker.
 code_back() {
   local old=$1 new=$2
+  # Bu calismada Bun da degistiyse eski kod kendi Bun'iyla kalksin.
+  if [ "${BUN_CHANGED:-0}" = 1 ] && [ "$old" != "$new" ] && [ -x "$BUN.onceki" ]; then
+    cp "$BUN.onceki" "$BUN.geri" && mv -f "$BUN.geri" "$BUN" && BUN_CHANGED=0 &&
+      echo "      Bun onceki surume alindi: $("$BUN" --version 2>/dev/null)"
+  fi
   [ "$old" = "$new" ] && return 0
   if git reset -q --hard "$old"; then
     echo "      kod onceki surume alindi: $(git log --oneline -1 "$old")"
@@ -453,6 +468,7 @@ show_logs() {
 }
 
 print_status() {
+  echo "      bun        : $("$BUN" --version 2>/dev/null)"
   echo "      surum      : $(git -C "$REPO" log --oneline -1 2>/dev/null)"
   echo "      son basarili: $(cat "$LAST_GOOD_FILE" 2>/dev/null | cut -c1-7)"
   echo "      arka uc    : $(be_code)  ($(svc_mode be "$BE_PORT"))"

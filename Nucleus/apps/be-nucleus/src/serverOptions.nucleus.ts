@@ -1,8 +1,8 @@
 import type { ServerOptions } from './serverOptions'
 
 /**
- * nucleus-core-ts 0.10.322 decisions that `serverOptions.ts` relies on, copied from
- * `src/Nucleus/index.ts` (nucleus-core `fd2d54b8`, `activeEmailProvider` and `emailProviderOn`) so a
+ * nucleus-core-ts 0.10.363 decisions that `serverOptions.ts` relies on, copied from
+ * `src/Nucleus/index.ts` (nucleus-core `db3dcf24`, `activeEmailProvider` and `emailProviderOn`) so a
  * test can prove the defaults against them. Used by the tests only; the server never imports this file.
  */
 
