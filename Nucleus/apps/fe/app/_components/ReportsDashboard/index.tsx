@@ -17,16 +17,20 @@ import {
 import { Download, Loader2, RefreshCw } from 'lucide-react'
 import { DateInput } from '@/app/_components/DateInput'
 import { useGenericApiActions } from '@/app/_hooks/UseNucleusApi'
-import { resolvePhotoUrl } from "@/app/_utils/photos"
-import { useGetUserRole } from '@/app/_hooks/user/useGetUserRole'
-import { useMyScope } from '@/app/_hooks/user/useMyScope'
-import { CENTRAL_ROLES, hasPrivilege } from '@/app/_utils/routeAccess'
 import { toast } from 'sonner'
 import { LocationFormExport } from './_components/LocationFormExport'
 import { downloadFile } from '@/app/_utils/downloadFile'
 import { reportDownloadFailureMessage } from './_utils/downloadFailureMessage'
 import { FindingTypeChart } from './_components/FindingTypeChart'
 import type { FindingTypeRow } from './_utils/findingTypeRows'
+import { BEFORE_AFTER_SHOWN, BeforeAfterReport } from './_components/BeforeAfterReport'
+import { FactoryMapHeat } from './_components/FactoryMapHeat'
+import { OverdueTable } from './_components/OverdueTable'
+import { PlanComplianceTable } from './_components/PlanComplianceTable'
+import { Card, CardHeadingLevel } from './_components/ReportCard'
+import { SummaryCards } from './_components/SummaryCards'
+import type { MapRow, OverdueRow, PlanRow } from './_utils/reportRows'
+import { type SummaryRow, summaryTotals } from './_utils/summaryTotals'
 
 /* ───────────── Types ───────────── */
 
@@ -36,14 +40,14 @@ type DashboardData = {
   byLocationType: Row[]
   byFindingType: FindingTypeRow[]
   statusCounts: Row[]
-  overdueActions: Row[]
+  overdueActions: OverdueRow[]
   scoresByDepartment: Row[]
   byStepCode: Row[]
-  scoreTrend: Row[]
-  planCompliance: Row[]
+  scoreTrend: SummaryRow[]
+  planCompliance: PlanRow[]
   findingsPerTeam: Row[]
-  departmentSummary: Row[]
-  mapHeat: Row[]
+  departmentSummary: SummaryRow[]
+  mapHeat: MapRow[]
 }
 
 const CHART_COLORS = [
@@ -56,65 +60,6 @@ const num = (v: unknown) => {
   return Number.isFinite(n) ? n : 0
 }
 const str = (v: unknown) => String(v ?? '')
-
-/* ───────────── Small UI helpers ───────────── */
-
-/** Card heading level: h2 under the /raporlar h1, h3 under the home page's "5S Rapor Özeti" h2. */
-const CardHeadingLevel = React.createContext<'h2' | 'h3'>('h2')
-
-function Card(props: {
-  title: string
-  subtitle?: string
-  children: React.ReactNode
-  className?: string
-  /** Every report downloads as Excel (7 Oct request). */
-  onExport?: () => void
-  exporting?: boolean
-}) {
-  const Heading = React.useContext(CardHeadingLevel)
-  return (
-    // min-w-0: a grid item otherwise cannot shrink below its content, and the chart's wrapper
-    // (recharts) kept the card wider than a 320 px phone.
-    <section className={`min-w-0 rounded-xl border border-slate-300 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 p-4 ${props.className ??''}`}>
-      <div className="mb-3 flex items-start justify-between gap-2">
-        <div>
-          <Heading className="text-sm font-semibold text-slate-900 dark:text-slate-100">{props.title}</Heading>
-          {props.subtitle && <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">{props.subtitle}</p>}
-        </div>
-        {props.onExport && (
-          <button
-            type="button"
-            onClick={props.onExport}
-            disabled={props.exporting}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md border border-emerald-700/50 sm:min-h-7 bg-white dark:bg-slate-950/60 px-2 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 hover:dark:bg-emerald-950/30 disabled:opacity-50"
-            title="Bu raporu Excel olarak indir"
-          >
-            {props.exporting ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
-            Excel
-          </button>
-        )}
-      </div>
-      {props.children}
-    </section>
-  )
-}
-
-function StatCard(props: { label: string; value: string; tone?: 'default' | 'good' | 'warn' | 'bad' }) {
-  const toneClass =
-    props.tone === 'good'
-      ? 'text-emerald-700 dark:text-emerald-300'
-      : props.tone === 'warn'
-        ? 'text-amber-700 dark:text-amber-300'
-        : props.tone === 'bad'
-          ? 'text-rose-700 dark:text-rose-300'
-          : 'text-sky-700 dark:text-sky-300'
-  return (
-    <div className="rounded-xl border border-slate-300 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 px-4 py-3">
-      <div className="text-[11px] text-slate-600 dark:text-slate-400">{props.label}</div>
-      <div className={`mt-1 text-xl font-bold ${toneClass}`}>{props.value}</div>
-    </div>
-  )
-}
 
 const tooltipStyle = {
   backgroundColor: '#0f172a',
@@ -137,227 +82,6 @@ function pivot(rows: Row[], rowKey: string, colKey: string, valueKey: string) {
     map.set(rk, entry)
   }
   return { data: Array.from(map.values()), columns: Array.from(cols) }
-}
-
-/* ───────────── Before/After photo report (rapor 3) ───────────── */
-
-type PhotoItem = { file_id?: string | null; url?: string | null }
-type FindingPhotoRow = {
-  id: string
-  finding_no?: number
-  location_name?: string
-  finding_type?: string
-  status?: string
-  photo_before_files?: PhotoItem[] | null
-  photo_after_files?: PhotoItem[] | null
-  photo_before_file_id?: string | null
-  photo_before_url?: string | null
-  photo_after_file_id?: string | null
-  photo_after_url?: string | null
-}
-
-/*
- * One side's photos, from the list column or, on older rows, the single-photo
- * columns before it — the same reading as the findings register and as the
- * server's with_photos filter, so the card and its Excel hold the same rows.
- */
-function sidePhotos(f: FindingPhotoRow, side: 'before' | 'after'): PhotoItem[] {
-  const list = side === 'before' ? f.photo_before_files : f.photo_after_files
-  const arr = Array.isArray(list) ? list : []
-  const fileId = side === 'before' ? f.photo_before_file_id : f.photo_after_file_id
-  const url = side === 'before' ? f.photo_before_url : f.photo_after_url
-  const source = arr.length > 0 ? arr : fileId || url ? [{ file_id: fileId ?? null, url: url ?? null }] : []
-  return source.filter((x) => x?.file_id || x?.url)
-}
-
-/*
- * The report used to render a legacy URL verbatim while the audit screen
- * resolved the same photo to /cdn/<id>, so the same finding showed a picture on
- * one screen and a broken image on the other. One resolver now, and it is the
- * one with tests.
- */
-const photoUrl = resolvePhotoUrl
-
-function BeforeAfterReport({ dateFrom, dateTo }: { dateFrom: string; dateTo: string }) {
-  const actions = useGenericApiActions()
-  const [rows, setRows] = React.useState<FindingPhotoRow[]>([])
-  const [loading, setLoading] = React.useState(false)
-  const { roles, isGod, isLoading: rolesLoading } = useGetUserRole()
-  const { scope, failed: scopeFailed } = useMyScope()
-
-  /*
-   * A field manager sees the findings of their own locations here, as on every
-   * other card and in the register (#7/#24) — the same location names the
-   * register filters by. Nothing is asked until we know whose findings to ask
-   * for, and a scope that could not be read matches nothing, not everything.
-   */
-  const roleNames = roles.map((r) => r.name)
-  const scoped = hasPrivilege(roleNames, ['field manager']) && !hasPrivilege(roleNames, CENTRAL_ROLES, isGod)
-  const ready = !rolesLoading && (!scoped || !!scope || scopeFailed)
-  const locationFilter = React.useMemo((): unknown => {
-    if (!scoped) return undefined
-    const mine = scope?.fieldManagerLocationNames ?? []
-    // An empty list means "no filter" in this dialect; every finding has a location, so isNull is "none".
-    return mine.length > 0 ? mine : { operator: 'isNull', value: true }
-  }, [scoped, scope])
-
-  // Only the newest request may fill the card when the date window changes quickly.
-  const requestSeq = React.useRef(0)
-
-  React.useEffect(() => {
-    if (!ready) return
-    const a = (actions as any).GET_FIVE_S_FINDINGS
-    if (!a?.start) return
-    const mine = ++requestSeq.current
-    setLoading(true)
-    a.start({
-      payload: {
-        page: 1,
-        limit: 30,
-        orderBy: 'created_at',
-        orderDirection: 'desc',
-        // The dashboard's date window, on the same column the Excel export filters.
-        filters: {
-          status: 'closed',
-          location_name: locationFilter,
-          detected_date_gte: dateFrom || undefined,
-          detected_date_lte: dateTo || undefined,
-        },
-      },
-      onAfterHandle: (resp: any) => {
-        if (mine !== requestSeq.current) return
-        const root = resp?.data
-        const arr: FindingPhotoRow[] = root?.data ?? (Array.isArray(root) ? root : [])
-        setRows((arr ?? []).filter((f) => sidePhotos(f, 'before').length > 0 && sidePhotos(f, 'after').length > 0))
-        setLoading(false)
-      },
-      onErrorHandle: () => {
-        if (mine !== requestSeq.current) return
-        setRows([])
-        setLoading(false)
-      },
-    })
-    // `actions` is new on every render; see fetchData below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, locationFilter, dateFrom, dateTo])
-
-  if (loading) return <div className="text-xs text-slate-600 dark:text-slate-400">Yükleniyor...</div>
-  if (rows.length === 0)
-    return <div className="text-xs text-slate-600 dark:text-slate-400">Öncesi/sonrası fotoğraflı kapatılmış bulgu bulunamadı.</div>
-
-  return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {rows.slice(0, 12).map((f) => {
-        const before = photoUrl(sidePhotos(f, 'before')[0])
-        const after = photoUrl(sidePhotos(f, 'after')[0])
-        return (
-          <div key={f.id} className="rounded-lg border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-950/40 p-2">
-            <div className="mb-1.5 flex items-center justify-between text-[11px]">
-              <span className="text-slate-800 dark:text-slate-200 truncate">{f.location_name ?? '-'}</span>
-              <span className="text-slate-500 dark:text-slate-400">#{f.finding_no ?? '-'}</span>
-            </div>
-            <div className="grid grid-cols-2 gap-1.5">
-              <div>
-                <div className="mb-0.5 text-[11px] text-rose-700 dark:text-rose-300">Önce</div>
-                {before ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={before} alt="önce" className="h-24 w-full rounded object-cover" loading="lazy" />
-                ) : (
-                  <div className="h-24 rounded bg-slate-200 dark:bg-slate-800" />
-                )}
-              </div>
-              <div>
-                <div className="mb-0.5 text-[11px] text-emerald-700 dark:text-emerald-300">Sonra</div>
-                {after ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={after} alt="sonra" className="h-24 w-full rounded object-cover" loading="lazy" />
-                ) : (
-                  <div className="h-24 rounded bg-slate-200 dark:bg-slate-800" />
-                )}
-              </div>
-            </div>
-            <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 truncate">{f.finding_type ?? ''}</div>
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-/* ───────────── Factory map heat (rapor 11) ───────────── */
-
-function heatColor(openCount: number, max: number) {
-  if (max <= 0) return '#34d399'
-  const ratio = Math.min(openCount / max, 1)
-  if (ratio >= 0.66) return '#f87171'
-  if (ratio >= 0.33) return '#fbbf24'
-  return '#34d399'
-}
-
-function FactoryMapHeat({ mapHeat }: { mapHeat: Row[] }) {
-  const placed = mapHeat.filter((l) => l.map_x != null && l.map_y != null)
-  const unplaced = mapHeat.filter((l) => l.map_x == null || l.map_y == null)
-  const maxOpen = Math.max(1, ...mapHeat.map((l) => num(l.open_findings)))
-
-  return (
-    <div className="space-y-3">
-      <div className="relative w-full overflow-hidden rounded-lg border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-950/60" style={{ aspectRatio: '16/9' }}>
-        {/* Kroki placeholder — gerçek kroki görseli eklendiğinde arka plana konabilir */}
-        <div className="absolute inset-0 grid grid-cols-8 grid-rows-4 opacity-20">
-          {Array.from({ length: 32 }).map((_, i) => (
-            <div key={i} className="border border-slate-300 dark:border-slate-700" />
-          ))}
-        </div>
-        <div className="absolute left-2 top-2 text-xs text-slate-600 dark:text-slate-300">
-          Fabrika Krokisi (lokasyon koordinatları Ana Veri Yönetimi'nden girilebilir)
-        </div>
-        {placed.map((l) => (
-          <div
-            key={str(l.id)}
-            className="absolute -translate-x-1/2 -translate-y-1/2"
-            style={{ left: `${num(l.map_x)}%`, top: `${num(l.map_y)}%` }}
-            title={`${str(l.name)} — Açık: ${num(l.open_findings)}, Toplam: ${num(l.total_findings)}${l.avg_close_days != null ? `, Ort. kapama: ${l.avg_close_days} gün` : ''}`}
-          >
-            <div
-              className="flex items-center justify-center rounded-full font-bold text-slate-950 shadow-lg"
-              style={{
-                backgroundColor: heatColor(num(l.open_findings), maxOpen),
-                width: 28 + Math.min(num(l.open_findings), 10) * 2,
-                height: 28 + Math.min(num(l.open_findings), 10) * 2,
-                fontSize: 12,
-              }}
-            >
-              {num(l.open_findings)}
-            </div>
-            <div className="mt-0.5 max-w-[80px] truncate text-center text-[9px] text-slate-700 dark:text-slate-300">{str(l.name)}</div>
-          </div>
-        ))}
-        {placed.length === 0 && (
-          <div className="absolute inset-0 flex items-center justify-center text-xs text-slate-500 dark:text-slate-400">
-            Henüz koordinatı girilmiş lokasyon yok.
-          </div>
-        )}
-      </div>
-
-      {unplaced.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {unplaced.map((l) => (
-            <span
-              key={str(l.id)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-950/40 px-2 py-1 text-[11px] text-slate-700 dark:text-slate-300"
-              title="Kroki koordinatı girilmemiş"
-            >
-              <span
-                className="h-2.5 w-2.5 rounded-full"
-                style={{ backgroundColor: heatColor(num(l.open_findings), maxOpen) }}
-              />
-              {str(l.name)} ({num(l.open_findings)})
-            </span>
-          ))}
-        </div>
-      )}
-    </div>
-  )
 }
 
 /* ───────────── Main dashboard ───────────── */
@@ -473,46 +197,12 @@ export function ReportsDashboard({ compact = false }: { compact?: boolean }) {
     return pivot(rows, 'location_name', 'status_label', 'count')
   }, [data])
 
-  const totals = React.useMemo(() => {
-    const summary = data?.departmentSummary ?? []
-    const auditCount = summary.reduce((s, r) => s + num(r.audit_count), 0)
-    const open = summary.reduce((s, r) => s + num(r.open_findings), 0)
-    const inProgress = summary.reduce((s, r) => s + num((r as { in_progress_findings?: unknown }).in_progress_findings), 0)
-    const closed = summary.reduce((s, r) => s + num(r.closed_findings), 0)
-    const overdue = data?.overdueActions?.length ?? 0
-    const trend = data?.scoreTrend ?? []
-    const last = trend[trend.length - 1]
-    return {
-      auditCount,
-      open,
-      inProgress,
-      closed,
-      overdue,
-      lastAvg: last ? num(last.avg_total).toFixed(1) : '-',
-      /*
-       * How long a finding stays open, in days.
-       *
-       * The backend has always computed this per location, but it only ever
-       * reached the screen as the hover text of a factory-map marker — and the
-       * map is empty until someone enters coordinates. It was also always
-       * null: nothing stamped `completed_at`, so a closed finding carried no
-       * closing date. Both are fixed, so the number is worth showing where it
-       * can be read. Locations that have closed nothing are left out rather
-       * than counted as zero, which would drag the average toward "instant".
-       */
-      avgCloseDays: (() => {
-        const withDays = (data?.mapHeat ?? []).filter(
-          (l) => (l as { avg_close_days?: unknown }).avg_close_days != null,
-        )
-        if (withDays.length === 0) return null
-        const total = withDays.reduce(
-          (sum, l) => sum + num((l as { avg_close_days?: unknown }).avg_close_days),
-          0,
-        )
-        return total / withDays.length
-      })(),
-    }
-  }, [data])
+  const totals = summaryTotals({
+    departmentSummary: data?.departmentSummary ?? [],
+    scoreTrend: data?.scoreTrend ?? [],
+    overdueActions: data?.overdueActions ?? [],
+    mapHeat: data?.mapHeat ?? [],
+  })
 
   if (error) {
     return (
@@ -570,26 +260,7 @@ export function ReportsDashboard({ compact = false }: { compact?: boolean }) {
       </div>
 
       {/* Özet kartlar (rapor 2 + 10 özet) */}
-      {/*
-        Six cards, not five: with only "Açık" and "Kapalı" and closed meaning
-        "not open", the in-progress findings were folded into the closed number.
-        Now each status is counted as itself and the three add up to the total.
-      */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
-        <StatCard label="Toplam Denetim" value={String(totals.auditCount)} />
-        <StatCard label="Son Dönem Ort. Puan" value={String(totals.lastAvg)} tone={Number(totals.lastAvg) >= 75 ? 'good' : 'warn'} />
-        <StatCard label="Açık Bulgu" value={String(totals.open)} tone="warn" />
-        <StatCard label="Devam Eden" value={String(totals.inProgress)} tone="warn" />
-        <StatCard label="Kapalı Bulgu" value={String(totals.closed)} tone="good" />
-        <StatCard label="Termin Geçmiş" value={String(totals.overdue)} tone={totals.overdue > 0 ? 'bad' : 'good'} />
-        <StatCard
-          label="Ort. Kapanma"
-          value={totals.avgCloseDays == null ? '—' : `${totals.avgCloseDays.toFixed(1)} gün`}
-          tone={
-            totals.avgCloseDays == null ? undefined : totals.avgCloseDays <= 14 ? 'good' : 'warn'
-          }
-        />
-      </div>
+      <SummaryCards totals={totals} />
 
       {/* Rapor 7: Puan trendi */}
       <Card title="5S Puan Trendi" subtitle="Denetim dönemlerine göre ortalama puan — hedef karşılaştırmalı" {...exp('scoreTrend')}>
@@ -725,38 +396,8 @@ export function ReportsDashboard({ compact = false }: { compact?: boolean }) {
         </Card>
 
         {/* Rapor 8: Denetim planına uyum */}
-        <Card title="Denetim Planına Uyum" subtitle="Plan durumları ve katılım bilgisi" {...exp('planCompliance')}>
-          <div tabIndex={0} role="region" aria-label="Denetim planına uyum tablosu" className="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500">
-            <table className="min-w-full text-left text-xs text-slate-800 dark:text-slate-200">
-              <thead className="text-[11px] uppercase tracking-wide text-slate-600 dark:text-slate-400">
-                <tr>
-                  <th className="px-3 py-2">Durum</th>
-                  <th className="px-3 py-2 text-center">Plan</th>
-                  <th className="px-3 py-2 text-center">Denetçi Katıldı</th>
-                  <th className="px-3 py-2 text-center">Saha Sor. Katıldı</th>
-                  <th className="px-3 py-2 text-center">Saha Sor. Katılmadı</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(data?.planCompliance ?? []).map((r, i) => (
-                  <tr key={i} className="border-t border-slate-300 dark:border-slate-800/80">
-                    <td className="px-3 py-2">
-                      {str(r.status) === 'planned' ? 'Planlandı' : str(r.status) === 'pending_approval' ? 'Onay Bekliyor' : str(r.status) === 'rejected' ? 'Düzeltme Bekliyor' : str(r.status) === 'completed' ? 'Tamamlandı' : str(r.status) === 'cancelled' ? 'İptal' : str(r.status)}
-                    </td>
-                    <td className="px-3 py-2 text-center">{num(r.count)}</td>
-                    <td className="px-3 py-2 text-center text-emerald-700 dark:text-emerald-300">{num(r.auditor_attended)}</td>
-                    <td className="px-3 py-2 text-center text-emerald-700 dark:text-emerald-300">{num(r.field_manager_attended)}</td>
-                    <td className="px-3 py-2 text-center text-rose-700 dark:text-rose-300">{num(r.field_manager_missed)}</td>
-                  </tr>
-                ))}
-                {(data?.planCompliance ?? []).length === 0 && (
-                  <tr>
-                    <td colSpan={5} className="px-3 py-4 text-center text-slate-500 dark:text-slate-400">Veri yok.</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+        <Card title="Denetim Planına Uyum" subtitle="Planlanan tarihi seçili aralıkta olan planların durumu ve katılım bilgisi" {...exp('planCompliance')}>
+          <PlanComplianceTable rows={data?.planCompliance ?? []} loading={loading} />
         </Card>
       </div>
 
@@ -798,40 +439,8 @@ export function ReportsDashboard({ compact = false }: { compact?: boolean }) {
       </Card>
 
       {/* Rapor 4: Termin geçmiş aksiyonlar */}
-      <Card title="Termin Tarihi Geçmiş Aksiyonlar" subtitle="Termini geçmiş, hâlâ açık bulgular" {...exp('overdueActions')}>
-        <div tabIndex={0} role="region" aria-label="Termini geçmiş aksiyonlar tablosu" className="max-h-80 overflow-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500">
-          <table className="min-w-full text-left text-xs text-slate-800 dark:text-slate-200">
-            <thead className="sticky top-0 bg-white dark:bg-slate-900 text-[11px] uppercase tracking-wide text-slate-600 dark:text-slate-400">
-              <tr>
-                <th className="px-3 py-2">No</th>
-                <th className="px-3 py-2">Lokasyon</th>
-                <th className="px-3 py-2">Tip</th>
-                <th className="px-3 py-2">Aksiyon</th>
-                <th className="px-3 py-2">Termin</th>
-                <th className="px-3 py-2 text-center">Gecikme</th>
-                <th className="px-3 py-2">Sorumlu</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(data?.overdueActions ?? []).map((r) => (
-                <tr key={str(r.id)} className="border-t border-slate-300 dark:border-slate-800/80">
-                  <td className="px-3 py-2 text-slate-600 dark:text-slate-400">{num(r.finding_no)}</td>
-                  <td className="px-3 py-2">{str(r.location_name)}</td>
-                  <td className="px-3 py-2 text-sky-700 dark:text-sky-300">{str(r.finding_type)}</td>
-                  <td className="px-3 py-2 max-w-[240px] truncate" title={str(r.action_to_take)}>{str(r.action_to_take) || '-'}</td>
-                  <td className="px-3 py-2">{str(r.due_date).slice(0, 10)}</td>
-                  <td className="px-3 py-2 text-center font-semibold text-rose-700 dark:text-rose-300">{num(r.overdue_days)} gün</td>
-                  <td className="px-3 py-2">{str(r.responsible_name) || '-'}</td>
-                </tr>
-              ))}
-              {(data?.overdueActions ?? []).length === 0 && (
-                <tr>
-                  <td colSpan={7} className="px-3 py-4 text-center text-slate-500 dark:text-slate-400">Termini geçmiş açık aksiyon yok. 🎉</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+      <Card title="Termin Tarihi Geçmiş Aksiyonlar" subtitle="Termini geçmiş, henüz kapatılmamış bulgular (Açık ve Devam Ediyor)" {...exp('overdueActions')}>
+        <OverdueTable rows={data?.overdueActions ?? []} loading={loading} />
       </Card>
 
       {!compact && (
@@ -844,8 +453,8 @@ export function ReportsDashboard({ compact = false }: { compact?: boolean }) {
           </Card>
 
           {/* Rapor 11: Fabrika krokisi ısı haritası */}
-          <Card title="Fabrika Krokisi — Bulgu Isı Haritası" subtitle="Açık bulgu sayısına göre kırmızı/sarı/yeşil; büyüklük yoğunluğu gösterir" {...exp('mapHeat')}>
-            <FactoryMapHeat mapHeat={data?.mapHeat ?? []} />
+          <Card title="Fabrika Krokisi — Bulgu Isı Haritası" subtitle="Tüm zamanlar (tarih aralığından bağımsız). Açık bulgu sayısına göre kırmızı/sarı/yeşil; büyüklük yoğunluğu gösterir" {...exp('mapHeat')}>
+            <FactoryMapHeat mapHeat={data?.mapHeat ?? []} loading={loading} />
           </Card>
 
           {/* Rapor 3: Önce / Sonra fotoğraflı rapor */}
@@ -856,7 +465,7 @@ export function ReportsDashboard({ compact = false }: { compact?: boolean }) {
           */}
           <Card
             title="Önce / Sonra Fotoğraflı Bulgular"
-            subtitle="Kapatılmış bulguların iyileştirme fotoğrafları"
+            subtitle={`Kapatılmış bulguların iyileştirme fotoğrafları. En yeni ${BEFORE_AFTER_SHOWN} bulgu gösterilir; Excel tümünü listeler.`}
             onExport={() =>
               exportSection('closedFindings', '/reports/findings.xlsx', { status: 'closed', with_photos: '1' })
             }

@@ -1,27 +1,10 @@
 import { describe, expect, it } from 'bun:test'
-import { peakOf, series, sparkPoints, spanMinutes, statsOf, valueAt } from './chart'
+import { series, sparkPoints, spanMinutes, statsOf } from './chart'
 
 const snap = (ts: number, cpu: number, rpm: number, p95 = 10, err = 0) => ({
   timestamp: ts,
   system: { cpu: { usage: cpu } },
   application: { requests: { perMinute: rpm }, responseTime: { p95 }, errors: { rate: err } },
-})
-
-describe('valueAt', () => {
-  it('reads a nested metric', () => {
-    expect(valueAt(snap(1, 31.2, 40), 'system.cpu.usage')).toBe(31.2)
-  })
-
-  it('answers null for a path that is not there, rather than NaN', () => {
-    for (const path of ['system.gpu.usage', 'nope', 'system.cpu', 'system.cpu.usage.deeper']) {
-      expect(valueAt(snap(1, 1, 1), path)).toBeNull()
-    }
-  })
-
-  it('refuses a non-finite reading', () => {
-    expect(valueAt({ a: { b: Number.NaN } }, 'a.b')).toBeNull()
-    expect(valueAt({ a: { b: 'yüksek' } }, 'a.b')).toBeNull()
-  })
 })
 
 describe('series', () => {
@@ -77,23 +60,6 @@ describe('sparkPoints', () => {
     // Against a 100 ceiling, 50 sits halfway — not at the top.
     const pts = sparkPoints([50], 100, 20, 100).split(',')
     expect(Number(pts[1])).toBeCloseTo(10, 1)
-  })
-})
-
-describe('peakOf', () => {
-  it('reports the busiest minute with the numbers from that moment', () => {
-    const peak = peakOf([snap(1, 20, 40, 12, 0), snap(2, 74, 900, 210, 1.5), snap(3, 22, 60, 14, 0)])
-    expect(peak?.requestsPerMinute).toBe(900)
-    expect(peak?.cpu).toBe(74)
-    expect(peak?.responseTime).toBe(210)
-    expect(peak?.errorRate).toBe(1.5)
-    expect(peak?.at).toBe(2)
-  })
-
-  it('answers null for an install that has served nothing', () => {
-    // Better to say "not measured yet" than to project capacity from idle.
-    expect(peakOf([])).toBeNull()
-    expect(peakOf([snap(1, 5, 0)])).toBeNull()
   })
 })
 

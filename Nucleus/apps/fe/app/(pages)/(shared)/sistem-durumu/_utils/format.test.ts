@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { checkTone, formatBytes, formatUptime, percent, usageTone } from './useSystemStatus'
+import { checkTone, formatBytes, formatUptime, percent, usageTone } from './format'
 
 describe('formatBytes', () => {
   it('scales to the unit a person reads', () => {
@@ -11,7 +11,7 @@ describe('formatBytes', () => {
 
   it('shows a dash rather than NaN when the metric is absent', () => {
     for (const v of [undefined, null, Number.NaN, Number.POSITIVE_INFINITY]) {
-      expect(formatBytes(v as number)).toBe('—')
+      expect(formatBytes(v)).toBe('—')
     }
   })
 })

@@ -1488,6 +1488,7 @@
     },
     "endpoints": {
       "enabled": true,
+      "allowRoles": ["Super Admin"],
       "snapshot": {
         "enabled": true
       },
@@ -1503,6 +1504,8 @@
     },
     "serverLogs": {
       "enabled": true,
+      "allowRoles": ["Super Admin"],
+      "allowClear": false,
       "capacity": 2000
     }
   }

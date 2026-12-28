@@ -95,8 +95,17 @@ export const ROUTE_REQUIREMENTS: RouteRequirement[] = [
      */
     id: "developer-tools",
     match: (p) =>
-      startsWithAny(p, ["/generic-api", "/drizzle-tables", "/logs", "/sistem-durumu"]),
+      startsWithAny(p, ["/generic-api", "/drizzle-tables", "/sistem-durumu"]),
     allows: (roles) => isSuperAdmin(roles) || isKeyUser(roles),
+  },
+  {
+    /*
+     * "Denetim Kayıtları". nucleus keeps no claim for `audit_logs`, so its
+     * server answers only the godmin role: the key users, not Super Admin.
+     */
+    id: "change-log",
+    match: (p) => startsWithAny(p, ["/logs"]),
+    allows: isKeyUser,
   },
   {
     /*

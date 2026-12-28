@@ -889,7 +889,6 @@ describe('master data an open plan still uses', () => {
     }
     for (const r of [
       req('DELETE', '/fiveSFindingTypes/x'),
-      req('DELETE', '/fiveSAuditPlans/x'),
       req('DELETE', '/fiveSLocations'),
       req('GET', LOC),
     ]) {

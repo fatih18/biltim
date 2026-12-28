@@ -10,6 +10,7 @@ import { createPhotoEmbedder } from './findingPhotos'
 import { decideLocationForm } from './locationFormAccess'
 import { loadFormAudits } from './locationFormAudits'
 import { loadFormFindings } from './locationFormFindings'
+import { loadSheetSource, sheetSteps } from './locationFormQuestions'
 import { cleanName, nameOf, placeInYear } from './locationMatch'
 import { oneAtATime, photoNote, REPORT_PHOTO_LIMITS } from './photoReport'
 
@@ -30,8 +31,6 @@ const MONTHS_TR = [
   'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
   'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
 ]
-const RATING_TR: Record<string, string> = { good: 'İyi', medium: 'Orta', bad: 'Kötü' }
-const RATING_FACTOR: Record<string, number> = { good: 1, medium: 0.5, bad: 0 }
 
 const thin = { style: 'thin' as const, color: { argb: 'FF9CA3AF' } }
 const BOX = { top: thin, left: thin, bottom: thin, right: thin }
@@ -89,31 +88,11 @@ async function buildForm(
   const place = await placeInYear(askedName, { from, to })
   const locationName = place.name
   const audits = await loadFormAudits(place, { from, to }, auditId, completedOnly)
-  const [findings, steps, questions, sorumlu] = await Promise.all([
+  const [findings, sheets, sorumlu] = await Promise.all([
     loadFormFindings(place, { from, to }, audits.map((a) => String(a.id)), auditId),
-    query(`select code, title, max_score, "order" from five_s_steps where is_active order by "order"`),
-    query(
-      `select q.external_id, q."order", q.text, q.max_score, s.code as step_code
-         from five_s_questions q join five_s_steps s on s.id = q.step_id
-        where q.is_active order by s."order", q."order"`
-    ),
+    loadSheetSource(audits.map((a) => String(a.id))),
     responsibleNames(place.ids),
   ])
-
-  const answersByAudit = new Map<string, Map<string, Row>>()
-  if (audits.length > 0) {
-    const rows = await query(
-      `select audit_id, question_id, rating, explanation from five_s_audit_answers
-        where is_active and audit_id = any($1::uuid[])`,
-      [audits.map((a) => String(a.id))]
-    )
-    for (const r of rows) {
-      const key = String(r.audit_id)
-      const m = answersByAudit.get(key) ?? new Map<string, Row>()
-      m.set(String(r.question_id), r)
-      answersByAudit.set(key, m)
-    }
-  }
 
   /*
    * Whether each audit's plan records the field manager (or whoever they
@@ -241,13 +220,6 @@ async function buildForm(
 
   /* ── 5S Denetim Formu (<ay>) — one per audit ── */
   const usedNames = new Set<string>()
-  const questionsByStep = new Map<string, Row[]>()
-  for (const qq of questions) {
-    const list = questionsByStep.get(String(qq.step_code)) ?? []
-    list.push(qq)
-    questionsByStep.set(String(qq.step_code), list)
-  }
-
   for (const a of audits) {
     const key = toDateKey(a.audit_date)
     const month = MONTHS_TR[Number(key.slice(5, 7)) - 1] ?? key
@@ -288,17 +260,10 @@ async function buildForm(
     }
     row += 1
 
-    const answers = answersByAudit.get(String(a.id)) ?? new Map<string, Row>()
     const summary: Array<[string, number]> = []
-    for (const step of steps) {
-      const code = String(step.code)
-      const list = questionsByStep.get(code) ?? []
-      const stepMax = Number(step.max_score ?? 20)
-      const rawMax = list.reduce((s, qq) => s + Number(qq.max_score ?? 0), 0)
-      const scale = rawMax > 0 ? stepMax / rawMax : 0
-
+    for (const step of sheetSteps(sheets, String(a.id))) {
       const h = ws.getRow(row)
-      h.values = [String(step.title ?? code), '', 'Açıklama', 'İyi/Orta/Kötü', 'Puan']
+      h.values = [step.title, '', 'Açıklama', 'İyi/Orta/Kötü', 'Puan']
       ws.mergeCells(`A${row}:B${row}`)
       h.font = { bold: true }
       h.eachCell((c) => {
@@ -307,19 +272,9 @@ async function buildForm(
       })
       row += 1
 
-      for (const qq of list) {
-        const ans = answers.get(String(qq.external_id))
-        const rating = String(ans?.rating ?? '')
-        const points =
-          rating in RATING_FACTOR ? Number(qq.max_score ?? 0) * RATING_FACTOR[rating]! * scale : null
+      for (const asked of step.rows) {
         const qr = ws.getRow(row)
-        qr.values = [
-          Number(qq.order ?? 0),
-          String(qq.text ?? ''),
-          String(ans?.explanation ?? ''),
-          RATING_TR[rating] ?? '',
-          points,
-        ]
+        qr.values = [asked.order ?? '', asked.text, asked.explanation, asked.rating, asked.points]
         qr.alignment = { vertical: 'top', wrapText: true }
         qr.getCell(5).numFmt = '0.00'
         qr.eachCell({ includeEmpty: true }, (c, n) => {
@@ -329,20 +284,20 @@ async function buildForm(
       }
 
       // The stored step score: it carries the plant's rules (e.g. 5.1 → step 5 = 0).
-      const stored = Number(a[`score_${code.toLowerCase()}`] ?? 0)
-      ws.getCell(`D${row}`).value = `Toplam Puan ( ${stepMax} )`
+      const stored = Number(a[`score_${step.code.toLowerCase()}`] ?? 0)
+      ws.getCell(`D${row}`).value = `Toplam Puan ( ${step.max} )`
       ws.getCell(`D${row}`).font = { bold: true }
       ws.getCell(`E${row}`).value = stored
       ws.getCell(`E${row}`).numFmt = '0.00'
       ws.getCell(`E${row}`).font = { bold: true }
-      summary.push([String(step.title ?? code), stored])
+      summary.push([step.title, stored])
       row += 2
     }
 
     const attendanceNote = auditAttendanceNote({
       attended: attendedByPlan.get(String(a.plan_id ?? '')) ?? null,
       total: Number(a.total_score ?? 0),
-      hasAnswers: answers.size > 0,
+      hasAnswers: sheets.answers.has(String(a.id)),
     })
     if (attendanceNote) {
       ws.getCell(`A${row}`).value = attendanceNote

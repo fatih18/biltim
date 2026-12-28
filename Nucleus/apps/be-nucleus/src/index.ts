@@ -47,7 +47,8 @@ const config: CreateNucleusServerOptions['config'] = {
   ),
   schema: './src/drizzle/schema.ts',
   relations: './src/drizzle/relations.ts',
-  swagger: { path: '/docs' },
+  // The whole API description, open without a session (nucleus lists /docs as public): not on a production server.
+  swagger: { path: '/docs', enabled: process.env.NODE_ENV !== 'production' },
 }
 
 async function main() {
@@ -92,7 +93,7 @@ async function main() {
   startNoticeWorker()
 
   console.log(`\n✅ Biltim API listening on http://localhost:${port}`)
-  console.log(`📘 Docs: http://localhost:${port}/docs`)
+  if (config.swagger?.enabled) console.log(`📘 Docs: http://localhost:${port}/docs`)
   console.log(`💚 Health: http://localhost:${port}/health\n`)
 }
 

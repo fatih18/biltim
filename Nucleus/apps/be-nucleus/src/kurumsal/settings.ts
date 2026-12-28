@@ -83,7 +83,7 @@ const BARE_DOMAIN = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9
 
 export const isProfileId = (value: string): value is ProfileId => PROFILE_IDS.some((id) => id === value)
 
-function parsedHttpUrl(text: string): URL | null {
+export function parsedHttpUrl(text: string): URL | null {
   try {
     const url = new URL(text)
     return url.protocol === 'https:' || url.protocol === 'http:' ? url : null

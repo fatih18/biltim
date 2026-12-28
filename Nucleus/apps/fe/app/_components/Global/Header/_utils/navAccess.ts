@@ -5,6 +5,8 @@ export type NavAccess = {
   canSeeUsers: boolean
   canSeeMaster: boolean
   canSeeIntegrations: boolean
+  canSeeSystemStatus: boolean
+  canSeeChangeLog: boolean
   isAuditorOnly: boolean
 }
 
@@ -27,6 +29,9 @@ function isVisibleItem(item: HeaderNavItem, access: NavAccess): boolean {
   if (isUsersItem && !access.canSeeUsers) return false
   // Entegrasyonlar (Microsoft sign-in and mail credentials): Merkez Ekip and the system account.
   if (item.id === 'entegrasyonlar' && !access.canSeeIntegrations) return false
+  // Only the accounts `routeAccess` lets open the screen and the server answers.
+  if (item.id === 'sistem-durumu' && !access.canSeeSystemStatus) return false
+  if (item.id === 'logs' && !access.canSeeChangeLog) return false
   if (!access.canSeeMaster && (MASTER_IDS.has(item.id) || inSection(item.href, MASTER_SECTIONS))) {
     return false
   }
@@ -49,6 +54,8 @@ export function visibleCategories(
         ? { ...category, items: category.items.filter((item) => isVisibleItem(item, access)) }
         : category
     )
+    // A group whose every entry is hidden would open an empty menu.
+    .filter((category) => category.items === undefined || category.items.length > 0)
 }
 
 export function visibleItems(items: HeaderNavItem[], access: NavAccess): HeaderNavItem[] {

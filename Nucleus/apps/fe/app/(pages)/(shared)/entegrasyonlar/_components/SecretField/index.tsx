@@ -19,6 +19,8 @@ export type SecretFieldProps = {
   deleteMessage: string;
   /** A ready value one press can put in the box (this site's callback address). */
   suggestion?: { label: string; value: string };
+  /** Why the value cannot be saved; while it returns a text, saving is off and the text is shown. */
+  problemOf?: (value: string) => string | null;
   /** Checks of the value being typed, shown under the box. */
   renderWarnings?: (draft: string) => ReactNode;
 };
@@ -30,7 +32,7 @@ export type SecretFieldProps = {
  * value entered here can be removed again, which falls back to the server's
  * environment variable or default, if there is one.
  */
-export function SecretField({ slot, text, kind, deleteMessage, suggestion, renderWarnings }: SecretFieldProps) {
+export function SecretField({ slot, text, kind, deleteMessage, suggestion, problemOf, renderWarnings }: SecretFieldProps) {
   const actions = useGenericApiActions();
   const store = useIntegrationsStore();
   const [draft, setDraft] = useState("");
@@ -39,11 +41,14 @@ export function SecretField({ slot, text, kind, deleteMessage, suggestion, rende
   const deleting = actions.SECRET_DELETE?.state?.isPending === true;
   const current = slot.secret ? slot.preview : slot.value;
   const changed = changedText(slot.rotatedAt, slot.version);
+  // What is typed is checked; with an empty box, what is already stored.
+  const problem = problemOf?.(draft.trim() || current) ?? null;
+  const blocked = draft.trim() !== "" && problem !== null;
 
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const value = draft.trim();
-    if (!value || saving) return;
+    if (!value || saving || blocked) return;
     actions.SECRET_SET?.start({
       payload: { scope: slot.scope, key: slot.key, value, kind },
       onAfterHandle: () => {
@@ -103,6 +108,8 @@ export function SecretField({ slot, text, kind, deleteMessage, suggestion, rende
           placeholder={text.placeholder}
           autoComplete="off"
           spellCheck={false}
+          aria-invalid={blocked}
+          aria-describedby={problem ? `${inputId}-problem` : undefined}
           className="h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 font-mono text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:ring-sky-400/30 sm:flex-1"
         />
         <div className="flex flex-wrap gap-2 sm:flex-nowrap">
@@ -117,7 +124,7 @@ export function SecretField({ slot, text, kind, deleteMessage, suggestion, rende
           ) : null}
           <button
             type="submit"
-            disabled={!draft.trim() || saving}
+            disabled={!draft.trim() || saving || blocked}
             className="h-11 min-w-11 flex-1 rounded-lg bg-sky-700 px-4 text-sm font-semibold text-white hover:bg-sky-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400 sm:flex-none"
           >
             {saving ? "Kaydediliyor..." : "Kaydet"}
@@ -134,6 +141,11 @@ export function SecretField({ slot, text, kind, deleteMessage, suggestion, rende
           ) : null}
         </div>
       </form>
+      {problem ? (
+        <p id={`${inputId}-problem`} role="alert" className="text-xs font-medium leading-relaxed text-rose-700 dark:text-rose-300">
+          {blocked ? problem : `Kayıtlı değer geçersiz. ${problem}`}
+        </p>
+      ) : null}
       {renderWarnings ? renderWarnings(draft) : null}
     </li>
   );

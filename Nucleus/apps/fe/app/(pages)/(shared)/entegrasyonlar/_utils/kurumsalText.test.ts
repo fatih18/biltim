@@ -10,6 +10,17 @@ function view(patch: Partial<KurumsalView>, active: Record<string, string | bool
   return { ...base, ...patch };
 }
 
+describe("invalid addresses", () => {
+  test("are named in Turkish beside the missing ones", () => {
+    const text = kurumsalReadiness(view({}, { missing: ["clientId"], invalid: ["issuer", "redirectUri"], ready: false }));
+    expect(text.detail).toContain("Eksik: Client ID. Geçersiz adres: IdP adresi, Redirect URL.");
+  });
+
+  test("are still named when the environment is otherwise ready", () => {
+    expect(kurumsalReadiness(view({}, { missing: [], invalid: ["tokenUrl"], ready: true })).detail).toContain("Geçersiz adres: Token adresi.");
+  });
+});
+
 describe("kurumsalReadiness", () => {
   test("store unavailable: needs the system administrator", () => {
     const text = kurumsalReadiness(view({ storeAvailable: false }));

@@ -77,7 +77,7 @@ export function createPhotoEmbedder(
      * (a filename read again at write time, a cast) are worse: the first fails
      * the whole export if a file vanishes in between, the second hides the
      * mismatch. The string is a third larger than the file; `bytes` below
-     * counts the file, so the cap holds about 200 MB of strings.
+     * counts the picture, so the cap holds about 110 MB of strings.
      */
     const image = {
       imageId: workbook.addImage({ base64: read.buffer.toString('base64'), extension: read.extension }),

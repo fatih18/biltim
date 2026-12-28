@@ -1,5 +1,6 @@
 import type { MailProvider } from "@/app/_utils/mailStatus";
 import { type SlotView, findSlot } from "./secretSlots";
+import { mailPortProblem } from "./mailPort";
 import type { FieldText } from "./slotText";
 
 /*
@@ -24,6 +25,8 @@ export type MailFieldDef = {
 	/** Nothing can be sent without it. */
 	required: boolean;
 	text: FieldText;
+	/** Why a typed value cannot be saved, or null. */
+	problem?: (value: string) => string | null;
 };
 
 export type MailProviderDef = {
@@ -71,6 +74,7 @@ const SMTP: MailProviderDef = {
 			key: "port",
 			kind: "text",
 			required: false,
+			problem: mailPortProblem,
 			text: {
 				label: "Port",
 				hint: "Boş bırakılırsa 587 (STARTTLS). 465 doğrudan TLS demektir.",

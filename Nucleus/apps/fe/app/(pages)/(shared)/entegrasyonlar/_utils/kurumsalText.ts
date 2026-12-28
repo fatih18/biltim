@@ -1,4 +1,4 @@
-import { missingLabel } from "./kurumsalFieldText";
+import { invalidText, missingLabel } from "./kurumsalFieldText";
 import { idpFailureText } from "./kurumsalSamlText";
 import type { KurumsalTestView } from "./kurumsalResults";
 import { profileOf, type KurumsalView } from "./kurumsalSettings";
@@ -38,8 +38,10 @@ export function kurumsalReadiness(view: KurumsalView): ReadinessText {
         "Sunucuda değerleri saklayan şifreleme anahtarı yok. Bu ekranın çözemediği tek durum: sistem yöneticisinin sunucuyu bu anahtarla yapılandırması gerekir; sonra bu ekrandan devam edin.",
     };
   }
+  const invalid = invalidText(active.invalid);
   if (!active.ready) {
-    const missing = active.missing.length > 0 ? `Eksik: ${active.missing.map(missingLabel).join(", ")}.` : "Ayarlar tamam değil.";
+    const parts = [active.missing.length > 0 ? `Eksik: ${active.missing.map(missingLabel).join(", ")}.` : "", invalid].filter(Boolean);
+    const missing = parts.join(" ") || "Ayarlar tamam değil.";
     return {
       ready: false,
       headline: `Kurumsal giriş kapalı: ${env} ortamı eksik`,
@@ -50,13 +52,13 @@ export function kurumsalReadiness(view: KurumsalView): ReadinessText {
     return {
       ready: false,
       headline: `${env} ortamı tamam, giriş kapalı`,
-      detail: "Tüm değerler kayıtlı. Bağlantıyı deneyin, sonra \"Kurumsal girişi aç\" anahtarını açın.",
+      detail: invalid || "Tüm değerler kayıtlı. Bağlantıyı deneyin, sonra \"Kurumsal girişi aç\" anahtarını açın.",
     };
   }
   return {
     ready: true,
     headline: `Kurumsal giriş açık (${env} ortamı)`,
-    detail: `Giriş sayfasında kurumsal giriş düğmesi görünüyor. ${whoSignsIn(active.effective.userType)}`,
+    detail: [`Giriş sayfasında kurumsal giriş düğmesi görünüyor. ${whoSignsIn(active.effective.userType)}`, invalid].filter(Boolean).join(" "),
   };
 }
 
@@ -69,9 +71,9 @@ const FAILURE_TEXT: Record<string, { headline: string; detail: string }> = {
       "Sunucu IdP adresini açamadı. Adresi kontrol edin (https://, doğru ad ve varsa yol) ve uygulama sunucusunun IdP adresine 443 portundan erişebildiğini müşteri bilgi işleminden doğrulayın.",
   },
   discovery_invalid: {
-    headline: "Adres cevap veriyor ama OIDC keşif belgesi değil",
+    headline: "Geçerli bir OIDC keşif belgesi okunamadı",
     detail:
-      "Adresin altındaki /.well-known/openid-configuration geçerli bir belge vermedi. SSO ekibinden doğru temel adresi isteyin; IdP keşif belgesi sunmuyorsa Authorization, Token ve JWKS adreslerini elle girin.",
+      "IdP adresinin altındaki /.well-known/openid-configuration geçerli bir belge vermedi; adresin https:// ile başlayan tam adres olduğunu kontrol edin. SSO ekibinden doğru temel adresi isteyin; IdP keşif belgesi sunmuyorsa Authorization, Token ve JWKS adreslerini elle girin.",
   },
   jwks_unreachable: {
     headline: "İmza anahtarlarına ulaşılamadı",

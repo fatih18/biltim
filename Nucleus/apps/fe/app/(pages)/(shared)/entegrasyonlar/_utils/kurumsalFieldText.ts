@@ -100,3 +100,10 @@ export function missingLabel(name: string): string {
   if (known) return known[1].label;
   return name === "samlIdpMetadata" || name === "idpMetadata" ? "IdP metadata" : name;
 }
+
+/** Names the addresses the server cannot use; empty when there is none. */
+export function invalidText(names: string[]): string {
+  if (names.length === 0) return "";
+  const path = names.includes("samlAcsUrl") ? " ACS URL /auth/kurumsal/saml/acs ile bitmeli." : "";
+  return `Geçersiz adres: ${names.map(missingLabel).join(", ")}. http:// ya da https:// ile başlayan tam adres yazın.${path}`;
+}

@@ -42,10 +42,27 @@ describe('readPhoto', () => {
     expect({ width: photo.width, height: photo.height }).toEqual({ width: 640, height: 480 })
   })
 
-  it('does not read a photo past the budget', async () => {
-    // The report's byte cap: what is left is smaller than this file.
+  it('refuses a photo it cannot reduce to what is left of the budget', async () => {
+    // The report's byte cap: what is left is smaller than this undecodable file.
     expect(await readPhoto(at('big.png'), 10_000)).toBe('over-budget')
     expect(await readPhoto(at('big.png'), 0)).toBe('over-budget')
+  })
+
+  it('holds the reduced copy, not the stored file, against the budget', async () => {
+    // A real JPEG, so there is something to decode and reduce.
+    const bmp = Buffer.alloc(54 + 9000 * 2000, 90)
+    bmp.fill(0, 0, 54)
+    bmp.write('BM', 0, 'ascii')
+    for (const [at, value] of [[10, 54], [14, 40], [18, 3000], [22, 2000]] as const) bmp.writeUInt32LE(value, at)
+    bmp.writeUInt16LE(1, 26)
+    bmp.writeUInt16LE(24, 28)
+    const jpeg = await new Bun.Image(bmp).jpeg({ quality: 100 }).toBuffer()
+    await writeFile(path.join(dir, 'large.jpg'), jpeg)
+    const photo = await readPhoto(at('large.jpg'), jpeg.length - 1)
+    if (!photo || typeof photo === 'string') throw new Error('expected a photo')
+    expect(photo.width).toBe(1600)
+    expect(photo.buffer.length).toBeLessThan(jpeg.length)
+    expect((await Bun.file(at('large.jpg').abs).arrayBuffer()).byteLength).toBe(jpeg.length)
   })
 
   it('tells a format Excel cannot embed from its first bytes, whatever the budget', async () => {

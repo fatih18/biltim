@@ -16,13 +16,13 @@ export type PhotoLimits = { maxFiles: number; maxBytes: number; perSide: number 
 export type PhotoTally = { placed: number; hidden: number; missing: number; unsupported: number; capped: number }
 
 /*
- * Uploaded photos are stored as sent (no downscaling), so an iPad photo is
- * several MB and exceljs holds every embedded picture in memory twice (the
- * workbook, then the zip). 40 MB keeps one export well under the proxy's
- * time limit and the process's memory; what does not fit is counted in the
+ * Each picture is reduced to at most about 256 KB before it goes in
+ * (photoShrink.ts). 300 pictures carry 100 findings with a before and an after
+ * and half as many again; at that size they are under 80 MB, which exceljs
+ * holds twice (the workbook, then the zip). What does not fit is counted in the
  * sheet note, and the register narrows by place, status and date.
  */
-export const REPORT_PHOTO_LIMITS: PhotoLimits = { maxFiles: 150, maxBytes: 40 * 1024 * 1024, perSide: 3 }
+export const REPORT_PHOTO_LIMITS: PhotoLimits = { maxFiles: 300, maxBytes: 80 * 1024 * 1024, perSide: 3 }
 export const PHOTO_COLUMN_WIDTH = 26
 
 /** The photo columns of a finding row (alias `f`) that `hasPhoto` and the Excel photo cells read. */
@@ -45,7 +45,7 @@ export const emptyTally = (): PhotoTally => ({ placed: 0, hidden: 0, missing: 0,
 /*
  * One workbook with photos at a time, in the process.
  *
- * At the photo cap that is 150 MB of pictures held twice (the workbook, then
+ * At the photo cap that is 80 MB of pictures held twice (the workbook, then
  * the zip), and two people pressing the button together would hold it four
  * times. Later requests wait in order rather than being refused: the export
  * is rare, and a wait beats an error.

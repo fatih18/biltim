@@ -27,6 +27,18 @@ export function canSeeMasterMenus(roleNames: readonly string[], isGod: boolean):
   return isSuperAdmin(names) || isContentManagerCoreTeam(names) || names.includes("manager");
 }
 
+/** "Sistem Durumu": Super Admin and the key users, as the server's `monitoring` allowRoles. */
+export function canSeeSystemStatusMenu(roleNames: readonly string[], isGod: boolean): boolean {
+  if (isGod) return true;
+  const names = fold(roleNames);
+  return isSuperAdmin(names) || isKeyUser(names);
+}
+
+/** "Denetim Kayıtları": the key users only, as the server's `audit_logs`. */
+export function canSeeChangeLogMenu(roleNames: readonly string[], isGod: boolean): boolean {
+  return isGod || isKeyUser(fold(roleNames));
+}
+
 /** "Entegrasyonlar" (Microsoft sign-in and mail credentials): Merkez Ekip and the system account, as the server's `/secrets` routes. */
 export function canSeeIntegrationsMenu(roleNames: readonly string[], isGod: boolean): boolean {
   if (isGod) return true;

@@ -11,6 +11,7 @@ import { ADMIN_ROLES, CENTRAL_ROLES, hasPrivilege } from "@/app/_utils/routeAcce
 import { confirmDialog } from "@/app/_components/Global/ConfirmDialog";
 import { useAuditReport } from "./_hooks/useAuditReport";
 import type { DayConflictLoader } from "./_hooks/useDayConflicts";
+import { deletePlanWarning, mayDeletePlan } from "@/app/_utils/planRemoval";
 import { canOpenAuditReport, isFieldManagerOnly } from "./_utils/auditReport";
 import { TAB_SORT_DIRECTION, TAB_STATUS_FILTERS } from "./_utils/tabStatus";
 import type { TabCondition } from "./_utils/tabCondition";
@@ -820,10 +821,7 @@ export default function Page() {
     async (plan: AuditPlanRow) => {
       const ok = await confirmDialog({
         title: "Denetim planı silinsin mi?",
-        message:
-          plan.status === "planned"
-            ? "Plan kalıcı olarak silinir."
-            : "Bu plan için yapılmış denetim kaydı ve bulguları silinmez; yalnız plan satırı kaldırılır.",
+        message: deletePlanWarning(plan),
         confirmLabel: "Sil",
         cancelLabel: "Vazgeç",
         tone: "danger",
@@ -1080,6 +1078,7 @@ export default function Page() {
           onCorrectRejected={openAuditAnswersEdit}
           canCorrectRejected={(plan) => rowActionsOf(plan).correct}
           onDeletePlan={isPrivilegedUser ? deletePlan : undefined}
+          canDeletePlan={(plan) => mayDeletePlan(plan, isAdminUser)}
           currentUserId={currentUserId}
           locInfoById={locInfoById}
           parentPlanRangeById={parentPlanRangeById}

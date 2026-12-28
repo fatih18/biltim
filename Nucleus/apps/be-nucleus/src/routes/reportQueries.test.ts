@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { DASHBOARD_PHOTO_HINT, PHOTO_COLUMNS, PHOTO_HINT } from './photoReport'
-import { byFindingTypeSql, FINDING_PLACE, LIVE_AUDIT, LIVE_FINDING, overdueActionsSql } from './reportQueries'
+import { byFindingTypeSql, FINDING_PLACE, LIVE_AUDIT, LIVE_FINDING, overdueActionsSql, planComplianceSql } from './reportQueries'
 
 describe('FINDING_PLACE', () => {
   it('falls back to the audit’s department when the finding’s own place is empty or blank', () => {
@@ -18,14 +18,25 @@ describe('overdueActionsSql', () => {
     expect(sql).not.toContain('f.finding_type, f.location_name')
   })
 
-  it('counts days against the plant’s today and keeps the filter, the open status and the cap', () => {
+  it('counts days against the plant’s today and keeps the filter, every unclosed status and the screen cap', () => {
     const sql = overdueActionsSql(where, 2, false)
     expect(sql).toContain('($2::date - f.due_date)::int AS overdue_days')
     expect(sql).toContain('f.due_date < $2::date')
-    expect(sql).toContain(`WHERE ${where} AND f.status = 'open'`)
+    expect(sql).toContain(`WHERE ${where} AND f.status <> 'closed'`)
     expect(sql).toContain('LIMIT 500')
     const used = new Set([...sql.matchAll(/\$(\d+)/g)].map((m) => Number(m[1])))
     expect([...used].sort()).toEqual([1, 2])
+  })
+
+  it('sends days as text and the count before the cap', () => {
+    const sql = overdueActionsSql(where, 2, false)
+    expect(sql).toContain("to_char(f.due_date, 'YYYY-MM-DD') AS due_date")
+    expect(sql).toContain("to_char(f.detected_date, 'YYYY-MM-DD') AS detected_date")
+    expect(sql).toContain('count(*) OVER ()::int AS overdue_total')
+  })
+
+  it('does not cut the Excel', () => {
+    expect(overdueActionsSql(where, 2, true)).not.toContain('LIMIT')
   })
 
   it('selects no photo column for the JSON, and all six for the Excel', () => {
@@ -80,5 +91,14 @@ describe('byFindingTypeSql', () => {
     expect(sql).toContain('WHERE f.is_active = true AND f.location_name = ANY($1::text[])')
     expect(sql).toContain("'Belirtilmemiş'")
     expect(sql).toContain('GROUP BY 1')
+  })
+})
+
+describe('planComplianceSql', () => {
+  it('takes the date window, and the manager’s places only when asked', () => {
+    const dates = ' AND p.planned_date >= $2'
+    expect(planComplianceSql(true, dates)).toContain('? $1::text)' + dates)
+    expect(planComplianceSql(false, dates)).not.toContain('fm_l')
+    expect(planComplianceSql(false, dates)).toContain(dates)
   })
 })

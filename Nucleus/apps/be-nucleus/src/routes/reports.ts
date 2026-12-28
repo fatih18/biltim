@@ -10,7 +10,15 @@ import { locationFormXlsx } from './locationForm'
 import { findingSpellings } from './locationMatch'
 import { FINDING_NUMBERS_SELECT, FINDINGS_SHEET_COLUMNS, PHOTO_SHEET_COLUMNS } from './findingsSheet'
 import { DASHBOARD_PHOTO_HINT, PHOTO_COLUMNS, PHOTO_HINT } from './photoReport'
-import { byFindingTypeSql, FINDING_PLACE, LIVE_AUDIT, LIVE_FINDING, overdueActionsSql } from './reportQueries'
+import { parseDate } from './reportDates'
+import {
+  byFindingTypeSql,
+  FINDING_PLACE,
+  LIVE_AUDIT,
+  LIVE_FINDING,
+  overdueActionsSql,
+  planComplianceSql,
+} from './reportQueries'
 import { type FieldScope, fieldManagerScope, inManagedLocations, scoped } from './reportScope'
 import { describedWithoutRoleAsTeam } from './teamLine'
 
@@ -56,12 +64,6 @@ export async function refuseNonReportReaders(
     status: 403,
     headers: { 'content-type': 'application/json' },
   })
-}
-
-/** Only YYYY-MM-DD reaches SQL; anything else becomes "no filter". */
-function parseDate(value: unknown): string | null {
-  const s = String(value ?? '').trim()
-  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null
 }
 
 /**
@@ -133,6 +135,7 @@ async function loadDashboard(
     const nScope = scoped(scope?.spellings ?? null, [])
     const np = nScope.params
     const planParams = scope ? [scope.userId] : []
+    const p = dateRange('p.planned_date', from, to, planParams.length + 1)
     /*
      * An audit, as opposed to the row the single-finding form files its
      * finding under (#23). Those carry no plan, no answers and a score of 0;
@@ -199,25 +202,7 @@ async function loadDashboard(
          FROM five_s_audits a WHERE ${aScored} GROUP BY 1 ORDER BY 1 ASC`,
         ap
       ),
-      query(
-        `SELECT p.status, count(*)::int AS count,
-                count(*) FILTER (WHERE p.auditor_attended = true)::int AS auditor_attended,
-                count(*) FILTER (WHERE p.auditor_attended = false)::int AS auditor_missed,
-                count(*) FILTER (WHERE p.field_manager_attended = true)::int AS field_manager_attended,
-                count(*) FILTER (WHERE p.field_manager_attended = false)::int AS field_manager_missed
-         FROM five_s_audit_plans p
-         WHERE p.is_active = true
-           AND (p.location_id IS NOT NULL OR p.assigned_team_id IS NOT NULL)${
-             // A plan names its place by id; a field manager's are the plans of their locations.
-             scope
-               ? ` AND p.location_id IN (
-                   SELECT fm_l.id FROM five_s_locations fm_l
-                    WHERE coalesce(fm_l.field_manager_user_ids, '[]'::jsonb) ? $1::text)`
-               : ''
-           }
-         GROUP BY p.status`,
-        planParams
-      ),
+      query(planComplianceSql(!!scope, p.sql), [...planParams, ...p.params]),
       query(
         `SELECT coalesce(t.name, 'Ekipsiz') AS team_name,
                 count(DISTINCT a.id)::int AS audit_count,
@@ -439,6 +424,7 @@ const SECTIONS: Record<
     title: 'Termini Geçmiş Aksiyonlar',
     columns: [
       { header: 'Bulgu No', key: 'finding_no', kind: 'number' },
+      { header: 'Durum', key: 'status', map: statusTr },
       { header: 'Lokasyon', key: 'location_name', width: 26 },
       { header: 'Bulgu Tipi', key: 'finding_type', width: 22 },
       { header: 'Açıklama', key: 'description', width: 48 },
@@ -451,7 +437,8 @@ const SECTIONS: Record<
     ],
   },
   mapHeat: {
-    title: 'Lokasyon Isı Haritası',
+    // The one sheet the date window does not narrow, so it says so itself.
+    title: 'Isı Haritası (tüm zamanlar)',
     columns: [
       { header: 'Lokasyon', key: 'name', width: 28 },
       { header: 'Müdürlük', key: 'department_name', width: 24 },
@@ -499,7 +486,9 @@ const dashboardXlsx = defineRoute({
       })),
       { photoHint: DASHBOARD_PHOTO_HINT }
     )
-    const window = from || to ? `-${from ?? 'basi'}_${to ?? 'sonu'}` : ''
+    // A file holding only the all-time map is not named after a window.
+    const dated = keys.some((k) => k !== 'mapHeat')
+    const window = dated && (from || to) ? `-${from ?? 'basi'}_${to ?? 'sonu'}` : ''
     const name = keys.length === 1 ? SECTIONS[keys[0] as keyof DashboardData].title : '5S Raporlari'
     return xlsxResponse(buffer, `${name}${window}-${todayAtPlant()}.xlsx`)
   },

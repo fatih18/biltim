@@ -21,6 +21,7 @@ import { TeamsTab } from "./components/TeamsTab";
 import type { ParentPlanEdit } from "./_components/ParentPlanEditForm";
 import { toast } from "sonner";
 import { useGetUserRole } from "@/app/_hooks/user/useGetUserRole";
+import { deletePeriodWarning, deletePlanWarning, mayDeletePlan, RECORDED_CHILD_MESSAGE, RECORDED_PLAN_MESSAGE, type RemovablePlan } from "@/app/_utils/planRemoval";
 import { ADMIN_ROLES, hasPrivilege } from "@/app/_utils/routeAccess";
 import { confirmDialog } from "@/app/_components/Global/ConfirmDialog";
 import { attachRoles } from "@/app/_utils/userRoles";
@@ -205,16 +206,18 @@ const PLAN_PAGE_SIZE = 200;
 /** 200 × 100 plans under one period is far past any real quarter; a guard, not a limit. */
 const MAX_CHILD_PAGES = 100;
 
+type ChildPlan = RemovablePlan & { id: string };
+
 /**
  * Every plan under a period plan, by id, paged until the server says there is
  * no more. `null` when any page fails or the guard is hit — the caller must
  * not read a partial list as the whole one.
  */
-async function fetchChildPlanIds(A: any, parentId: string): Promise<string[] | null> {
+async function fetchChildPlans(A: any, parentId: string): Promise<ChildPlan[] | null> {
     const start = safeStart(A, PLAN_KEYS.GET);
     if (!start) return null;
 
-    const ids = new Set<string>();
+    const found = new Map<string, ChildPlan>();
     for (let page = 1; page <= MAX_CHILD_PAGES; page++) {
         const result = await new Promise<{ items: any[]; hasNext: boolean } | null>((resolve) =>
             start({
@@ -238,11 +241,11 @@ async function fetchChildPlanIds(A: any, parentId: string): Promise<string[] | n
         if (!result) return null;
         for (const row of result.items) {
             const childId = String(row?.id ?? row?._id ?? "");
-            if (childId) ids.add(childId);
+            if (childId) found.set(childId, { id: childId, status: row?.status, audit_id: row?.audit_id });
         }
         // A short page is the last one, whether or not the meta says so.
         if (result.items.length === 0 || (!result.hasNext && result.items.length < PLAN_PAGE_SIZE)) {
-            return [...ids];
+            return [...found.values()];
         }
     }
     return null;
@@ -872,9 +875,9 @@ export default function Page() {
          */
         const known = auditPlans.find((x) => x.id === id);
         const isSubPlan = !!known && (!!known.locationId || !!known.assignedTeamId);
-        let children: string[] = [];
+        let children: ChildPlan[] = [];
         if (!isSubPlan) {
-            const found = await fetchChildPlanIds(A, id);
+            const found = await fetchChildPlans(A, id);
             if (found === null) {
                 // Not knowing the children is not "no children": deleting the
                 // period now would orphan whichever ones there are.
@@ -884,12 +887,22 @@ export default function Page() {
             children = found;
         }
 
+        // Checked before anything goes: a refusal halfway would leave the period with part of its plans deleted.
+        if (known && !mayDeletePlan(known, isAdmin)) {
+            toast.error(RECORDED_PLAN_MESSAGE);
+            return;
+        }
+        if (!children.every((child) => mayDeletePlan(child, isAdmin))) {
+            toast.error(RECORDED_CHILD_MESSAGE);
+            return;
+        }
+
         const ok = await confirmDialog({
             title: "Plan silinsin mi?",
             message:
                 children.length > 0
-                    ? `Bu dönem planına bağlı ${children.length} denetim planı da silinecek. Yapılmış denetimlerin kayıtları ve bulguları silinmez.`
-                    : "Plan kalıcı olarak silinir. Yapılmış bir denetimin kaydı ve bulguları silinmez.",
+                    ? deletePeriodWarning(children)
+                    : deletePlanWarning(known ?? {}),
             confirmLabel: "Sil",
             cancelLabel: "Vazgeç",
             tone: "danger",
@@ -914,11 +927,11 @@ export default function Page() {
                 })
             );
 
-        for (const childId of children) {
-            if (!(await remove(childId))) return;
+        for (const child of children) {
+            if (!(await remove(child.id))) return;
         }
         if (await remove(id)) toast.success(children.length > 0 ? "Dönem planı ve bağlı planlar silindi." : "Plan silindi.");
-    }, [auditPlans]);
+    }, [auditPlans, isAdmin]);
 
     return (
         <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-50 px-4 py-6 md:px-8">

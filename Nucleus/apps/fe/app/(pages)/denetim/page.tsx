@@ -111,6 +111,18 @@ import {
   recallHeldSend,
   rememberHeldSend,
 } from './_utils/heldSend'
+import { readSentParts } from './_utils/readSentParts'
+import {
+  type AlreadySent,
+  alreadySentOf,
+  changedSinceSentText,
+  forgetPendingSend,
+  nothingSent,
+  type PendingSendStore,
+  recallPendingSend,
+  rememberPendingSend,
+  SENT_PARTS_UNREADABLE,
+} from './_utils/resumeSend'
 import { type CreatedResponse, createdIdOf, unsavedFindingsGap } from './_utils/newAuditFindings'
 import { submittedLine } from './_utils/submittedLine'
 import {
@@ -683,6 +695,13 @@ const heldSendStore: HeldSendStore = {
   remove: async (key) => {
     await db?.snapshots.delete(key)
   },
+}
+
+/** The submission id of a save that is under way, beside the held sends (_utils/resumeSend.ts). */
+const pendingSendStore: PendingSendStore = {
+  read: (key) => loadSnapshot(key),
+  write: (key, value) => saveSnapshot(key, value),
+  remove: heldSendStore.remove,
 }
 
 /* ───────────────────────────── Page ───────────────────────────── */
@@ -3380,6 +3399,7 @@ export default function FiveSAuditFormPage() {
     }
     await clearDraft(planId, header)
     if (planId) await forgetHeldSend(heldSendStore, planId)
+    if (planId) await forgetPendingSend(pendingSendStore, planId)
     setHeldSend(null)
     setSavedGap(null)
     // Madde 9: otomatik yeni denetime geçiş yok — ana sayfaya dön
@@ -3776,7 +3796,12 @@ export default function FiveSAuditFormPage() {
      * server had saved it is then found again by the replay instead of being
      * filed as a second audit.
      */
-    const clientSubmissionId = genUUID()
+    const planId = assignedPlan?.id ?? null
+    // An earlier save of this plan that was cut off is gone on with, not filed again (resumeSend.ts).
+    const pending = planId ? await recallPendingSend(pendingSendStore, planId) : null
+    const clientSubmissionId = pending ?? genUUID()
+    if (planId) await rememberPendingSend(pendingSendStore, { planId, submissionId: clientSubmissionId })
+    let sent = nothingSent()
     let data: any
     try {
       data = await startAsPromise((actions as any).ADD_FIVE_S_AUDIT?.start, {
@@ -3804,18 +3829,38 @@ export default function FiveSAuditFormPage() {
        * apiCallError.) 401/408/429/5xx and no answer are passing conditions
        * and still go to the queue.
        */
-      if (isRefusal(err)) {
+      const mine = pending && isRefusal(err) ? await findAuditOfSubmission(clientSubmissionId) : null
+      if (mine) {
+        const parts = await readSentParts({
+          startAudits: actions.GET_FIVE_S_AUDITS?.start,
+          startAnswers: actions.GET_FIVE_S_AUDIT_ANSWERS?.start,
+          startFindings: actions.GET_FIVE_S_FINDINGS?.start,
+          auditId: mine,
+        })
+        const ratings = new Map(auditRecord.answered.map(({ question, answer }) => [question.id, answer.rating]))
+        const already = parts && alreadySentOf(parts, { scoreBody: auditRecord.scoreBody, ratings })
+        if (!already) {
+          toast.error(parts ? changedSinceSentText(parts.audit) : SENT_PARTS_UNREADABLE, { duration: 20000 })
+          return false
+        }
+        sent = already
+        data = { id: mine }
+      } else if (isRefusal(err)) {
         const reasons = serverReasonsOf(err)
         toast.error(reasons.length ? reasons.join(' ') : 'Denetim kaydedilemedi.')
         return false
+      } else {
+        console.error('ADD_FIVE_S_AUDIT failed -> offline queue', err)
+        const queued = await enqueueAuditAndFindingsFromForm(clientSubmissionId)
+        // The queue carries the id from here on.
+        if (queued && planId) await forgetPendingSend(pendingSendStore, planId)
+        return queued
       }
-      console.error('ADD_FIVE_S_AUDIT failed -> offline queue', err)
-      return await enqueueAuditAndFindingsFromForm(clientSubmissionId)
     }
 
     // The audit exists from here on: whatever happens next, the form stays locked.
     try {
-      await finishSentAudit(data, uploadedFirst)
+      await finishSentAudit(data, uploadedFirst, sent)
     } catch (err) {
       console.error('Audit saved; a later step failed', err)
       toast.error('Denetim kaydedildi ancak sonraki adımlarda hata oluştu. Lütfen yöneticinize bildirin.')
@@ -3826,7 +3871,8 @@ export default function FiveSAuditFormPage() {
   /** What follows a saved audit row: its answers, findings, draft cleanup and plan stamp. */
   const finishSentAudit = async (
     data: CreatedResponse,
-    uploadedFirst: ReadonlyMap<string, UploadedPhotos<UploadedFileInfo>>
+    uploadedFirst: ReadonlyMap<string, UploadedPhotos<UploadedFileInfo>>,
+    sent: AlreadySent
   ) => {
     const auditId = createdIdOf(data)
 
@@ -3851,7 +3897,8 @@ export default function FiveSAuditFormPage() {
      */
     const answeredAt = new Date().toISOString()
     const answerPhotoUrlOf = answerPhotoUrls(uploadedFirst, auditRecord.answerPhotos.map((a) => a.questionId))
-    const answerRowsToPost = auditRecord.answerRows(answeredAt, (id) => answerPhotoUrlOf.get(id))
+    const answerRows = auditRecord.answerRows(answeredAt, (id) => answerPhotoUrlOf.get(id))
+    const answerRowsToPost = answerRows.filter((row) => !sent.answers.has(row.question_id))
     const answerJobs = answerRowsToPost.map(
       (row) =>
         startAsPromise((actions as any).ADD_FIVE_S_AUDIT_ANSWER?.start, {
@@ -3881,7 +3928,8 @@ export default function FiveSAuditFormPage() {
     // (Notlar 07.10, satır 3/16), even if a type was picked in its panel.
     const detectedDate = header.date
 
-    const jobs = auditRecord.findings.map((ans) => createFindingForAnswer(ans, auditId, detectedDate, uploadedFirst))
+    const findingsToPost = auditRecord.findings.filter((ans) => !sent.findings.has(ans.questionId))
+    const jobs = findingsToPost.map((ans) => createFindingForAnswer(ans, auditId, detectedDate, uploadedFirst))
 
     const writes = await Promise.all(jobs)
     setSubmitted(true)
@@ -3893,7 +3941,7 @@ export default function FiveSAuditFormPage() {
      * and the page stays with the message and "Yeniden gönder". Without a plan
      * there is nothing to hold; the message is still said.
      */
-    const unsaved = unsavedFindingsGap({ findings: auditRecord.findings, writes, questions, steps })
+    const unsaved = unsavedFindingsGap({ findings: findingsToPost, writes, questions, steps })
     if (unsaved) {
       toast.error(unsaved.text, { duration: 20000 })
       if (assignedPlan?.id) {

@@ -1,5 +1,6 @@
 import { isInsecureHttp } from './oidc/safeFetch'
 import { certificateFingerprints, buildSpMetadata, parseIdpMetadata } from './saml/metadata'
+import { invalidProfileKeys } from './invalidKeys'
 import type { KurumsalField, KurumsalStore } from './secretsRead'
 import {
   ACS_PATH,
@@ -44,6 +45,7 @@ function profileView(profile: ProfileSettings, fields: KurumsalField[]): object 
     method: profile.method,
     ready: isProfileReady(profile) && samlReady,
     missing,
+    invalid: invalidProfileKeys(profile),
     fields,
     effective: {
       scopes: profile.scopes,

@@ -146,7 +146,7 @@ describe("the new audit path holds the stamp for a finding that did not save", (
   it("keeps the finding writes' results and asks newAuditFindings before the stamp", () => {
     const body = bodyOf("finishSentAudit");
     const writes = body.indexOf("const writes = await Promise.all(jobs)");
-    const gap = body.indexOf("unsavedFindingsGap({ findings: auditRecord.findings, writes, questions, steps })");
+    const gap = body.indexOf("unsavedFindingsGap({ findings: findingsToPost, writes, questions, steps })");
     const hold = body.indexOf("await holdSend(assignedPlan.id, auditId, unsaved)");
     const stamp = body.lastIndexOf("await markPlanCompleted(assignedPlan.id, auditId)");
     expect(writes).toBeGreaterThan(0);

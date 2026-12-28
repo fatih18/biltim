@@ -13,7 +13,9 @@ import { bodyKind } from 'nucleus-core-ts/server'
 import { beforePhotoRefusal } from './beforePhotoWrites'
 import { findingCreatePhotoRefusal } from './findingPhotoRequired'
 import { goodWithOpenFindingRefusal } from './goodWithOpenFinding'
+import { SECOND_AUDIT_MESSAGE, planHasOtherAudit } from './oneAuditPerPlan'
 import { auditPhotoRefusal, entersSentState } from './photoRequired'
+import { FINISHED_PLAN_MESSAGE, anyRecordedPlan, cancelsRecordedPlan, deactivatesRecordedPlan } from './planRemoval'
 import { ANSWER_MOVE_MESSAGE, AUDIT_STRUCTURE_WRITE_MESSAGE, auditIdsNamedIn, auditStructureKeysIn } from './rejectedAuditWrites'
 import {
   REJECTED,
@@ -68,6 +70,7 @@ const TEAM_MEMBER_ITEM = /^\/fiveSAuditTeamMembers\/([^/?]+)\/?$/
 const ANSWER_COLLECTION = /^\/fiveSAuditAnswers\/?$/
 const ANSWER_ITEM = /^\/fiveSAuditAnswers\/([^/?]+)\/?$/
 /** `DELETE /<entity>/bulk`, an array of ids; see the DELETE branch below. */
+const PLAN_BULK = /^\/fiveSAuditPlans\/bulk\/?$/
 const MASTER_BULK = /^\/(fiveSLocations|fiveSAuditTeams)\/bulk\/?$/
 
 /**
@@ -826,6 +829,13 @@ export async function enforceBusinessRules(ctx: RuleContext): Promise<Response |
       return undefined
     }
 
+    // A recorded plan takes its audit out of the reports with it (planRemoval.ts).
+    const planDelete = PLAN_PATH.exec(deletePath)
+    if (planDelete) {
+      const ids = PLAN_BULK.test(deletePath) ? await readIdArray(request) : [pathId(planDelete[1])]
+      return (await anyRecordedPlan(read, ids)) ? requireCaller(isAdmin, FINISHED_PLAN_MESSAGE, 403) : undefined
+    }
+
     /*
      * A finding of a sent or approved audit is deleted by Merkez Ekip, Super
      * Admin or the godmin; Müdür holds the delete claim for the register but
@@ -1143,6 +1153,10 @@ export async function enforceBusinessRules(ctx: RuleContext): Promise<Response |
       const sentAlready = status === PENDING_APPROVAL || status === 'completed' || status === REJECTED
       if (plan && !carrier && (idOf(plan.audit_id) !== '' || sentAlready)) {
         return refuse('Bu plan için denetim zaten gönderilmiş.', 409)
+      }
+      // ...and a plan not stamped yet still has only one (oneAuditPerPlan.ts).
+      if (plan && !carrier && (await planHasOtherAudit(read, planId, str(body.client_submission_id)))) {
+        return refuse(SECOND_AUDIT_MESSAGE, 409)
       }
       managers.push(...jsonIds(plan?.field_manager_user_ids))
     }
@@ -1482,6 +1496,16 @@ export async function enforceBusinessRules(ctx: RuleContext): Promise<Response |
 
   // The mail worker's markers and attempt counts are the server's own (mail/mailColumns.ts).
   if ((planCreate || planItem) && mailColumnsIn(body).length > 0) return refuse(MAIL_COLUMNS_WRITE_MESSAGE)
+
+  if (planItem && (await deactivatesRecordedPlan(read, pathId(planItem[1]), body))) {
+    const refusal = await requireCaller(isAdmin, FINISHED_PLAN_MESSAGE, 403)
+    if (refusal) return refusal
+  }
+  // Below Müdür the status rules further down already say no.
+  if (planItem && (await cancelsRecordedPlan(read, pathId(planItem[1]), body))) {
+    const refusal = await requireCaller((c) => isAdmin(c) || !isCentral(c), FINISHED_PLAN_MESSAGE, 403)
+    if (refusal) return refusal
+  }
 
   if (planItem) {
     const touchesFlow = (['status', 'audit_id', 'auditor_attended', 'field_manager_attended'] as const).some(

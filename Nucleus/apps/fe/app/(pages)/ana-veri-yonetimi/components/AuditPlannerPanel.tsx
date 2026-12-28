@@ -9,6 +9,7 @@ import { DateInput } from "@/app/_components/DateInput";
 import { DateConflictNotice } from "@/app/_components/DateConflictNotice";
 import { auditStatusLabelTr } from "@/app/_utils/StatusLabels";
 import { findDateConflicts } from "@/app/_utils/dateConflicts";
+import { mayDeletePlan } from "@/app/_utils/planRemoval";
 import { isCarriedOutPlan, isPlanRejected } from "@/app/_utils/planReview";
 import { plannerConflictWorld } from "../_utils/conflictWorld";
 import { ParentPlanEditForm, type ParentPlanEdit } from "../_components/ParentPlanEditForm";
@@ -459,7 +460,9 @@ export function AuditPlannerPanel(props: {
                                   </div>
                                   <div className="col-span-2 flex justify-end gap-2">
                                     {renderStatusSelect(a)}
-                                    <DangerButton className="py-1.5" onClick={() => onDelete(a.id)}>Sil</DangerButton>
+                                    {mayDeletePlan(a, canFinish) && (
+                        <DangerButton className="py-1.5" onClick={() => onDelete(a.id)}>Sil</DangerButton>
+                      )}
                                   </div>
                                   {a.note && (
                                     <div className="col-span-12 pt-1 text-[11px] text-slate-600 dark:text-slate-400">
@@ -659,7 +662,9 @@ export function AuditPlannerPanel(props: {
                     </div>
                     <div className="col-span-2 flex justify-end gap-2">
                       {renderStatusSelect(a)}
-                      <DangerButton className="py-1.5" onClick={() => onDelete(a.id)}>Sil</DangerButton>
+                      {mayDeletePlan(a, canFinish) && (
+                        <DangerButton className="py-1.5" onClick={() => onDelete(a.id)}>Sil</DangerButton>
+                      )}
                     </div>
                     {a.note && (
                       <div className="col-span-12 pt-1 text-[11px] text-slate-600 dark:text-slate-400">Not: {a.note}</div>

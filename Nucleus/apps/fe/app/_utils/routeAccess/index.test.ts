@@ -244,6 +244,11 @@ describe("sistem durumu", () => {
     expect(canAccessRoute("/sistem-durumu", ["manager"], false)).toBe(false);
   });
 
+  it("opens to Super Admin, who may not open the change log", () => {
+    expect(canAccessRoute("/sistem-durumu", ["super admin"], false)).toBe(true);
+    expect(canAccessRoute("/logs", ["super admin"], false)).toBe(false);
+  });
+
   it("is guarded by the same rule as the other system screens", () => {
     for (const roles of [["auditor"], ["manager"], []]) {
       expect(canAccessRoute("/sistem-durumu", roles, false)).toBe(

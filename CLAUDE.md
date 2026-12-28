@@ -334,9 +334,10 @@ Kodda: `guards/rejectedPlan.ts`, `routes/planReview.ts`, ön yüzde
   katlama, boşluk, görünmez karakter); saha sorumlusu yalnız kendi lokasyonlarının
   ve yalnız TAMAMLANMIŞ denetimlerin raporunu görür (`auditReport.ts`,
   `locationFormAccess.ts`, `locationFormAudits.ts`). Bulgu Excel'lerinde öncesi ve
-  sonrası fotoğrafı gömülür; rapor başına en çok 150 fotoğraf / 40 MB
+  sonrası fotoğrafı gömülür; rapor başına en çok 300 fotoğraf / 80 MB
   (`photoReport.ts` `REPORT_PHOTO_LIMITS`), aşılan sayfa notunda sayılır. Fotoğraflar
-  küçültülmeden saklanır; `/reports` vekilinin zaman aşımı 3 dakika
+  olduğu gibi saklanır, Excel'e girerken küçültülür (`photoShrink.ts`, `Bun.Image`: 1600 px, dik
+  çevrilir; küçültülemezse özgünü girer ve log'a `[report-photo] fotoğraf küçültülemedi` düşer); `/reports` vekilinin zaman aşımı 3 dakika
   (`next.config.ts`). Gerçek fotoğraflarla boyut ve süre ÖLÇÜLMEDİ.
 - Müdür onay bekleyen ya da tamamlanmış denetimin bulgusunu silemez, pasife alamaz
   ve başka denetime taşıyamaz (`guards/findingDelete.ts`); yönetici yapabilir.
@@ -365,6 +366,22 @@ Kodda: `guards/rejectedPlan.ts`, `routes/planReview.ts`, ön yüzde
   Bulgular sayfası ve onun Excel'i bu süzgeci kullanmaz (bulgular orada iş listesidir).
   Excel fotoğrafları hücreye iki köşeden bağlıdır (`editAs: 'twoCell'`, `photoPlacement.ts`,
   `photoAnchors.ts`); raporlarda "Bulgu Tipine Göre" grafiği ve Excel'i var.
+
+### 28.12.2026 denetiminde eklenen kurallar
+- **Plan silme** (`guards/planRemoval.ts`, ön yüz `app/_utils/planRemoval`): denetimi kaydedilmiş, onaydaki,
+  reddedilmiş ya da tamamlanmış planı yalnız Merkez Ekip, Super Admin ve godmin siler, pasife alır, iptal eder.
+  Müdür boş planı siler. Dönem planı silinirken önce bütün alt planlara bakılır, biri yasaksa hiçbiri silinmez.
+- **Plan başına tek denetim** (`guards/oneAuditPerPlan.ts`): aynı plana ikinci denetim 409. Yarıda kesilen gönderim
+  kaldığı yerden sürer: form `client_submission_id`'yi göndermeden önce cihazda saklar
+  (`denetim/_utils/resumeSend.ts`), aynı kişi aynı cihazda yeniden kaydedince yalnız eksik yanıt ve bulgular gider;
+  yanıtlar değişmişse gönderilmez ve sebebi yazılır. Bilinen sınır: aynı anda gelen iki denetim ikisi de geçebilir.
+- **Giriş kapısı** (`guards/loginGate.ts`): hesap adı taşımayan giriş isteği nucleus'un hız sayacına ulaşmadan 422
+  alır; yoksa tek boş istek herkesin girişini bir dakika kapatıyordu. `/sessions/approve|reject` 404: giriş onayı
+  özelliği açılırsa bu satır kalkmalı. `NODE_ENV=production` iken `/docs` kapalı.
+- **Sistem Durumu** (`/sistem-durumu`): Merkez Ekip, godmin ve Super Admin (`config.json` `monitoring.*.allowRoles`).
+  Canlı görüntüdür, 30 sn'de bir kendini yeniler; alarm ya da e-posta göndermez. **İşlem Kayıtları** (`/logs`) yalnız
+  Merkez Ekip ve godmin: nucleus `audit_logs` için claim tanımaz.
+- Entegrasyon ayarı değişiklikleri `secretsAudit.ts` tetikleyicisiyle İşlem Kayıtları'na düşer (değer yazılmaz).
 
 ## İstek nasıl akıyor (en çok buradan hata çıkar)
 
@@ -565,7 +582,9 @@ test yalnız kayıtlı metadata'yı okur, gerçek deneme bir giriştir. Gerçek 
   tanımlayıcılarda Türkçe katlama kullanma.
 - Domain tablolarında yabancı anahtar yok; jenerik DELETE kalıcı siler.
   Bulgular lokasyona METİNLE bağlı (`location_name`), denetimler de
-  `department_name` ile. Lokasyon adı değişirse bağ kopar. Excel raporları adı
+  `department_name` ile. Lokasyon adı değişince
+  veritabanı tetikleyicisi (`locationRename.ts`, boot kurar) denetim ve bulgu metinlerini yeni ada taşır;
+  boot, `location_id`'si olan eski kayıtları da onarır. Addan sonra çevrimdışı gelen eski adlı bulgu taşınmaz. Excel raporları adı
   büyük/küçük harf, boşluk ve i/ı farkından bağımsız eşler (`routes/locationMatch.ts`);
   form Excel'i denetimleri ayrıca `location_id` ile de bağlar, yeniden adlandırılan
   lokasyonun denetimleri ve bulguları formda kalır.

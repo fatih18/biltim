@@ -87,7 +87,7 @@ export function kisaYol(yol: string, enFazla = 34): string {
   const parcalar = yol.split('/').filter(Boolean)
   if (parcalar.length <= 1) return `${yol.slice(0, enFazla - 1)}…`
   // Baştan kırp: yolun ANLAMLI kısmı sonda olur (/auth/admin/lock-user).
-  let out = parcalar[parcalar.length - 1] as string
+  let out = parcalar[parcalar.length - 1] ?? ''
   for (let i = parcalar.length - 2; i >= 0; i--) {
     const aday = `${parcalar[i]}/${out}`
     if (aday.length + 2 > enFazla) return `…/${out}`

@@ -90,6 +90,7 @@ function profileView(id: KurumsalProfileId, raw: Json | undefined): KurumsalProf
     method,
     ready: data.ready === true,
     missing: stringList(data.missing),
+    invalid: stringList(data.invalid),
     fields: fieldsOf(Array.isArray(data.fields) ? data.fields : []),
     effective: effectiveOf(data.effective),
     insecure: stringList(data.insecure),

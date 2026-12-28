@@ -8,6 +8,7 @@ const system: HeaderNavCategory = {
   icon: null,
   items: [
     { id: 'sistem-durumu', label: 'Sistem Durumu', icon: null, href: '/sistem-durumu' },
+    { id: 'logs', label: 'Denetim Kayıtları', icon: null, href: '/logs' },
     { id: 'users', label: 'Kullanıcılar', icon: null, href: '/users' },
     { id: 'entegrasyonlar', label: 'Entegrasyonlar', icon: null, href: '/entegrasyonlar' },
     { id: 'ana-veri-yonetimi', label: 'Ana Veri Yönetimi', icon: null, href: '/ana-veri-yonetimi' },
@@ -16,7 +17,7 @@ const system: HeaderNavCategory = {
 }
 const findings: HeaderNavCategory = { id: 'bulgular', label: 'Bulgular', icon: null, href: '/bulgular' }
 
-const none: NavAccess = { canSeeUsers: false, canSeeMaster: false, canSeeIntegrations: false, isAuditorOnly: false }
+const none: NavAccess = { canSeeUsers: false, canSeeMaster: false, canSeeIntegrations: false, canSeeSystemStatus: false, canSeeChangeLog: false, isAuditorOnly: false }
 
 function itemIds(access: NavAccess): string[] {
   return (visibleCategories([system, findings], access)[0]?.items ?? []).map((item) => item.id)
@@ -24,8 +25,9 @@ function itemIds(access: NavAccess): string[] {
 
 describe('header menu filter', () => {
   test('godmin sees every system entry', () => {
-    expect(itemIds({ ...none, canSeeUsers: true, canSeeMaster: true, canSeeIntegrations: true })).toEqual([
+    expect(itemIds({ ...none, canSeeUsers: true, canSeeMaster: true, canSeeIntegrations: true, canSeeSystemStatus: true, canSeeChangeLog: true })).toEqual([
       'sistem-durumu',
+      'logs',
       'users',
       'entegrasyonlar',
       'ana-veri-yonetimi',
@@ -33,8 +35,8 @@ describe('header menu filter', () => {
     ])
   })
 
-  test('Merkez Ekip loses only the sign-in settings', () => {
-    expect(itemIds({ ...none, canSeeUsers: true, canSeeMaster: true })).toEqual([
+  test('Super Admin loses the sign-in settings and the change log', () => {
+    expect(itemIds({ ...none, canSeeUsers: true, canSeeMaster: true, canSeeSystemStatus: true })).toEqual([
       'sistem-durumu',
       'users',
       'ana-veri-yonetimi',
@@ -42,13 +44,17 @@ describe('header menu filter', () => {
     ])
   })
 
-  test('no rights leaves only the status page', () => {
-    expect(itemIds(none)).toEqual(['sistem-durumu'])
+  test('no rights hides the whole Sistem group', () => {
+    expect(visibleCategories([system, findings], none).map((c) => c.id)).toEqual(['bulgular'])
+  })
+
+  test('Müdür keeps master data without the system tools', () => {
+    expect(itemIds({ ...none, canSeeMaster: true })).toEqual(['ana-veri-yonetimi', 'iyilestirici-faaliyetler'])
   })
 
   test('an auditor-only account has no Bulgular menu', () => {
     const ids = visibleCategories([system, findings], { ...none, isAuditorOnly: true }).map((c) => c.id)
-    expect(ids).toEqual(['system'])
+    expect(ids).toEqual([])
   })
 
   test('master sections match by sub-path, not by prefix text', () => {

@@ -3,7 +3,9 @@ import { query } from './db'
 import { FINDING_READ_GRANTS } from './findingReadGrants'
 import { godminGrantLog, grantGodminRole } from './godminRole'
 import { keyUserSyncLog, syncKeyUsers } from './keyUsers'
+import { applyLocationRename } from './locationRename'
 import { applyPlanStamps } from './planStamps'
+import { applySecretsAudit } from './secretsAudit'
 
 /**
  * Data corrections that have to reach every install, applied at start-up.
@@ -201,6 +203,8 @@ export async function applyBootFixes(): Promise<void> {
 
   await applyFindingBootFixes() // R61 numbers, closing-date trigger and back-fill: bootFindingFixes.ts
   await applyPlanStamps() // status and date change stamps the plan notices key on: planStamps.ts
+  await applyLocationRename() // findings and audits follow a renamed location: locationRename.ts
+  await applySecretsAudit() // sign-in and mail setting changes reach Denetim Kayıtları: secretsAudit.ts
 
   try {
     /*

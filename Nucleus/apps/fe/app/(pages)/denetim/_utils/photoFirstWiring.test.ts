@@ -32,9 +32,9 @@ describe("the photos of demanding questions go up before any row is written (onl
   });
 
   it("the uploaded photos reach the finding writes, so they are not sent twice", () => {
-    expect(bodyOf("submitForm")).toContain("await finishSentAudit(data, uploadedFirst)");
+    expect(bodyOf("submitForm")).toContain("await finishSentAudit(data, uploadedFirst, sent)");
     expect(pageCode).toMatch(
-      /const finishSentAudit = async \(\s*data: CreatedResponse,\s*uploadedFirst: ReadonlyMap<string, UploadedPhotos<UploadedFileInfo>>\s*\)/
+      /const finishSentAudit = async \(\s*data: CreatedResponse,\s*uploadedFirst: ReadonlyMap<string, UploadedPhotos<UploadedFileInfo>>,\s*sent: AlreadySent\s*\)/
     );
     expect(bodyOf("finishSentAudit")).toContain(
       "createFindingForAnswer(ans, auditId, detectedDate, uploadedFirst)"

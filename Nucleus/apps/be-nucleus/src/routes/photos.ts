@@ -1,6 +1,7 @@
 import path from 'node:path'
 import config from '../../config.json'
 import { type Row, query } from '../db'
+import { type Picture, shrinkPhoto } from './photoShrink'
 
 /**
  * A finding photo's bytes, for embedding in an Excel report.
@@ -26,12 +27,7 @@ const STORAGE_ROOT = path.resolve(
   (config as { storage?: { basePath?: string } }).storage?.basePath ?? './storage'
 )
 
-export type Photo = {
-  buffer: Buffer
-  extension: 'png' | 'jpeg' | 'gif'
-  width: number
-  height: number
-}
+export type Photo = Picture
 
 /**
  * The ids of a finding's photos on one side, in the order the screens show
@@ -68,10 +64,10 @@ function sniff(buf: Buffer): Photo['extension'] | 'unsupported' {
 }
 
 /** Pixel size from the header, so the picture keeps its shape in the cell. */
-function dimensions(buf: Buffer, ext: Photo['extension']): { width: number; height: number } {
+function dimensions(buf: Buffer, ext: Photo['extension']): { width: number; height: number; upright: boolean } {
   try {
-    if (ext === 'png' && buf.length >= 24) return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) }
-    if (ext === 'gif' && buf.length >= 10) return { width: buf.readUInt16LE(6), height: buf.readUInt16LE(8) }
+    if (ext === 'png' && buf.length >= 24) return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20), upright: true }
+    if (ext === 'gif' && buf.length >= 10) return { width: buf.readUInt16LE(6), height: buf.readUInt16LE(8), upright: true }
     if (ext === 'jpeg') {
       let orientation = 1
       let i = 2
@@ -103,12 +99,15 @@ function dimensions(buf: Buffer, ext: Photo['extension']): { width: number; heig
         }
         i += 2 + len
       }
-      if (size) return orientation >= 5 && orientation <= 8 ? { width: size.height, height: size.width } : size
+      if (size) {
+        const turned = orientation >= 5 && orientation <= 8 ? { width: size.height, height: size.width } : size
+        return { ...turned, upright: orientation === 1 }
+      }
     }
   } catch {
     // A header we cannot read still embeds; it just gets the default box.
   }
-  return { width: 4, height: 3 }
+  return { width: 4, height: 3, upright: true }
 }
 
 /** Where a photo's bytes are, found without reading them. */
@@ -145,12 +144,13 @@ export async function locatePhotos(ids: string[]): Promise<Map<string, PhotoFile
 }
 
 /**
- * One photo's bytes, read only when they fit in `budgetBytes`.
+ * One photo, reduced for the workbook (photoShrink.ts) and then held against
+ * `budgetBytes`, what the report has left.
  *
- * - a Photo when it is PNG/JPEG/GIF and no larger than the budget;
+ * - a Photo when it is PNG/JPEG/GIF and its reduced copy fits the budget;
  * - 'unsupported' for a format Excel cannot embed — told from the first bytes
  *   alone, the rest never read;
- * - 'over-budget' when it would not fit — nothing past the header read;
+ * - 'over-budget' when even the reduced copy would not fit;
  * - null when the file is gone, unreadable or larger than a cell needs.
  *
  * The size is the file's own, not files.size, which is what the upload said.
@@ -166,9 +166,11 @@ export async function readPhoto(
     if (!Number.isFinite(size) || size <= 0 || size > MAX_PHOTO_BYTES) return null
     const ext = sniff(Buffer.from(await handle.slice(0, 16).arrayBuffer()))
     if (ext === 'unsupported') return 'unsupported'
-    if (size > budgetBytes) return 'over-budget'
+    if (budgetBytes <= 0) return 'over-budget'
     const buffer = Buffer.from(await handle.arrayBuffer())
-    return { buffer, extension: ext, ...dimensions(buffer, ext) }
+    const { upright, ...shape } = dimensions(buffer, ext)
+    const photo = await shrinkPhoto({ buffer, extension: ext, ...shape }, upright)
+    return photo.buffer.length > budgetBytes ? 'over-budget' : photo
   } catch {
     return null
   }

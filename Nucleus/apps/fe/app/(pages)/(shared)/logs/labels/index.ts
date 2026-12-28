@@ -74,6 +74,7 @@ export function operationTone(operation: string | null | undefined): 'create' | 
 }
 
 const ENTITIES: Record<string, string> = {
+  nucleus_secrets: 'Entegrasyon ayarı',
   five_s_findings: 'Bulgu',
   five_s_audits: 'Denetim',
   five_s_audit_plans: 'Denetim planı',

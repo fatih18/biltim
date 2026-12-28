@@ -1,7 +1,7 @@
 'use client'
 
 import { useId } from 'react'
-import { sparkPoints } from './chart'
+import { sparkPoints } from '../../_utils/chart'
 
 export type SparkTone = 'ok' | 'warn' | 'bad' | 'info'
 
@@ -30,6 +30,7 @@ export function Spark({
   width = 220,
   height = 44,
   label,
+  emptyText = 'henüz ölçüm yok',
 }: {
   values: number[]
   tone?: SparkTone
@@ -38,6 +39,7 @@ export function Spark({
   width?: number
   height?: number
   label?: string
+  emptyText?: string
 }) {
   const gradientId = useId()
   if (values.length === 0) {
@@ -46,7 +48,7 @@ export function Spark({
         className="flex items-center justify-center rounded-md bg-slate-100 text-[11px] text-slate-400 dark:bg-slate-800/60 dark:text-slate-500"
         style={{ height }}
       >
-        henüz ölçüm yok
+        {emptyText}
       </div>
     )
   }
@@ -70,7 +72,7 @@ export function Spark({
       height={height}
       preserveAspectRatio="none"
       role="img"
-      aria-label={label ?? 'son bir saatin seyri'}
+      aria-label={label ?? 'son ölçümlerin seyri'}
       className="overflow-visible"
     >
       <defs>

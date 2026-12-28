@@ -12,6 +12,7 @@ import {
   profileScope,
   settingsFrom,
 } from './settings'
+import { invalidProfileKeys } from './invalidKeys'
 
 const oidc = new Map([
   ['issuer', 'https://authssotest.coldomain.com/idp/'],
@@ -105,6 +106,19 @@ describe('readiness', () => {
     expect(isKurumsalReady(settingsFrom(new Map([['enabled', 'true']]), profiles))).toBe(true)
     expect(isKurumsalReady(settingsFrom(new Map([['enabled', 'false']]), profiles))).toBe(false)
     expect(isKurumsalReady(settingsFrom(new Map([['enabled', 'true'], ['activeProfile', 'prod']]), profiles))).toBe(false)
+  })
+})
+
+describe('invalidProfileKeys', () => {
+  test('names the oidc addresses that are no http(s) URL, not the empty ones', () => {
+    const bad = new Map([...oidc, ['issuer', 'bu bir adres degil'], ['redirectUri', 'abc'], ['tokenUrl', 'ftp://x.example']])
+    expect(invalidProfileKeys(profileFrom('test', bad))).toEqual(['issuer', 'redirectUri', 'tokenUrl'])
+    expect(invalidProfileKeys(profileFrom('test', oidc))).toEqual([])
+    expect(invalidProfileKeys(profileFrom('test', none))).toEqual([])
+  })
+  test('saml: the ACS address needs its path', () => {
+    expect(invalidProfileKeys(profileFrom('test', new Map([...saml, ['samlAcsUrl', 'https://app.example/other']])))).toEqual(['samlAcsUrl'])
+    expect(invalidProfileKeys(profileFrom('test', saml))).toEqual([])
   })
 })
 

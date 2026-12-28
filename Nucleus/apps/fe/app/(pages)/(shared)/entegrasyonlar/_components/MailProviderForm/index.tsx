@@ -36,7 +36,7 @@ export function MailProviderForm({ provider, slots, activeProvider }: MailProvid
       </div>
       <ul className="flex flex-col">
         {fields.map(({ def: field, slot }) => (
-          <SecretField key={field.key} slot={slot} text={field.text} kind={field.kind} deleteMessage={DELETE_MESSAGE} />
+          <SecretField key={field.key} slot={slot} text={field.text} kind={field.kind} problemOf={field.problem} deleteMessage={DELETE_MESSAGE} />
         ))}
       </ul>
       <MailSwitch def={def} activeProvider={activeProvider} missing={missingMailFields(slots, provider)} />

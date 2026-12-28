@@ -74,6 +74,8 @@ export type KurumsalProfileView = {
   ready: boolean;
   /** Names the server calls missing: profile keys, or `idpMetadata`-style names of its own. */
   missing: string[];
+  /** Addresses that are filled in but cannot be used. */
+  invalid: string[];
   fields: KurumsalFieldView[];
   effective: KurumsalEffective;
   /** Which addresses are plain http outside this machine (issuer, authorizationUrl, tokenUrl, jwksUrl, logoutUrl). */

@@ -100,6 +100,8 @@ export function HomeAuditListPanel(props: {
     canCorrectRejected?: (plan: AuditPlanRow) => boolean;
     /** Merkez Ekip only: delete the plan row (#19). */
     onDeletePlan?: (plan: AuditPlanRow) => void;
+    /** Which rows offer it: a plan with an audit is not Müdür's to delete (_utils/planRemoval). */
+    canDeletePlan?: (plan: AuditPlanRow) => boolean;
     /** Edit the carried-out audit on the question screen (#12). */
     onEditCompletedAudit?: (plan: AuditPlanRow) => void;
     /** Correct only the five totals. */
@@ -152,6 +154,7 @@ export function HomeAuditListPanel(props: {
         onCorrectRejected,
         canCorrectRejected,
         onDeletePlan,
+        canDeletePlan,
         onEditCompletedAudit,
         onEditScores,
         onOpenAuditReport,
@@ -427,7 +430,7 @@ export function HomeAuditListPanel(props: {
                                                 onOpen={() => onOpenAuditReport(p)}
                                             />
                                         )}
-                                        {onDeletePlan && (
+                                        {onDeletePlan && canDeletePlan?.(p) !== false && (
                                             <button
                                                 type="button"
                                                 onClick={() => onDeletePlan(p)}
