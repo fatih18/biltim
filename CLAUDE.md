@@ -504,8 +504,8 @@ test yalnız kayıtlı metadata'yı okur, gerçek deneme bir giriştir. Gerçek 
   `DEMO_SIGN_IN_SECRET` varsa açılır (`src/auth/demoSignIn.ts`), `config.json` `enabled:false`
   der. Canlı sunucunun `.env`'ine bu değişken ASLA yazılmaz; yoksa uç 404.
 - Kadraj bağlama: `nucleus_bind { origin: "http://localhost:3000", envFile: be-nucleus/.env }`,
-  sonra `accounts: ["godmin@demo.test", "merkez@demo.test"]`. Bu iki hesap geliştirme
-  DB'sinde açıldı (01.12.2026).
+  sonra `accounts: ["godmin@demo.test", "merkez@demo.test", "mudur@demo.test"]`. Bu hesaplar geliştirme
+  DB'sinde açık (müdür 28.12.2026'da eklendi).
 - Tuzak: demo girişinin adres bütçesi 15 dakika ve bütün istekler Next sunucusundan (::1)
   geldiği için ortak; aynı anda çok hesap/deneme 429 verir, sayfa bunu yazar.
 

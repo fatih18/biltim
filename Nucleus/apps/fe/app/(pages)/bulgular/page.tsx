@@ -1180,7 +1180,9 @@ export default function FiveSFindingsListPage() {
                                           <button
                                             type="button"
                                             onClick={() => handleRemoveAfterPhoto(f, idx)}
-                                            className="rounded p-0.5 text-slate-500 dark:text-slate-400 hover:text-rose-400 hover:bg-rose-100 hover:dark:bg-rose-500/10 transition-colors"
+                                            aria-label={`#${f.finding_no ?? ""} sonrası fotoğraf ${idx + 1}: sil`}
+                                            title="Fotoğrafı sil"
+                                            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-slate-500 dark:text-slate-400 hover:text-rose-400 hover:bg-rose-100 hover:dark:bg-rose-500/10 transition-colors"
                                           >
                                             <X size={11} />
                                           </button>
